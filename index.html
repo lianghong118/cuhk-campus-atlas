@@ -34,6 +34,15 @@ aside{display:flex;flex-direction:column;padding:21px 20px 17px;border-left:1px 
 .map[data-colour="college"]{background:radial-gradient(ellipse at 50% 38%,#fff5e8,#eee0d2 92%)}
 .map-key .colour-swatch{background:linear-gradient(90deg,#287ea9 33%,#a74b82 33% 66%,#328978 66%)}
 @media(max-width:430px){.modes button{padding-inline:8px}.photo-credit{font-size:10px}}
+#walk-edit{margin-top:12px;background:var(--green);color:white;border:0;border-radius:5px;padding:8px 12px;font-weight:700}
+#walk-tools{margin:10px 0;padding:12px;border:1px solid #bdc8b9;border-radius:7px;background:#f2f4ea}
+#walk-tools .small-actions{gap:6px;margin:9px 0}#walk-tools input{width:100%;min-width:0}
+#walk-tools [aria-pressed=true]{background:var(--green);color:white}
+#walk-status,#walk-building,#walk-floors{white-space:pre-line;font-size:12px}
+#walk-building:not(:empty){padding:7px 10px;background:#e8eee3;border-radius:5px;font-weight:700}
+#walk-tools .floors{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.map.editing canvas{cursor:crosshair;touch-action:none}.map.editing .map-key p{visibility:hidden}
+@media(min-width:841px){.atlas:has(#route-panel:not([hidden])) aside{max-height:680px;overflow:auto}.atlas:has(#route-panel:not([hidden])) .map{min-height:600px}}
 </style>
 </head>
 <body>
@@ -96,7 +105,24 @@ aside{display:flex;flex-direction:column;padding:21px 20px 17px;border-left:1px 
         <p class="hint">從 3 條校方示範及 26 條社群捷徑選擇，查看步行方向及樓層轉換。</p>
         <label class="picker">來源與方向<select id="route-group"></select></label>
         <label class="picker">選擇路線<select id="route-picker"></select></label>
+        <button type="button" id="walk-edit" aria-expanded="false">編輯路線</button>
+        <section id="walk-tools" hidden aria-label="路線編輯">
+          <label class="picker">編輯路段<select id="walk-part"></select></label>
+          <p class="hint">點空白處或按住拖畫可續線；點線插點，拖點改線。滾輪縮放，Shift＋拖動平移。</p>
+          <div class="small-actions"><button id="walk-new">重新描線</button><button id="walk-delete">刪除選中點</button><button id="walk-undo">撤銷</button></div>
+          <label class="picker">選中節點<select id="walk-kind"><option value="walk">步行點</option><option value="bridge">天橋／平台接點</option><option value="lift">升降機</option><option value="level">其他樓層轉換</option></select></label>
+          <div id="walk-transfer" hidden>
+            <label class="picker">所屬樓宇<select id="walk-owner"></select></label>
+            <div class="floors"><label class="picker">進入樓層<input id="walk-from" maxlength="20" placeholder="待核"></label><label class="picker">離開樓層<input id="walk-to" maxlength="20" placeholder="待核"></label></div>
+            <label class="picker">轉換方向<select id="walk-dir"><option value="up">上行</option><option value="down">下行</option></select></label>
+          </div>
+          <p id="walk-status" role="status"></p>
+          <div class="small-actions"><button id="walk-preview">完成 · 查看地圖</button><button id="walk-export">匯出草稿</button><button id="walk-import">匯入草稿</button></div>
+          <input id="walk-file" type="file" accept=".json,application/json" hidden>
+        </section>
+        <p id="walk-building" aria-live="polite"></p>
         <div class="route-summary"><strong id="route-title"></strong><span class="fine" id="route-note"></span></div>
+        <p id="walk-floors"></p>
         <ol id="route-steps" class="route-steps"></ol>
         <a id="route-source" target="_blank" rel="noopener">查看原路線 ↗</a>
         <div id="related-routes" class="small-actions related-routes"></div>
@@ -237,14 +263,14 @@ for (const [name, point] of [
 const areaIdsByName = new Map(Object.entries(atlasData.areas).map(([id, name]) => [name, id]));
 const routes = [
   {name:'大學站 → 邵逸夫夫人樓',detail:'校方 2012 年公布的中央校園捷徑',url:newShortcut,
-   steps:['大學站 → 康本國際學術園地下','經康本國際學術園上行，接伍何曼原樓','途經利樹培堂、何善衡夫人宿舍及苗圃徑','經蒙民偉工程學大樓接何善衡工程學大樓 5 樓平台','沿平台方向到邵逸夫夫人樓']},
+   steps:['大學站 → 康本國際學術園地下','經康本國際學術園上行，接伍何曼原樓','途經利樹培堂、何善衡夫人宿舍及苗圃徑','在蒙民偉工程學大樓乘升降機至 9 樓，接何善衡工程學大樓 5 樓平台','沿平台方向到邵逸夫夫人樓']},
   {name:'大學圖書館 → 聯合書院水塔',detail:'校方路線 D · 約 5 分鐘（來源估計）',url:walking,
    steps:['由大學圖書館走向李兆基樓','乘快捷電梯到 3 樓行人天橋','穿過天橋，步行至聯合書院水塔']},
   {name:'范克廉樓 → 大學圖書館',detail:'校方路線 C · 約 5 分鐘（來源估計）',url:walking,vertical:[2,3],
    steps:['由范克廉樓前往大學行政樓','沿行政樓階梯上行','抵達大學圖書館及林蔭大道']}
 ];
 const officialGroup='校方示範';
-routes.forEach((route,i)=>Object.assign(route,{nodes:atlasData.routeNodes[i],group:officialGroup}));
+routes.forEach((route,i)=>Object.assign(route,{id:['station-shaw','library-tower','bfc-library'][i],nodes:atlasData.routeNodes[i],group:officialGroup}));
 const routeAnchors=new Map(buildings.filter(b=>b.point&&!b.legacyPeriod).map(b=>[b.code,b.point]));
 const branchSegments={
   bb1:['westShaw','westChu'],cb1:['westShaw','westChu'],tba1:['westShaw','westChu'],
@@ -264,7 +290,7 @@ function shortcutNodes(segmentNames) {
   return points.filter((p,i)=>!i||p.some((value,j)=>value!==points[i-1][j]));
 }
 for(const [id,group,name,segments,steps,related=[]] of communityShortcuts.routes) {
-  routes.push({group,name,steps,related,nodes:shortcutNodes(segments),
+  routes.push({id,group,name,steps,related,segments,nodes:shortcutNodes(segments),
     branches:(branchSegments[id]||[]).map(segment=>shortcutNodes([segment])),
     detail:'社群捷徑 · '+communityShortcuts.credit,url:communityShortcuts.url});
 }
@@ -311,6 +337,8 @@ function densify(points, step=13) {
   }
   return samples;
 }
+const nurseryCenterline=[...nurseryPavement,...nurseryBridge.slice(1),...engineeringApproach.slice(1),...engineeringFootway.slice(1)];
+const nurseryBasemap=onGround(densify(nurseryCenterline,4),.7);
 const roads=atlasData.roads.map(line=>onGround(densify(line),1.6));
 const lake=onGround(osmContext.lake,3);
 const field=onGround(atlasData.field,2);
@@ -440,6 +468,12 @@ function draw(time) {
     for(const road of roads)line(road.map(project),'#a8ae98',Math.max(.9,scale*8));
     for(const road of roads)line(road.map(project),'#f7f0dc',Math.max(.65,scale*5.5));
   }
+  if(mode==='route'||(mode==='history'&&active===latest)){
+    const footpath=nurseryBasemap.map(project);
+    line(footpath,'#8a826b',Math.max(3,scale*4.5));
+    line(footpath,'#f5e9cb',Math.max(1.5,scale*3));
+  }
+  if(mode==='route'&&!walkEditing)drawWalkLines(project);
   const renderItems=[], labels=[];
   const visibleAreas = new Set();
   for(const tree of trees) {
@@ -460,7 +494,7 @@ function draw(time) {
     const st=state(b,mode==='route'?latest:active);
     const projectSite=st==='construction'||st==='planned';
     const historic=st==='historic'||st==='removed';
-    const selected=mode==='history'&&b.id===chosen;
+    const selected=mode==='history'?b.id===chosen:mode==='route'&&walkBuilding?.id===b.id;
     const changed=active>0&&b.evidence.some(([year,kind])=>year>snapshots[active-1].year&&year<=currentYear&&/落成|翻新|完成|啟用/.test(kind)&&!/預計/.test(kind));
     const fresh=mode==='history'&&active>0&&(firstShown(b)===active||changed)&&st!=='registry';
     const palette=collegeView&&!projectSite?(collegeColours[b.area]||collegeColours[0]):
@@ -512,27 +546,7 @@ function draw(time) {
     hitFaces.push({b,points:[[x-r-1,y-r-1],[x+r+1,y-r-1],[x+r+1,y+r+1],[x-r-1,y+r+1]]});
   }
   if(mode==='route') {
-    const route=routes[routeIndex];
-    const projectRoute=nodes=>nodes.map(([x,y,lift])=>project([x,y,ground(x,y)+lift]));
-    ctx.save();
-    ctx.setLineDash([5,5]);
-    for(const branch of route.branches||[])line(projectRoute(branch),'#a8642a',3);
-    ctx.restore();
-    const routePoints=projectRoute(route.nodes);
-    line(routePoints,'#fff9e9',7);
-    line(routePoints,'#b45f17',4);
-    for(let i=1;i<route.nodes.length;i++) {
-      const a=route.nodes[i-1], b=route.nodes[i];
-      if((a[0]===b[0]&&a[1]===b[1])||route.vertical?.includes(i)) {
-        line(routePoints.slice(i-1,i+1),'#176558',5);
-        dot(routePoints[i],4,'#176558');
-      }
-    }
-    const begin=routePoints[0],end=routePoints.at(-1);
-    dot(begin,6,'#214839');dot(end,6,'#b45f17');
-    const busy=[];
-    label(begin,t('起點'),busy,true);
-    label(end,t('終點'),busy,true);
+    drawWalkOverlay(project);
   } else {
     const busy=[];
     const selectedLabel = labels.find(b => b.selected);
@@ -795,12 +809,15 @@ $('building-picker').addEventListener('change',event=>{chosen=event.target.value
 $('focus-building').addEventListener('click',()=>focusBuilding());
 function updateRoute(recenter=true) {
   const route=routes[routeIndex];
+  syncWalkRoute(route);
   if(recenter){
-    const nodes=[...route.nodes,...(route.branches||[]).flat()];
+    const paths=walkPaths(route).flat();
+    const nodes=paths.length?paths.map(p=>[p.x,p.y]):route.nodes;
     const xs=nodes.map(p=>p[0]),ys=nodes.map(p=>p[1]);
     const x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
     view={...startView,x:(x0+x1)/2,y:(y0+y1)/2,zoom:clamp(.78*Math.min(mapWidth/(x1-x0+220),mapHeight/(y1-y0+220)),1.3,3.5)};
   }
+  if(walkEditing){view.tilt=Math.PI/2;view.angle=0;}
   $('map-year').textContent=t('步行');
   $('map-caption').textContent=t(route.group===officialGroup?'校方路線 · 樓層示意':'社群路線 · 樓層示意');
   $('branch-key').hidden=!route.branches?.length;
@@ -831,6 +848,7 @@ function updateMapColour() {
 }
 $('map-colour').addEventListener('change', updateMapColour);
 function setMode(next) {
+  if(walkEditing)toggleWalkEditor(false);
   mode=next;
   stop();
   const history=mode==='history',route=mode==='route',photo=mode==='photo';
@@ -872,11 +890,13 @@ function selectRouteGroup(group) {
 $('route-group').addEventListener('change',event=>selectRouteGroup(event.target.value));
 $('route-picker').addEventListener('change',event=>{routeIndex=Number(event.target.value);updateRoute();});
 function controls(action) {
+  if(walkEditing&&['left','right','top'].includes(action))return;
+  if(walkEditing&&action==='reset'){updateRoute();return;}
   switch(action) {
     case 'left':view.angle-=Math.PI/8;break;
     case 'right':view.angle+=Math.PI/8;break;
-    case 'in':view.zoom=clamp(view.zoom*1.18,.62,5.2);break;
-    case 'out':view.zoom=clamp(view.zoom/1.18,.62,5.2);break;
+    case 'in':view.zoom=clamp(view.zoom*1.25,.62,walkEditing?24:5.2);break;
+    case 'out':view.zoom=clamp(view.zoom/1.25,.62,walkEditing?24:5.2);break;
     case 'top':view.tilt=view.tilt>1.4?startView.tilt:Math.PI/2;break;
     case 'reset':view={...startView};break;
   }
@@ -886,7 +906,7 @@ document.querySelectorAll('[data-action]').forEach(b=>b.addEventListener('click'
 canvas.addEventListener('keydown',event=>{
   const action={ArrowLeft:'left',ArrowRight:'right','+':'in','-':'out',Home:'reset'}[event.key];
   if(action){event.preventDefault();controls(action);}
-  if(event.key==='ArrowUp'||event.key==='ArrowDown'){
+  if(!walkEditing&&(event.key==='ArrowUp'||event.key==='ArrowDown')){
     event.preventDefault();
     view.tilt=clamp(view.tilt+(event.key==='ArrowUp'?.12:-.12),.48,Math.PI/2);
     redraw();
@@ -894,10 +914,12 @@ canvas.addEventListener('keydown',event=>{
 });
 canvas.addEventListener('pointerdown',event=>{
   if(!event.isPrimary||event.button!==0)return;
+  if(walkEditing&&!event.shiftKey){beginWalkStroke(event);return;}
   canvas.setPointerCapture(event.pointerId);
   drag={pointer:event.pointerId,x:event.clientX,y:event.clientY,angle:view.angle,tilt:view.tilt,px:view.x,py:view.y,pan:event.shiftKey,moved:false};
 });
 canvas.addEventListener('pointermove',event=>{
+  if(walkStroke){moveWalkStroke(event);return;}
   if(!drag||event.pointerId!==drag.pointer)return;
   const dx=event.clientX-drag.x,dy=event.clientY-drag.y;
   drag.moved ||= Math.hypot(dx,dy)>4;
@@ -923,12 +945,13 @@ function pickBuilding(x,y) {
       const [ax,ay]=points[j], [bx,by]=points[k];
       if((ay>y)!==(by>y) && x<(bx-ax)*(y-ay)/(by-ay)+ax)inside=!inside;
     }
-    if(inside){showBuilding(item.b);return;}
+    if(inside){if(mode==='route'){walkBuilding=item.b;showWalkBuilding();redraw();}else showBuilding(item.b);return;}
   }
 }
 canvas.addEventListener('pointerup',event=>{
+  if(walkStroke){endWalkStroke(event);return;}
   if(!drag||event.pointerId!==drag.pointer)return;
-  if(!drag.moved&&mode==='history'){
+  if(!drag.moved&&(mode==='history'||(mode==='route'&&!walkEditing))){
     const rect=canvas.getBoundingClientRect();
     pickBuilding(event.clientX-rect.left,event.clientY-rect.top);
   }
@@ -936,6 +959,7 @@ canvas.addEventListener('pointerup',event=>{
   canvas.classList.remove('grabbing');
 });
 canvas.addEventListener('lostpointercapture',()=>{
+  if(walkStroke)cancelWalkStroke();
   drag=null;
   canvas.classList.remove('grabbing');
 });
@@ -964,8 +988,17 @@ for(const button of languageButtons)button.addEventListener('click',()=>{
   try {localStorage.setItem(languageKey,next);} catch {}
   applyLanguage(next);
 });
+</script>
+<script src="walk-editor.js"></script>
+<script>
 updateMapColour();
 applyLanguage(language);
+if(location.hash==='#edit')openWalkEditor();
+else {
+  const linkedRoute=routes.findIndex(route=>route.id===new URLSearchParams(location.search).get('route'));
+  if(linkedRoute>=0){routeIndex=linkedRoute;setMode('route');setRouteOptions(routes[linkedRoute].group);}
+}
+
 </script>
 </body>
 </html>

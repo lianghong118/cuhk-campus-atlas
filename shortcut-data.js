@@ -143,3 +143,19 @@ const communityShortcuts = {
     ]],
   ]
 };
+
+// Editor trace of University Station to Lady Shaw Building, 2026-12-01.
+// Keep the hand-drawn approach, engineering lift, footbridge and arrival in walking order.
+const stationShawTrace = [
+  {"x": 1116.7840005637895,"y": 1567.253741009312,"kind": "walk"},
+  {"x": 1216.6166781421946,"y": 1419.2749215374427,"kind": "walk"},
+  {"x": 1191.3572271276682,"y": 1396.7203099551334,"kind": "walk"},
+  {"x": 1230.9657174271642,"y": 1349.0080135943613,"kind": "walk"},
+  {"x": 1269.6583116020877,"y": 1282.3993340318823,"kind": "walk"},
+  {"x": 1211.16415033626,"y": 1250.90000591135,"kind": "walk"},
+  {"x": 1221.45325241406,"y": 1227.8633437371604,"kind": "walk"},
+  {"x": 905.4643486024845,"y": 1165.025,"kind": "lift","code": "H32","from": "","to": "9F","down": false,"rise": 10},
+  {"x": 838.3015091296006,"y": 1168.7170034029825,"kind": "bridge"},
+  {"x": 839.1628048000448,"y": 1080.0035493472315,"kind": "walk"},
+  {"x": 791.9653131047393,"y": 1078.439617735109,"kind": "walk"},
+];

@@ -1278,3 +1278,85 @@ const atlasTranslations = {
     "後山→山頂": "后山→山顶",
   },
 };
+
+Object.assign(atlasTranslations['zh-Hans'], {
+  "編輯路線": "编辑路线",
+  "返回步行地圖": "返回步行地图",
+  "路線編輯": "路线编辑",
+  "編輯路段": "编辑路段",
+  "主路線": "主路线",
+  "支路": "支路",
+  "點空白處或按住拖畫可續線；點線插點，拖點改線。滾輪縮放，Shift＋拖動平移。": "点击空白处或按住拖画可续线；点线插点，拖点改线。滚轮缩放，Shift＋拖动平移。",
+  "重新描線": "重新描线",
+  "刪除選中點": "删除选中点",
+  "撤銷": "撤销",
+  "選中節點": "选中节点",
+  "步行點": "步行点",
+  "天橋／平台接點": "天桥／平台接点",
+  "升降機": "电梯",
+  "其他樓層轉換": "其他楼层转换",
+  "所屬樓宇": "所属楼宇",
+  "進入樓層": "进入楼层",
+  "離開樓層": "离开楼层",
+  "待核": "待核",
+  "轉換方向": "转换方向",
+  "上行": "上行",
+  "下行": "下行",
+  "完成 · 查看地圖": "完成 · 查看地图",
+  "匯出草稿": "导出草稿",
+  "匯入草稿": "导入草稿",
+  "節點": "节点",
+  "草稿儲存在此瀏覽器": "草稿保存在此浏览器",
+  "已套用本機描線；下方步驟為原資料。": "已应用本机描线；下方步骤为原资料。",
+  "已儲存": "已保存",
+  "儲存失敗，請匯出草稿": "保存失败，请导出草稿",
+  "無法套用此節點": "无法应用此节点",
+  "無法匯入，請選擇有效的路線草稿": "无法导入，请选取有效的路线草稿"
+});
+
+Object.assign(atlasTranslations['en'], {
+  "編輯路線": "Edit route",
+  "返回步行地圖": "Return to walking map",
+  "路線編輯": "Route editor",
+  "編輯路段": "Path to edit",
+  "主路線": "Main path",
+  "支路": "Branch",
+  "點空白處或按住拖畫可續線；點線插點，拖點改線。滾輪縮放，Shift＋拖動平移。": "Click or drag on empty ground to extend. Click a line to insert a point, or drag a point to move it. Scroll to zoom. Shift-drag to pan.",
+  "重新描線": "Start a new trace",
+  "刪除選中點": "Delete point",
+  "撤銷": "Undo",
+  "選中節點": "Selected point",
+  "步行點": "Walking point",
+  "天橋／平台接點": "Bridge or deck point",
+  "升降機": "Lift",
+  "其他樓層轉換": "Level change",
+  "所屬樓宇": "Building",
+  "進入樓層": "Entry floor",
+  "離開樓層": "Exit floor",
+  "待核": "Unconfirmed",
+  "轉換方向": "Direction",
+  "上行": "Up",
+  "下行": "Down",
+  "完成 · 查看地圖": "Done · view map",
+  "匯出草稿": "Export drafts",
+  "匯入草稿": "Import drafts",
+  "節點": "Points",
+  "草稿儲存在此瀏覽器": "Drafts are kept in this browser",
+  "已套用本機描線；下方步驟為原資料。": "Local trace applied. The steps below are the original source description.",
+  "已儲存": "Saved",
+  "儲存失敗，請匯出草稿": "Save failed. Export to keep your work",
+  "無法套用此節點": "Cannot apply this point",
+  "無法匯入，請選擇有效的路線草稿": "Import failed. Choose a valid route draft"
+});
+
+atlasTranslations.en['共用路段按「大學站 → 邵逸夫夫人樓」手繪稿描線。']='Shared sections follow the hand-drawn University Station to Lady Shaw Building route.';
+atlasTranslations['zh-Hans']['共用路段按「大學站 → 邵逸夫夫人樓」手繪稿描線。']='共用路段沿用「大学站 → 邵逸夫夫人楼」的手绘路线。';
+
+Object.assign(atlasTranslations.en, {
+  '苗圃徑':'Nursery Path',
+  '在蒙民偉工程學大樓乘升降機至 9 樓，接何善衡工程學大樓 5 樓平台':'Take the lift in the William M.W. Mong Engineering Building to 9/F, then continue to the 5/F platform of the Ho Sin-Hang Engineering Building.'
+});
+Object.assign(atlasTranslations['zh-Hans'], {
+  '苗圃徑':'苗圃径',
+  '在蒙民偉工程學大樓乘升降機至 9 樓，接何善衡工程學大樓 5 樓平台':'在蒙民伟工程学大楼乘电梯至 9 楼，接何善衡工程学大楼 5 楼平台'
+});
