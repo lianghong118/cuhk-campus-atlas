@@ -43,6 +43,13 @@ aside{display:flex;flex-direction:column;padding:21px 20px 17px;border-left:1px 
 #walk-tools .floors{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .map.editing canvas{cursor:crosshair;touch-action:none}.map.editing .map-key p{visibility:hidden}
 @media(min-width:841px){.atlas:has(#route-panel:not([hidden])) aside{max-height:680px;overflow:auto}.atlas:has(#route-panel:not([hidden])) .map{min-height:600px}}
+#library-poster{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:80%;height:70%;object-fit:contain;pointer-events:none}
+#library-caption{position:absolute;bottom:18px;left:18px;background:#fbfaf1ed;padding:10px 14px;border:1px solid #ccd2c5;border-radius:6px;max-width:calc(100% - 80px);color:#284335}
+#library-caption strong,#library-caption span{display:block}#library-caption strong{font:700 18px var(--serif)}#library-caption span,#library-caption a{font-size:11px}#library-caption button{font-size:12px;margin-left:10px;background:#eef2e6;border:1px solid #bcc8b6;border-radius:4px;padding:3px 7px}
+.map:has(#library-caption:not([hidden])) :is(.map-key,.map-top){display:none}
+html.terrain-frame, .terrain-frame body, .terrain-frame main, .terrain-frame .atlas, .terrain-frame #map{margin:0;padding:0;width:100%;max-width:none;height:100%;min-height:0;border:0;border-radius:0;box-shadow:none;display:block;overflow:hidden}
+.terrain-frame body>header,.terrain-frame body>footer,.terrain-frame .atlas~*,.terrain-frame .atlas>:not(#map),.terrain-frame #map>:not(#scene){display:none!important}
+.terrain-frame #scene{touch-action:none}
 </style>
 </head>
 <body>
@@ -73,11 +80,13 @@ aside{display:flex;flex-direction:column;padding:21px 20px 17px;border-left:1px 
         <button type="button" data-action="in" aria-label="放大" title="放大">＋</button><button type="button" data-action="out" aria-label="縮小" title="縮小">−</button>
         <button type="button" data-action="top" aria-label="俯視" title="俯視">▤</button><button type="button" data-action="reset" aria-label="重置視角" title="重置視角">⌂</button>
       </div>
+      <img id="library-poster" hidden alt="大學圖書館航拍模型預覽"><div id="library-caption" hidden><strong>大學圖書館建築群</strong><span id="library-instructions">地政總署航拍三維模型 · 拖動旋轉</span><a href="https://3d.map.gov.hk/" target="_blank" rel="noopener">地政總署 Open3Dhk ↗</a><button type="button" id="library-back">返回校園</button></div>
       <div class="compass" aria-hidden="true"><b id="north">▲</b>北</div>
       <div class="map-key">
-        <div id="college-key"><span><i class="colour-swatch"></i>書院與分區</span><span><i style="background:#b17e98"></i>施工／規劃</span><span><i style="background:#6c867c;border-radius:100%"></i>位置點</span></div>
+        <div id="terrain-key"><span><i style="background:#93a983"></i>山坡地形</span><span><i style="background:#d4c5a8"></i>樓宇輪廓</span><span><i style="background:#b17e98"></i>施工／規劃</span></div>
+        <div id="college-key" hidden><span><i class="colour-swatch"></i>書院與分區</span><span><i style="background:#b17e98"></i>施工／規劃</span><span><i style="background:#6c867c;border-radius:100%"></i>位置點</span></div>
         <div id="history-key" hidden><span><i style="background:#d8cbb0"></i>已有記錄</span><span><i style="background:#d19346"></i>首見／完工／翻新</span><span><i style="background:#b17e98"></i>施工／規劃</span><span><i style="background:#6c867c;border-radius:100%"></i>位置點</span></div>
-        <div id="route-key" hidden><span><i style="background:#c27226"></i>示意步行段</span><span><i style="background:#176558"></i>樓層轉換</span><span id="branch-key" hidden>虛線 · 支路示意</span></div>
+        <div id="route-key" hidden><span><i style="background:#c27226"></i>示意步行段</span><span><i style="background:#176558"></i>樓層轉換</span><span id="bridge-key" hidden><i style="background:#176b83"></i>天橋</span><span id="stairs-key" hidden><i style="background:#92517a"></i>樓梯</span><span id="branch-key" hidden>虛線 · 支路示意</span></div>
         <p>拖動旋轉 · Shift＋拖動平移 · 地政總署／CSDI · Mapzen · © OpenStreetMap</p>
       </div>
     </div>
@@ -87,7 +96,7 @@ aside{display:flex;flex-direction:column;padding:21px 20px 17px;border-left:1px 
         <h2 id="history-title">校園圖版</h2>
         <p class="hint" id="history-text"></p>
         <div class="cut filters">
-          <label class="picker">地圖配色<select id="map-colour"><option value="college">書院與分區</option><option value="history">建築變遷</option></select></label>
+          <label class="picker">地圖配色<select id="map-colour"><option value="terrain">地形與樓宇</option><option value="college">書院與分區</option><option value="history">建築變遷</option></select></label>
           <label class="picker">搜尋樓宇<input id="building-search" type="search" placeholder="中文、English 或樓宇編號"></label>
           <label class="picker">分區<select id="area-picker"></select></label>
           <label class="picker">選擇地標<select id="building-picker"></select></label>
@@ -96,6 +105,7 @@ aside{display:flex;flex-direction:column;padding:21px 20px 17px;border-left:1px 
         <div class="detail cut" aria-live="polite">
           <p class="eyebrow">地標紀錄</p><h3 id="building-name"></h3><span class="tag" id="building-tag"></span>
           <p class="hint" id="building-note"></p>
+          <div class="small-actions"><button type="button" id="library-focus" hidden>近看航拍外觀</button></div>
           <ul id="building-events" class="evidence-list"></ul>
           <div class="links"><a id="building-source" target="_blank" rel="noopener">查看依據 ↗</a><a id="street-view" target="_blank" rel="noopener">附近街景 ↗</a><a id="google-map" target="_blank" rel="noopener">Google 地圖 ↗</a></div>
         </div>
@@ -108,9 +118,12 @@ aside{display:flex;flex-direction:column;padding:21px 20px 17px;border-left:1px 
         <button type="button" id="walk-edit" aria-expanded="false">編輯路線</button>
         <section id="walk-tools" hidden aria-label="路線編輯">
           <label class="picker">編輯路段<select id="walk-part"></select></label>
-          <p class="hint">點空白處或按住拖畫可續線；點線插點，拖點改線。滾輪縮放，Shift＋拖動平移。</p>
+          <div class="small-actions"><button id="walk-find-lee" hidden>定位李兆基樓升降機</button></div>
+          <label class="picker">繪圖工具<select id="walk-tool"><option value="edit">調整節點</option><option value="draw">續畫路線</option><option value="mark">標註已有線段</option></select></label>
+          <label class="picker" id="walk-segment-control" hidden>線段類型<select id="walk-segment"><option value="walk">步行道</option><option value="stairs">樓梯</option><option value="bridge">天橋</option></select></label>
+          <p class="hint" id="walk-tool-hint"></p>
           <div class="small-actions"><button id="walk-new">重新描線</button><button id="walk-delete">刪除選中點</button><button id="walk-undo">撤銷</button></div>
-          <label class="picker">選中節點<select id="walk-kind"><option value="walk">步行點</option><option value="bridge">天橋／平台接點</option><option value="lift">升降機</option><option value="level">其他樓層轉換</option></select></label>
+          <label class="picker">選中節點<select id="walk-kind"><option value="walk">步行點</option><option value="bridge" hidden>天橋／平台接點</option><option value="lift">升降機</option><option value="level">其他樓層轉換</option></select></label>
           <div id="walk-transfer" hidden>
             <label class="picker">所屬樓宇<select id="walk-owner"></select></label>
             <div class="floors"><label class="picker">進入樓層<input id="walk-from" maxlength="20" placeholder="待核"></label><label class="picker">離開樓層<input id="walk-to" maxlength="20" placeholder="待核"></label></div>
@@ -120,7 +133,7 @@ aside{display:flex;flex-direction:column;padding:21px 20px 17px;border-left:1px 
           <div class="small-actions"><button id="walk-preview">完成 · 查看地圖</button><button id="walk-export">匯出草稿</button><button id="walk-import">匯入草稿</button></div>
           <input id="walk-file" type="file" accept=".json,application/json" hidden>
         </section>
-        <p id="walk-building" aria-live="polite"></p>
+        <p id="walk-building" aria-live="polite"></p><div class="small-actions"><button type="button" id="walk-library-focus">近看大學圖書館外觀</button></div>
         <div class="route-summary"><strong id="route-title"></strong><span class="fine" id="route-note"></span></div>
         <p id="walk-floors"></p>
         <ol id="route-steps" class="route-steps"></ol>
@@ -185,9 +198,10 @@ aside{display:flex;flex-direction:column;padding:21px 20px 17px;border-left:1px 
   <p class="project-credit" lang="en">Conceived and built by Alan WANG and Cindy CHEN (CUHK)</p>
 </footer>
 <script src="atlas-data.js"></script>
-<script src="osm-context.js"></script>
+<script src="osm-context.js?v=2f7b17b0"></script>
 <script src="shortcut-data.js"></script>
-<script src="translations.js"></script>
+<script src="translations.js?v=terrain-release-1"></script>
+<script src="library-exterior.js"></script>
 <script src="campus-photo.js"></script>
 <script>
 const $ = id => document.getElementById(id);
@@ -232,6 +246,8 @@ const map19='https://www.cuhk.edu.hk/lifesciences/bche50/Campus-Map-YIA-LT2.pdf'
 const newShortcut='https://www.iso.cuhk.edu.hk/english/publications/newsletter/article.aspx?articleid=55014';
 const walking='https://www.scu.cuhk.edu.hk/wp-content/uploads/useful-information/Campus-Map-Walking-Routes-Aug-2025.pdf';
 const snapshots=atlasData.snapshots.map(([year,label,caption,text,source])=>({year,label,caption,text,source}));
+const terrainFrame=window.parent!==window && new URLSearchParams(location.search).get('scene')==='terrain';
+if(terrainFrame)document.documentElement.classList.add('terrain-frame');
 const buildings=atlasData.buildings;
 const byId=new Map(buildings.map(b=>[b.id,b]));
 const statusNames={visible:'圖版或文獻可見',construction:'施工有記錄',completed:'已有落成紀錄',planned:'設計／規劃',historic:'舊址 · 重建',legacy:'歷史校舍',removed:'已拆卸／舊址',registry:'名錄補錄 · 年代待核'};
@@ -254,6 +270,13 @@ const collegeColours = {
   12: ['#43a6be', '#25849c', '#155d71'],
   13: ['#9a9a91', '#74746a', '#595951'],
 };
+const terrainMaterials={
+  1:['#efe8d3','#cebea1','#aca48e'],2:['#ebc998','#c9a97d','#aa8c69'],
+  3:['#d9b8ab','#b89587','#9b8074'],4:['#c0cfb5','#a0b198','#899b84'],
+  5:['#c8c9dc','#a5a7bd','#8e91a5'],7:['#c8d5d8','#a0b9bb','#8b9fa1'],
+  8:['#cbd0ad','#a9b38c','#929779'],9:['#cbd2dc','#a7b4c6','#8a99ae']
+};
+const terrainLandmarks=new Set(['H23A','H24','H3','H32','H1','H30','U4','C39A','N3','XUCWT','C4','S7']);
 const collegeLabels = new Map(atlasData.areaLabels);
 for (const [name, point] of [
   ['中央校園', [570, 1045]], ['晨興書院', [1210, 1000]],
@@ -297,7 +320,10 @@ for(const [id,group,name,segments,steps,related=[]] of communityShortcuts.routes
 const canvas = $('scene');
 const ctx = canvas.getContext('2d');
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const startView = {angle:-0.19,tilt:0.82,zoom:1,x:mapWidth/2,y:mapHeight/2};
+const startView = {angle:-.25,tilt:.77,zoom:2.35,x:815,y:1010};
+const library=buildings.find(b=>b.code==='H3');
+const libraryExterior=createLibraryExterior(redraw);
+let exteriorReturn=null;
 let view = {...startView}, width = 0, height = 0;
 const latest=snapshots.length-1;
 let active=latest, mode='history', chosen='b5', routeIndex=0, playing=false, playTimer;
@@ -316,16 +342,25 @@ function ground(x,y) {
 }
 const mesh=[];
 const bounds={left:0,top:0,right:mapWidth,bottom:mapHeight};
-const dx=mapWidth/64,dy=mapHeight/69;
-for(let j=0;j<69;j++){
-  for(let i=0;i<64;i++){
-    const x=i*dx,y=j*dy;
-    const quad=[[x,y],[x+dx,y],[x+dx,y+dy],[x,y+dy]].map(([a,b])=>[a,b,ground(a,b)]);
-    const z=(quad[0][2]+quad[2][2])/2;
-    const slope=(quad[0][2]-quad[1][2]+quad[3][2]-quad[2][2])*.22;
-    const light=clamp(88-z/10+slope,57,89);
-    const fill=z<3?'#c8dbd7':'hsl(86 23% '+light+'%)';
-    mesh.push({quad,fill,x:x+dx/2,y:y+dy/2});
+const dx=mapWidth/(grid.width-1),dy=mapHeight/(grid.height-1);
+// Sample the slope at shared vertices so illumination stays continuous across tiles.
+const terrainVertices=grid.data.map((_,index)=>{
+  const x=(index%grid.width)*dx,y=Math.floor(index/grid.width)*dy,z=ground(x,y);
+  const east=(ground(x+dx,y)-ground(x-dx,y))/(2*dx);
+  const south=(ground(x,y+dy)-ground(x,y-dy))/(2*dy);
+  const light=(.52*east+.48*south+.71)/Math.hypot(1,east,south);
+  const grade=clamp(Math.hypot(east,south),0,1);
+  const tone=clamp(73+36*(light-.71)-grade*14-z*.025,38,82);
+  return {xyz:[x,y,z],tone,colour:z<2?'#b4cfcc':`hsl(${103-grade*9} 21% ${tone}%)`};
+});
+for(let j=0;j<grid.height-1;j++){
+  for(let i=0;i<grid.width-1;i++){
+    const k=j*grid.width+i;
+    const vertices=[k,k+1,k+grid.width+1,k+grid.width].map(n=>terrainVertices[n]);
+    const shades=vertices.map(v=>v.tone);
+    const low=shades.indexOf(Math.min(...shades)),high=shades.indexOf(Math.max(...shades));
+    mesh.push({quad:vertices.map(v=>v.xyz),x:(i+.5)*dx,y:(j+.5)*dy,low,high,
+      fill:vertices[low].colour,bright:vertices[high].colour,graded:shades[high]-shades[low]>.6});
   }
 }
 const onGround = (points, offset=1) => points.map(([x,y])=>[x,y,ground(x,y)+offset]);
@@ -339,12 +374,12 @@ function densify(points, step=13) {
 }
 const nurseryCenterline=[...nurseryPavement,...nurseryBridge.slice(1),...engineeringApproach.slice(1),...engineeringFootway.slice(1)];
 const nurseryBasemap=onGround(densify(nurseryCenterline,4),.7);
-const roads=atlasData.roads.map(line=>onGround(densify(line),1.6));
+const roads=atlasData.roads.map(line=>onGround(densify(line,6),.65));
 const lake=onGround(osmContext.lake,3);
 const field=onGround(atlasData.field,2);
 const railway=osmContext.railway.map(line=>onGround(line,2));
 const contours=[];
-for(const level of [25,50,75,100,125,150,175,200,225]) {
+for(const level of Array.from({length:25},(_,i)=>(i+1)*10)) {
   const segments=[];
   for(const tile of mesh) {
     const points=[];
@@ -354,8 +389,8 @@ for(const level of [25,50,75,100,125,150,175,200,225]) {
       const t=(level-a[2])/(b[2]-a[2]);
       points.push([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,level+0.5]);
     }
-    if(points.length>=2)segments.push([points[0],points[1]]);
-    if(points.length===4)segments.push([points[2],points[3]]);
+    if(points.length>=2)segments.push([points[0],points[1],level]);
+    if(points.length===4)segments.push([points[2],points[3],level]);
   }
   contours.push(...segments);
 }
@@ -377,7 +412,8 @@ for(const b of buildings){
     const center=ring.reduce(([x,y],p)=>[x+p[0]/ring.length,y+p[1]/ring.length],[0,0]);
     const g=ground(...center);
     const z=base!=null&&Math.abs(base*1.15-g)<22?base*1.15:g;
-    return {ring,h:h??9,z,center};
+    const heights=ring.map(([x,y])=>ground(x,y));
+    return {ring,h:h??9,z,center,heights};
   });
 }
 function scenePointFactory() {
@@ -387,7 +423,7 @@ function scenePointFactory() {
   const spanY=(mapWidth*Math.abs(s)+mapHeight*Math.abs(c))*st+220*ct;
   const scale=Math.min((width-28)/spanX,(height-63)/spanY)*view.zoom;
   const pivotX=view.x,pivotY=view.y;
-  const focusZ=view.zoom>1.2?ground(pivotX,pivotY)*.62:0;
+  const focusZ=exteriorReturn?library.figureShapes[0].z+18:view.zoom>1.2?ground(pivotX,pivotY)*.62:0;
   function depth(x,y,z=0){return ((x-pivotX)*s+(y-pivotY)*c)*ct+z*st;}
   function project([x,y,z]) {
     const along=(x-pivotX)*s+(y-pivotY)*c;
@@ -441,11 +477,22 @@ function draw(time) {
   frame=0;
   if(mode==='photo'||!width||!height)return;
   const collegeView = mode === 'history' && $('map-colour').value === 'college';
+  const terrainView=mode==='route'||$('map-colour').value==='terrain';
   const {project,depth,scale}=scenePointFactory();
   const elapsed=lastTime?Math.min(time-lastTime,60):17;
   lastTime=time;
   ctx.clearRect(0,0,width,height);
   ctx.lineJoin='round';ctx.lineCap='round';
+  if(exteriorReturn){
+    const interactive=libraryExterior.available();
+    if(interactive)libraryExterior.draw(ctx,project,depth,library);
+    else if(!$('library-poster').hasAttribute('src'))$('library-poster').src='university-library-preview.webp';
+    $('library-poster').hidden=interactive;
+    $('library-instructions').textContent=t(interactive?'地政總署航拍三維模型 · 拖動旋轉':'航拍模型預覽圖');
+    hitFaces=[];
+    $('north').style.transform='rotate('+(-view.angle)+'rad)';
+    return;
+  }
   const corners=[[bounds.left,bounds.top],[bounds.right,bounds.top],[bounds.right,bounds.bottom],[bounds.left,bounds.bottom]];
   const base=corners.map(([x,y])=>project([x,y,-24]));
   ctx.save();ctx.shadowColor='#2e3e2b40';ctx.shadowBlur=22;ctx.shadowOffsetY=12;
@@ -457,24 +504,46 @@ function draw(time) {
   }).sort((a,b)=>a.order-b.order);
   for(const edge of edges) polygon(edge.points,edge.order>0?'#a1ac91':'#b2bda3','#8f9d83',.6);
   for(const tile of mesh.sort((a,b)=>depth(a.x,a.y)-depth(b.x,b.y))) {
-    polygon(tile.quad.map(project),tile.fill,tile.fill,.72);
+    const pts=tile.quad.map(project);
+    if(pts.every(p=>p[0]<-1)||pts.every(p=>p[0]>width+1)||pts.every(p=>p[1]<-1)||pts.every(p=>p[1]>height+1))continue;
+    let fill=tile.fill;
+    if(tile.graded){
+      fill=ctx.createLinearGradient(...pts[tile.low],...pts[tile.high]);
+      fill.addColorStop(0,tile.fill);fill.addColorStop(1,tile.bright);
+    }
+    polygon(pts,fill,fill,.7);
   }
-  for(const seg of contours)line(seg.map(project),'#5c76552d',.8);
+  for(const [a,b,level] of contours){
+    if(level%50 && scale<.42)continue;
+    line([project(a),project(b)],level%50?'#3b60401c':'#3b604042',level%50?.55:.9);
+  }
   const currentYear=snapshots[mode==='route'?latest:active].year;
   if(currentYear>=1977)polygon(field.map(project),'#a1b98d','#edeee0',1);
   if(currentYear>=1998)polygon(lake.map(project),'#87b3ab','#e6ede2',1.2);
   for(const segment of railway)line(segment.map(project),'#52695e',Math.max(.8,scale*2.5));
   if(currentYear>=2005) {
-    for(const road of roads)line(road.map(project),'#a8ae98',Math.max(.9,scale*8));
-    for(const road of roads)line(road.map(project),'#f7f0dc',Math.max(.65,scale*5.5));
+    const projectedRoads=roads.map(road=>road.map(project));
+    for(const road of projectedRoads)line(road,'#a8ae98',Math.max(1,scale*6.2));
+    for(const road of projectedRoads)line(road,'#f7f0dc',Math.max(.7,scale*4.7));
   }
   if(mode==='route'||(mode==='history'&&active===latest)){
     const footpath=nurseryBasemap.map(project);
     line(footpath,'#8a826b',Math.max(3,scale*4.5));
     line(footpath,'#f5e9cb',Math.max(1.5,scale*3));
   }
+  if(view.tilt<1.45){
+    ctx.fillStyle='#293f3521';
+    for(const b of buildings){
+      if(!visible(b)||!['visible','registry'].includes(state(b,mode==='route'?latest:active)))continue;
+      for(const {ring,h} of b.figureShapes){
+        const shadow=ring.map(([x,y])=>{const xx=x+h*.24,yy=y+h*.18;return project([xx,yy,ground(xx,yy)+.3]);});
+        path(shadow,true);ctx.fill();
+      }
+    }
+  }
   if(mode==='route'&&!walkEditing)drawWalkLines(project);
   const renderItems=[], labels=[];
+  const presentExterior=(mode==='route'||active===latest) && libraryExterior.available();
   const visibleAreas = new Set();
   for(const tree of trees) {
     const p=project([tree.x,tree.y,tree.z+tree.h]);
@@ -497,10 +566,11 @@ function draw(time) {
     const selected=mode==='history'?b.id===chosen:mode==='route'&&walkBuilding?.id===b.id;
     const changed=active>0&&b.evidence.some(([year,kind])=>year>snapshots[active-1].year&&year<=currentYear&&/落成|翻新|完成|啟用/.test(kind)&&!/預計/.test(kind));
     const fresh=mode==='history'&&active>0&&(firstShown(b)===active||changed)&&st!=='registry';
-    const palette=collegeView&&!projectSite?(collegeColours[b.area]||collegeColours[0]):
+    const palette=terrainView&&!projectSite&&!selected?(terrainMaterials[b.area]||terrainMaterials[1]):
+      terrainView&&selected?['#da9a63','#b27950','#9a6649']:collegeView&&!projectSite?(collegeColours[b.area]||collegeColours[0]):
       selected?['#53806d','#346350','#244c3c']:projectSite?['#b188a4','#916d88','#79556e']:
       fresh?['#dfa858','#bd884f','#9a692f']:['#e9dcc1','#c1ad8b','#a99577'];
-    const stroke=selected?'#214839':collegeView?'#fff4deab':'#64553f75';
+    const stroke=terrainView?'#79775f60':selected?'#214839':collegeView?'#fff4deab':'#64553f75';
     let topZ=ground(...b.point)+3;
     if(!b.figureShapes.length||historic||st==='planned') {
       const p=project([...b.point,topZ]);
@@ -509,33 +579,56 @@ function draw(time) {
         renderItems.push({b,points:outline,fill:'#a7819f52',stroke:'#805d78',order:depth(...b.point,topZ)});
       }
       pins.push({b,p,selected,fill:historic?'#817b70':projectSite?'#98688b':fresh?'#b47631':'#587c70'});
-    } else for(const {ring,h,z,center} of b.figureShapes) {
+    } else if(b===library && factor>.99 && presentExterior) {
+      const {ring,z,h}=b.figureShapes[0];
+      topZ=z+h;
+      renderItems.push({b,libraryMesh:true,points:ring.map(([x,y])=>project([x,y,topZ])),order:depth(...b.point,z+h/2)});
+    } else for(const {ring,h,z,center,heights} of b.figureShapes) {
       const roofZ=z+h*(projectSite?.22:1)*factor;
       topZ=Math.max(topZ,roofZ);
-      const bottom=ring.map(([x,y])=>project([x,y,z-1]));
+      const bottom=ring.map(([x,y],i)=>project([x,y,Math.min(roofZ,heights[i])-.35]));
       const roof=ring.map(([x,y])=>project([x,y,roofZ]));
       for(let i=0;i<roof.length;i++){
         const j=(i+1)%roof.length;
         const points=[bottom[i],bottom[j],roof[j],roof[i]];
         if(area(points)<0)continue;
         const [x,y]=ring[i],[xx,yy]=ring[j];
-        renderItems.push({b,points,fill:palette[Math.abs(xx-x)>Math.abs(yy-y)?1:2],stroke,selected,order:depth((x+xx)/2,(y+yy)/2,(roofZ+z)/2)});
+        renderItems.push({b,points,hitOnly:presentExterior && b.code==='H3A',fill:palette[(yy-y)*-.65+(xx-x)*.75>0?1:2],stroke,selected,
+          facade:!projectSite&&scale>.65&&roofZ-z>8&&Math.hypot(xx-x,yy-y)*scale>20,order:depth((x+xx)/2,(y+yy)/2,(roofZ+z)/2)});
       }
-      renderItems.push({b,points:roof,fill:palette[0],stroke,selected,order:depth(...center,roofZ)});
+      renderItems.push({b,points:roof,hitOnly:presentExterior && b.code==='H3A',fill:palette[0],stroke,selected,order:depth(...center,roofZ)});
     }
-    if(shown&&mode==='history'&&(selected||currentYear<=1967||namedLabels.has(b.code)||view.zoom>2.25)){
+    const showLabel=selected||(terrainView&&currentYear===2026&&view.zoom<4?terrainLandmarks.has(b.code):
+      currentYear<=1967||namedLabels.has(b.code)||view.zoom>2.25);
+    if(shown&&mode==='history'&&showLabel){
       labels.push({p:project([...b.point,topZ]),text:buildingName(b),selected});
     }
   }
   hitFaces=[];
   renderItems.sort((a,b)=>a.order-b.order);
   for(const item of renderItems){
-    if(item.tree){
+    if(item.libraryMesh){
+      libraryExterior.draw(ctx,project,depth,library);
+      const {ring,z,h}=library.figureShapes[0];
+      for(let i=0;i<ring.length;i++){
+        const a=ring[i],b=ring[(i+1)%ring.length];
+        hitFaces.push({b:library,points:[project([...a,z]),project([...b,z]),project([...b,z+h]),project([...a,z+h])]});
+      }
+      hitFaces.push(item);
+    }else if(item.tree){
       const r=Math.max(1,item.tree.h*scale*.28);
       ctx.fillStyle=item.tree.shade;
       ctx.beginPath();ctx.ellipse(item.p[0],item.p[1],r,r*.8,0,0,Math.PI*2);ctx.fill();
     }else{
-      polygon(item.points,item.fill,item.stroke,collegeView&&item.selected?1.4:.65);
+      if(!item.hitOnly){
+        polygon(item.points,item.fill,item.stroke,collegeView&&item.selected?1.4:.65);
+        if(item.facade){
+          // A subtle roof edge conveys volume without inventing windows or floor counts.
+          const [a,b,c,d]=item.points;
+          const inset=(low,high)=>[high[0]+(low[0]-high[0])*.08,high[1]+(low[1]-high[1])*.08];
+          line([inset(a,d),inset(b,c)],'#fbf4dc88',.8);
+        }
+      }
       if(visible(item.b))hitFaces.push(item);
     }
   }
@@ -551,7 +644,7 @@ function draw(time) {
     const busy=[];
     const selectedLabel = labels.find(b => b.selected);
     if (selectedLabel) label(selectedLabel.p,selectedLabel.text,busy,true);
-    if(collegeView && view.zoom<1.45)for(const [name,p] of collegeLabels) {
+    if(collegeView && !terrainFrame && view.zoom<1.45)for(const [name,p] of collegeLabels) {
       const id = areaIdsByName.get(name);
       if(visibleAreas.has(id) && currentYear>=(atlasData.areaFirst[name]??1963)) {
         label(project([...p,ground(...p)+16]),t(name),busy,false,collegeColours[id][2]);
@@ -563,6 +656,7 @@ function draw(time) {
     }
   }
   $('north').style.transform='rotate('+(-view.angle)+'rad)';
+  if(terrainFrame)window.dispatchEvent(new Event('terrainview'));
   if(animate)redraw();
 }
 function dot([x,y],r,fill) {
@@ -627,6 +721,8 @@ function updatePicker() {
 }
 function updateBuilding() {
   const b=byId.get(chosen);
+  if(exteriorReturn && (b!==library || active!==latest))leaveExterior();
+  $('library-focus').hidden=b!==library || active!==latest;
   $('focus-building').disabled=!b?.point;
   $('building-events').replaceChildren();
   $('building-source').hidden=!b;
@@ -666,8 +762,27 @@ function updateBuilding() {
   }
   redraw();
 }
+function inspectExterior(){
+  if(!width||!height){requestAnimationFrame(inspectExterior);return;}
+  if(!exteriorReturn)exteriorReturn={...view};
+  const [x,y]=library.point;
+  view={...startView,x:x-15,y:y-8,zoom:1,angle:1.22,tilt:.36};
+  const scale=scenePointFactory().scale;
+  if(scale>0)view.zoom=clamp(Math.min(width*.82/104,height*.68/83)/scale,1,38);
+  $('library-caption').hidden=false;
+  redraw();
+}
+function leaveExterior(){
+  if(!exteriorReturn)return;
+  view=exteriorReturn;exteriorReturn=null;
+  $('library-poster').hidden=true;$('library-caption').hidden=true;redraw();
+}
+$('library-focus').onclick=inspectExterior;
+$('walk-library-focus').onclick=inspectExterior;
+$('library-back').onclick=leaveExterior;
 function focusBuilding(b=byId.get(chosen)) {
   if(!b?.point)return;
+  leaveExterior();
   [view.x,view.y]=b.point;
   view.zoom=3.15;
   redraw();
@@ -677,6 +792,7 @@ function showBuilding(b,focus=false,scroll=false) {
   $('building-search').value='';
   $('area-picker').value='';
   updatePicker();
+  if(terrainFrame)window.dispatchEvent(new Event('terrainselect'));
   if(focus)focusBuilding(b);
   if(scroll)$('building-name').scrollIntoView({block:'nearest'});
 }
@@ -808,6 +924,7 @@ $('area-picker').addEventListener('change',updatePicker);
 $('building-picker').addEventListener('change',event=>{chosen=event.target.value;updateBuilding();});
 $('focus-building').addEventListener('click',()=>focusBuilding());
 function updateRoute(recenter=true) {
+  if(recenter)leaveExterior();
   const route=routes[routeIndex];
   syncWalkRoute(route);
   if(recenter){
@@ -843,11 +960,13 @@ function updateMapColour() {
   const college = mode === 'history' && $('map-colour').value === 'college';
   $('map').dataset.colour = college ? 'college' : '';
   $('college-key').hidden = !college;
-  $('history-key').hidden = mode !== 'history' || college;
+  $('terrain-key').hidden = mode !== 'history' || $('map-colour').value !== 'terrain';
+  $('history-key').hidden = mode !== 'history' || $('map-colour').value !== 'history';
   redraw();
 }
 $('map-colour').addEventListener('change', updateMapColour);
 function setMode(next) {
+  leaveExterior();
   if(walkEditing)toggleWalkEditor(false);
   mode=next;
   stop();
@@ -891,24 +1010,30 @@ $('route-group').addEventListener('change',event=>selectRouteGroup(event.target.
 $('route-picker').addEventListener('change',event=>{routeIndex=Number(event.target.value);updateRoute();});
 function controls(action) {
   if(walkEditing&&['left','right','top'].includes(action))return;
-  if(walkEditing&&action==='reset'){updateRoute();return;}
+  if(mode==='route'&&action==='reset'&&!exteriorReturn){updateRoute();return;}
   switch(action) {
     case 'left':view.angle-=Math.PI/8;break;
     case 'right':view.angle+=Math.PI/8;break;
-    case 'in':view.zoom=clamp(view.zoom*1.25,.62,walkEditing?24:5.2);break;
-    case 'out':view.zoom=clamp(view.zoom/1.25,.62,walkEditing?24:5.2);break;
+    case 'in':view.zoom=clamp(view.zoom*1.25,.62,exteriorReturn?45:walkEditing?24:12);break;
+    case 'out':view.zoom=clamp(view.zoom/1.25,.62,exteriorReturn?45:walkEditing?24:12);break;
     case 'top':view.tilt=view.tilt>1.4?startView.tilt:Math.PI/2;break;
-    case 'reset':view={...startView};break;
+    case 'reset':if(exteriorReturn){inspectExterior();return;}view={...startView};break;
   }
   redraw();
 }
 document.querySelectorAll('[data-action]').forEach(b=>b.addEventListener('click',()=>controls(b.dataset.action)));
+canvas.addEventListener('wheel',event=>{
+  if(terrainFrame||walkEditing||mode==='photo')return;
+  event.preventDefault();
+  view.zoom=clamp(view.zoom*Math.exp(-clamp(event.deltaY,-180,180)*.0025),.62,exteriorReturn?45:12);
+  redraw();
+},{passive:false});
 canvas.addEventListener('keydown',event=>{
   const action={ArrowLeft:'left',ArrowRight:'right','+':'in','-':'out',Home:'reset'}[event.key];
   if(action){event.preventDefault();controls(action);}
   if(!walkEditing&&(event.key==='ArrowUp'||event.key==='ArrowDown')){
     event.preventDefault();
-    view.tilt=clamp(view.tilt+(event.key==='ArrowUp'?.12:-.12),.48,Math.PI/2);
+    view.tilt=clamp(view.tilt+(event.key==='ArrowUp'?.12:-.12),exteriorReturn ? .12 : .48,Math.PI/2);
     redraw();
   }
 });
@@ -916,7 +1041,7 @@ canvas.addEventListener('pointerdown',event=>{
   if(!event.isPrimary||event.button!==0)return;
   if(walkEditing&&!event.shiftKey){beginWalkStroke(event);return;}
   canvas.setPointerCapture(event.pointerId);
-  drag={pointer:event.pointerId,x:event.clientX,y:event.clientY,angle:view.angle,tilt:view.tilt,px:view.x,py:view.y,pan:event.shiftKey,moved:false};
+  drag={pointer:event.pointerId,x:event.clientX,y:event.clientY,angle:view.angle,tilt:view.tilt,px:view.x,py:view.y,pan:terrainFrame?!event.shiftKey:event.shiftKey,moved:false};
 });
 canvas.addEventListener('pointermove',event=>{
   if(walkStroke){moveWalkStroke(event);return;}
@@ -932,7 +1057,7 @@ canvas.addEventListener('pointermove',event=>{
     view.y=clamp(drag.py-(-dx*s+dyMap*c)/scale,0,mapHeight);
   }else{
     view.angle=drag.angle+dx*.008;
-    view.tilt=clamp(drag.tilt+dy*.006,.48,Math.PI/2);
+    view.tilt=clamp(drag.tilt+dy*.006,exteriorReturn ? .12 : .48,Math.PI/2);
   }
   redraw();
 });
@@ -989,16 +1114,27 @@ for(const button of languageButtons)button.addEventListener('click',()=>{
   applyLanguage(next);
 });
 </script>
-<script src="walk-editor.js"></script>
+<script src="walk-editor.js?v=segment-tools-1"></script>
 <script>
 updateMapColour();
 applyLanguage(language);
+const linkParams=new URLSearchParams(location.search);
+const linkedRoute=routes.findIndex(route=>route.id===linkParams.get('route'));
 if(location.hash==='#edit')openWalkEditor();
-else {
-  const linkedRoute=routes.findIndex(route=>route.id===new URLSearchParams(location.search).get('route'));
-  if(linkedRoute>=0){routeIndex=linkedRoute;setMode('route');setRouteOptions(routes[linkedRoute].group);}
+else if(linkedRoute>=0){
+  routeIndex=linkedRoute;
+  setMode('route');
+  setRouteOptions(routes[routeIndex].group);
+  if(linkParams.get('building')==='H3'){
+    walkBuilding=library;
+    showWalkBuilding();
+    view={...startView,x:library.point[0],y:library.point[1]-20,angle:1.1,tilt:.55,zoom:5.1};
+    redraw();
+  }
+}else if(linkParams.get('building')==='H3'){
+  showBuilding(library,true);
+  requestAnimationFrame(inspectExterior);
 }
-
 </script>
 </body>
 </html>

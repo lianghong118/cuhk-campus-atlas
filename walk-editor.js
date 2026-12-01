@@ -1,6 +1,7 @@
 // Route corrections are keyed by source route ID and branch, in atlas coordinates.
 const walkKey = 'cuhk-atlas-walk-v1/';
 let walkEditing = false, walkBuilding = null, walkStroke = null;
+let markStart = -1;
 let walkRoute = '', walkPart = 0, walkSelected = -1, walkMessage = '';
 const walkDrafts = new Map(), walkHistory = new Map(), walkBase = new Map();
 const walkBuildings = buildings.filter(b => b.point && !b.legacyPeriod && b.figureShapes.length);
@@ -47,12 +48,24 @@ function fitShaft(p, code) {
   return anchor;
 }
 
+// Approximate road-facing position inside the north end of the H23A footprint.
+const leeLift = {x:506, y:974};
+function defaultShaft(p, code) {
+  return fitShaft(code==='H23A' ? leeLift : p,code);
+}
+function restoreWalkPath(key,path) {
+  const oldLeePositions = [routeAnchors.get('H23A'),routes.find(r=>r.id==='library-tower').nodes[1]]
+    .map(([x,y])=>fitShaft({x,y},'H23A'));
+  return alignNurseryPath(key,path).map(p=>isTransfer(p) && p.code==='H23A' &&
+    oldLeePositions.some(old=>old.x===p.x && old.y===p.y) ? {...p,...leeLift} : p);
+}
+
 // These labels come from the route descriptions. Unspecified landings remain blank.
 function sourceTransfer(route, index, a, b) {
   const official = route.group === officialGroup;
   const code = official ? (route.id==='library-tower'?'H23A':{2:'C39A',4:'C39B',10:'H32',12:'H25'}[index]) : walkAnchors.get(a.slice(0,2).join(','));
   if(!code) return null;
-  const location=fitShaft({x:a[0],y:a[1]},code);
+  const location=defaultShaft({x:a[0],y:a[1]},code);
   if(!location) return null;
   const down=b[2]<a[2];
   let kind='lift', from='', to='';
@@ -79,6 +92,7 @@ function basePath(route,raw) {
     }else if(a[2]>=10){
       p.kind='bridge';p.offset=a[2];
     }
+    if(route.vertical?.includes(i) && points.length)p.incoming='stairs';
     points.push(p);
   }
   return points;
@@ -89,6 +103,7 @@ function validPath(path) {
     p && Number.isFinite(p.x) && p.x>=0 && p.x<=mapWidth &&
     Number.isFinite(p.y) && p.y>=0 && p.y<=mapHeight &&
     ['walk','bridge','lift','level'].includes(p.kind) &&
+    (p.incoming===undefined || ['walk','stairs','bridge'].includes(p.incoming)) &&
     (p.offset===undefined || (Number.isFinite(p.offset)&&p.offset>=0&&p.offset<=160)) &&
     (!isTransfer(p) || (walkOwners.has(p.code) && typeof p.from==='string' && p.from.length<=20 &&
     typeof p.to==='string' && p.to.length<=20 && typeof p.down==='boolean' &&
@@ -96,9 +111,13 @@ function validPath(path) {
     walkOwners.get(p.code).figureShapes.some(s=>insideRing(p.x,p.y,s.ring)))));
 }
 function reverseWalk(path) {
-  return path.slice().reverse().map(p=>isTransfer(p)
-    ? {...p,from:p.to,to:p.from,down:!p.down}
-    : p);
+  return path.map((p,i)=>{
+    const copy={...p};
+    if(isTransfer(p))Object.assign(copy,{from:p.to,to:p.from,down:!p.down});
+    delete copy.incoming;
+    if(path[i+1]?.incoming)copy.incoming=path[i+1].incoming;
+    return copy;
+  }).reverse();
 }
 
 function applySharedStationTrace(route, original) {
@@ -169,7 +188,7 @@ function walkPaths(route) {
       const key=partKey(route,i);
       try{
         const raw=localStorage.getItem(walkKey+key);
-        if(raw){const value=JSON.parse(raw);if(validPath(value))walkDrafts.set(key,alignNurseryPath(key,value));}
+        if(raw){const value=JSON.parse(raw);if(validPath(value))walkDrafts.set(key,restoreWalkPath(key,value));}
       }catch{}
     });
   }
@@ -187,27 +206,54 @@ function landings(p) {
   return p.down?[top,bottom]:[bottom,top];
 }
 
+function edgeType(a,b) {
+  if(b.incoming)return b.incoming;
+  const upperExit=a.kind==='bridge'||(isTransfer(a)&&!a.down);
+  const upperEntry=b.kind==='bridge'||(isTransfer(b)&&b.down);
+  return upperExit&&upperEntry?'bridge':'walk';
+}
+// Interpolate the deck along its whole traced length, including intermediate bends.
+function routeHeights(path) {
+  const levels=path.map(landings);
+  for(let i=1;i<path.length;i++){
+    if(edgeType(path[i-1],path[i])!=='bridge')continue;
+    const first=i-1, distances=[0];
+    let end=first;
+    do {
+      const a=path[end],b=path[++end];
+      distances.push(distances.at(-1)+Math.hypot(b.x-a.x,b.y-a.y));
+    } while(end+1<path.length && !isTransfer(path[end]) && edgeType(path[end],path[end+1])==='bridge');
+    const z0=levels[first][1],z1=levels[end][0];
+    for(let j=first+1;j<end;j++){
+      const z=z0+(z1-z0)*distances[j-first]/(distances.at(-1)||1);
+      levels[j]=[z,z];
+    }
+    i=end;
+  }
+  return levels;
+}
+
 function drawWalkLines(project) {
   walkPaths(walkActive()).forEach((path,part)=>{
+    const levels=routeHeights(path);
     for(let i=1;i<path.length;i++){
-      const a=path[i-1], b=path[i], start=landings(a)[1], end=landings(b)[0];
+      const a=path[i-1], b=path[i], start=levels[i-1][1], end=levels[i][0];
       const coords=densify([[a.x,a.y],[b.x,b.y]],5);
       const length=Math.hypot(a.x-b.x,a.y-b.y);
-      const elevatedExit=a.kind==='bridge'||(isTransfer(a)&&!a.down);
-      const elevatedEntry=b.kind==='bridge'||(isTransfer(b)&&b.down);
-      const deck=elevatedExit&&elevatedEntry;
+      const type=edgeType(a,b);
       const projected=coords.map(([x,y],j)=>{
         const f=j/(coords.length-1), z=ground(x,y)+.7;
         // Outdoor segments follow the terrain; only short approaches meet a landing.
         const wa=Math.max(0,1-f*length/8), wb=Math.max(0,1-(1-f)*length/8);
-        const h=deck||length<8 ? start+(end-start)*f :
+        const h=type!=='walk'||length<8 ? start+(end-start)*f :
           z+wa*(start-ground(a.x,a.y)-.7)+wb*(end-ground(b.x,b.y)-.7);
         return project([x,y,h]);
       });
       const branch=part!==0, active=!walkEditing||walkPart===part;
       line(projected,'#fffbed',active?5:3);
-      const sourceStairs=walkActive().vertical?.includes(i) && !walkDrafts.has(partKey(walkActive(),part));
-      line(projected,sourceStairs?'#176558':active?'#a74c13':'#a79d85',active?2.8:1.6,branch?[5,4]:[]);
+      const colour={walk:'#a74c13',stairs:'#92517a',bridge:'#176b83'}[type];
+      line(projected,active?colour:'#a79d85',active?2.8:1.6,branch?[5,4]:[]);
+      if(type==='stairs')line(projected,'#fff1d0',1,[1,4]);
     }
   });
 }
@@ -216,8 +262,9 @@ function drawWalkOverlay(project) {
   if(walkEditing)drawWalkLines(project);
   const paths=walkPaths(walkActive()), busy=[];
   paths.forEach((path,part)=>{
+    const levels=routeHeights(path);
     path.forEach((p,i)=>{
-      const [entry,exit]=landings(p);
+      const [entry,exit]=levels[i];
       const pos=project([p.x,p.y,exit]);
       if(isTransfer(p)){
         const start=project([p.x,p.y,entry]);
@@ -243,12 +290,13 @@ function drawWalkOverlay(project) {
   }
 }
 function showWalkBuilding(){
+  $('walk-library-focus').hidden=walkEditing;
   $('walk-building').textContent=walkBuilding?[buildingName(walkBuilding),language==='en'?walkBuilding.name:walkBuilding.en].filter(Boolean).join(' · '):'';
 }
 function syncWalkRoute(route){
   const paths=walkPaths(route);
   if(route.id!==walkRoute){
-    walkRoute=route.id;walkPart=0;walkSelected=-1;walkBuilding=null;walkMessage='';
+    walkRoute=route.id;walkPart=0;walkSelected=-1;walkBuilding=null;walkMessage='';markStart=-1;
   }
   $('walk-part').replaceChildren(...paths.map((_,i)=>new Option(i?t('支路')+' '+i:t('主路線'),i)));
   $('walk-part').value=walkPart;
@@ -265,6 +313,11 @@ function refreshWalkPanel(){
   $('walk-edit').textContent=t(walkEditing?'返回步行地圖':'編輯路線');
   $('walk-edit').setAttribute('aria-expanded',walkEditing);
   $('walk-tools').hidden=!walkEditing;
+  const tool=$('walk-tool').value;
+  $('walk-segment-control').hidden=tool==='edit';
+  $('walk-tool-hint').textContent=t(tool==='draw'?'從線尾續畫。點一下加點，按住滑鼠沿彎位拖畫。':
+    tool==='mark'?(markStart<0?'點一條線即可標註。多段彎路可依次點起點和終點。':'請點終點，標註兩點之間整段路線。'):
+    '點空白處或按住拖畫可續線；點線插點，拖點改線。滾輪縮放，Shift＋拖動平移。');
   $('walk-kind').disabled=!p;
   $('walk-kind').value=p?.kind||'walk';
   $('walk-transfer').hidden=!isTransfer(p);
@@ -276,6 +329,9 @@ function refreshWalkPanel(){
   $('walk-delete').disabled=!p;
   $('walk-status').textContent=(walkMessage?t(walkMessage)+' · ':'')+t('節點')+' '+path.length+' · '+t('草稿儲存在此瀏覽器');
   const paths=walkPaths(walkActive()), changed=paths.some((_,i)=>walkDrafts.has(partKey(walkActive(),i)));
+  $('walk-find-lee').hidden=!path.some(p=>isTransfer(p)&&p.code==='H23A');
+  const types=new Set(paths.flatMap(points=>points.slice(1).map((q,i)=>edgeType(points[i],q))));
+  $('bridge-key').hidden=!types.has('bridge');$('stairs-key').hidden=!types.has('stairs');
   const floorLines=[...new Set(paths.flat().filter(isTransfer).map(p=>
     buildingName(walkOwners.get(p.code))+' · '+t(p.kind==='lift'?'升降機':'其他樓層轉換')+' '+floorLabel(p)))];
   const route=walkActive();
@@ -298,11 +354,12 @@ function changeWalkPath(change) {
   const before=currentPath(), next=structuredClone(before);
   change(next);
   if(!validPath(next)){walkMessage='無法套用此節點';refreshWalkPanel();return;}
-  remember(before);persistWalk(next);refreshWalkPanel();redraw();
+  markStart=-1;remember(before);persistWalk(next);refreshWalkPanel();redraw();
 }
 function toggleWalkEditor(enable) {
+  leaveExterior();
   if(walkStroke)cancelWalkStroke();
-  walkEditing=enable;walkSelected=-1;walkMessage='';
+  walkEditing=enable;walkSelected=-1;markStart=-1;walkMessage='';
   $('map').classList.toggle('editing',enable);
   document.querySelectorAll('[data-action="left"],[data-action="right"],[data-action="top"]').forEach(b=>b.disabled=enable);
   if(enable){walkBuilding=null;view.tilt=Math.PI/2;view.angle=0;}
@@ -311,12 +368,21 @@ function toggleWalkEditor(enable) {
 }
 $('walk-edit').onclick=()=>toggleWalkEditor(!walkEditing);
 $('walk-preview').onclick=()=>toggleWalkEditor(false);
-$('walk-part').onchange=e=>{walkPart=Number(e.target.value);rememberWalkLocation();walkSelected=-1;walkMessage='';refreshWalkPanel();redraw();};
+$('walk-part').onchange=e=>{walkPart=Number(e.target.value);rememberWalkLocation();walkSelected=-1;markStart=-1;walkMessage='';refreshWalkPanel();redraw();};
+$('walk-find-lee').onclick=()=>{
+  const index=currentPath().findIndex(p=>isTransfer(p)&&p.code==='H23A');
+  if(index<0)return;
+  const p=currentPath()[index];
+  walkSelected=index;markStart=-1;$('walk-tool').value='edit';
+  Object.assign(view,{x:p.x,y:p.y,angle:0,tilt:Math.PI/2,zoom:Math.max(view.zoom,8)});
+  refreshWalkPanel();redraw();
+};
+$('walk-tool').onchange=$('walk-segment').onchange=()=>{markStart=-1;walkSelected=-1;refreshWalkPanel();redraw();};
 $('walk-new').onclick=()=>changeWalkPath(path=>{path.length=0;walkSelected=-1;});
 $('walk-delete').onclick=()=>changeWalkPath(path=>{path.splice(walkSelected,1);walkSelected=Math.min(walkSelected,path.length-1);});
 $('walk-undo').onclick=()=>{
   const previous=walkHistory.get(activeKey())?.pop();
-  if(previous){persistWalk(previous);walkSelected=-1;refreshWalkPanel();redraw();}
+  if(previous){markStart=-1;persistWalk(previous);walkSelected=-1;refreshWalkPanel();redraw();}
 };
 function nearestOwner(p){
   const containing=walkBuildings.find(b=>b.figureShapes.some(s=>insideRing(p.x,p.y,s.ring)));
@@ -325,16 +391,17 @@ function nearestOwner(p){
 $('walk-kind').onchange=e=>changeWalkPath(path=>{
   const old=path[walkSelected], kind=e.target.value;
   const p={x:old.x,y:old.y,kind};
+  if(old.incoming)p.incoming=old.incoming;
   if(isTransfer(p)){
     const code=old.code||nearestOwner(p).code;
-    const {x,y}=fitShaft(p,code);
+    const {x,y}=old.code===code?fitShaft(p,code):defaultShaft(p,code);
     Object.assign(p,{x,y,code,from:old.from||'',to:old.to||'',down:old.down||false,rise:old.rise||10});
   }
   path[walkSelected]=p;
 });
 $('walk-owner').onchange=e=>changeWalkPath(path=>{
   const p=path[walkSelected],code=e.target.value;
-  const {x,y}=fitShaft(p,code);
+  const {x,y}=defaultShaft(p,code);
   Object.assign(p,{x,y,code});
 });
 for(const field of ['from','to','dir'])$('walk-'+field).onchange=e=>changeWalkPath(path=>{
@@ -364,24 +431,52 @@ function beginWalkStroke(event){
   const {scale}=scenePointFactory();
   let distance=8/scale,index=-1;
   path.forEach((q,i)=>{const d=Math.hypot(q.x-p.x,q.y-p.y);if(d<distance){index=i;distance=d;}});
+  const tool=$('walk-tool').value, incoming=$('walk-segment').value;
+  if(tool==='mark'){
+    if(index>=0 && markStart<0){
+      markStart=index;walkSelected=index;refreshWalkPanel();redraw();return;
+    }
+    const edge=index<0?closestEdge(path,p,9/scale):-1;
+    if(index<0 && edge<0)return;
+    const first=index>=0?Math.min(markStart,index)+1:edge;
+    const last=index>=0?Math.max(markStart,index):edge;
+    markStart=-1;walkSelected=last;
+    if(first<=last)changeWalkPath(points=>{
+      for(let i=first;i<=last;i++)points[i].incoming=incoming;
+    });
+    else {refreshWalkPanel();redraw();}
+    return;
+  }
   let action='move';
-  if(index===-1){
+  if(tool==='draw'){
+    action='draw';
+    if(index!==path.length-1 || !path.length){
+      path.push({...p,kind:'walk',...(path.length?{incoming}:{})});
+    }
+    index=path.length-1;
+  }else if(index===-1){
     index=closestEdge(path,p,7/scale);
     if(index<0){index=path.length;action='draw';}
-    path.splice(index,0,{...p,kind:'walk'});
+    const target=path[index];
+    const inserted={...p,kind:'walk'};
+    if(target && index>0){
+      inserted.incoming=edgeType(path[index-1],target);
+      target.incoming=inserted.incoming;
+    }
+    path.splice(index,0,inserted);
   }
   const key=activeKey();
-  walkStroke={id:event.pointerId,before,key,hadDraft:walkDrafts.has(key),action,changed:path.length!==before.length};
+  walkStroke={id:event.pointerId,before,key,hadDraft:walkDrafts.has(key),action,incoming:tool==='draw'?incoming:'walk',changed:path.length!==before.length};
   walkSelected=index;walkDrafts.set(key,path);canvas.setPointerCapture(event.pointerId);
   refreshWalkPanel();redraw();
 }
-function moveWalkStroke(event){
+function moveWalkStroke(event,finish=false){
   if(event.pointerId!==walkStroke.id)return;
   const p=pointerOnMap(event),path=currentPath(),q=path[walkSelected],{scale}=scenePointFactory();
   const distance=Math.hypot(q.x-p.x,q.y-p.y)*scale;
   if(walkStroke.action==='draw'){
-    if(distance<7 || path.length>=12000)return;
-    path.push({...p,kind:'walk'});walkSelected=path.length-1;
+    if(distance<(finish?1:3) || path.length>=12000)return;
+    path.push({...p,kind:'walk',incoming:walkStroke.incoming});walkSelected=path.length-1;
   }else{
     if(distance<1)return;
     if(isTransfer(q) && !walkOwners.get(q.code).figureShapes.some(s=>insideRing(p.x,p.y,s.ring)))return;
@@ -391,6 +486,7 @@ function moveWalkStroke(event){
 }
 function endWalkStroke(event){
   if(event.pointerId!==walkStroke.id)return;
+  if(walkStroke.action==='draw')moveWalkStroke(event,true);
   const stroke=walkStroke,path=currentPath();
   if(stroke.changed && validPath(path)){
     remember(stroke.before,stroke.key);persistWalk(path,stroke.key);
@@ -435,8 +531,8 @@ $('walk-file').onchange=async event=>{
     const entries=Object.entries(data.paths), originals=new Map();
     for(const route of routes)walkPaths(route).forEach((p,i)=>originals.set(partKey(route,i),p));
     if(!entries.length||entries.some(([key,p])=>!originals.has(key)||!validPath(p)))throw Error();
-    for(const [key,path] of entries){remember(originals.get(key),key);persistWalk(alignNurseryPath(key,path),key);}
-    walkSelected=-1;
+    for(const [key,path] of entries){remember(originals.get(key),key);persistWalk(restoreWalkPath(key,path),key);}
+    walkSelected=-1;markStart=-1;
   }catch{walkMessage='無法匯入，請選擇有效的路線草稿';}
   input.value='';refreshWalkPanel();redraw();
 };
@@ -465,7 +561,7 @@ window.addEventListener('storage',event=>{
     if(walkStroke?.key===key)cancelWalkStroke();
     const previous=walkDrafts.get(key);
     if(previous)remember(previous,key);
-    walkDrafts.set(key,alignNurseryPath(key,incoming));
-    if(mode==='route'){walkSelected=-1;refreshWalkPanel();redraw();}
+    walkDrafts.set(key,restoreWalkPath(key,incoming));
+    if(mode==='route'){walkSelected=-1;markStart=-1;refreshWalkPanel();redraw();}
   }catch{}
 });

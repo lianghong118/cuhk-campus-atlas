@@ -1360,3 +1360,42 @@ Object.assign(atlasTranslations['zh-Hans'], {
   '苗圃徑':'苗圃径',
   '在蒙民偉工程學大樓乘升降機至 9 樓，接何善衡工程學大樓 5 樓平台':'在蒙民伟工程学大楼乘电梯至 9 楼，接何善衡工程学大楼 5 楼平台'
 });
+
+Object.assign(atlasTranslations["en"], {
+  "大學圖書館建築群": "University Library Complex",
+  "大學圖書館航拍模型預覽": "University Library aerial model preview",
+  "航拍模型預覽圖": "Aerial model preview",
+  "地政總署航拍三維模型 · 拖動旋轉": "Lands Department aerial 3D mesh · Drag to rotate",
+  "地政總署 Open3Dhk ↗": "Lands Department Open3Dhk ↗",
+  "返回校園": "Back to campus",
+  "近看大學圖書館外觀": "View University Library exterior",
+  "近看航拍外觀": "Inspect aerial exterior"
+});
+
+Object.assign(atlasTranslations["zh-Hans"], {
+  "大學圖書館建築群": "大学图书馆建筑群",
+  "大學圖書館航拍模型預覽": "大学图书馆航拍模型预览",
+  "航拍模型預覽圖": "航拍模型预览图",
+  "地政總署航拍三維模型 · 拖動旋轉": "地政总署航拍三维模型 · 拖动旋转",
+  "地政總署 Open3Dhk ↗": "地政总署 Open3Dhk ↗",
+  "返回校園": "返回校园",
+  "近看大學圖書館外觀": "近看大学图书馆外观",
+  "近看航拍外觀": "近看航拍外观"
+});
+
+Object.assign(atlasTranslations['zh-Hans'], {
+  '定位李兆基樓升降機':'定位李兆基楼电梯','繪圖工具':'绘图工具','調整節點':'调整节点','續畫路線':'续画路线','標註已有線段':'标注已有线段',
+  '線段類型':'线段类型','步行道':'步行道','樓梯':'楼梯','天橋':'天桥',
+  '從線尾續畫。點一下加點，按住滑鼠沿彎位拖畫。':'从线尾续画。单击加点，按住鼠标沿弯道拖画。',
+  '點一條線即可標註。多段彎路可依次點起點和終點。':'点击一段线即可标注。多段弯路可依次点起点和终点。',
+  '請點終點，標註兩點之間整段路線。':'请点终点，标注两点之间的整段路线。'
+});
+Object.assign(atlasTranslations.en, {
+  '定位李兆基樓升降機':'Locate Lee Shau Kee Building lift','繪圖工具':'Drawing tool','調整節點':'Edit points','續畫路線':'Extend route','標註已有線段':'Mark existing segments',
+  '線段類型':'Segment type','步行道':'Footpath','樓梯':'Stairs','天橋':'Footbridge',
+  '從線尾續畫。點一下加點，按住滑鼠沿彎位拖畫。':'Extend from the end. Click to add a point or drag to trace a curve.',
+  '點一條線即可標註。多段彎路可依次點起點和終點。':'Click a line to mark it, or click two points to mark the entire path between them.',
+  '請點終點，標註兩點之間整段路線。':'Click the end point to mark the path between the two points.'
+});
+Object.assign(atlasTranslations.en,{'地形與樓宇':'Terrain and buildings','山坡地形':'Hillside terrain','樓宇輪廓':'Building footprints'});
+Object.assign(atlasTranslations['zh-Hans'],{'地形與樓宇':'地形与楼宇','山坡地形':'山坡地形','樓宇輪廓':'楼宇轮廓'});
