@@ -49,15 +49,15 @@ function fitShaft(p, code) {
 }
 
 // Approximate road-facing position inside the north end of the H23A footprint.
-const leeLift = {x:506, y:974};
+
 function defaultShaft(p, code) {
   return fitShaft(code==='H23A' ? leeLift : p,code);
 }
 function restoreWalkPath(key,path) {
-  const oldLeePositions = [routeAnchors.get('H23A'),routes.find(r=>r.id==='library-tower').nodes[1]]
+  const oldLeePositions = [[506,974],routeAnchors.get('H23A'),routes.find(r=>r.id==='library-tower').nodes[1]]
     .map(([x,y])=>fitShaft({x,y},'H23A'));
-  return alignNurseryPath(key,path).map(p=>isTransfer(p) && p.code==='H23A' &&
-    oldLeePositions.some(old=>old.x===p.x && old.y===p.y) ? {...p,...leeLift} : p);
+  return alignLeeLink(alignEngineeringLink(alignNurseryPath(key,path)).map(p=>isTransfer(p) && p.code==='H23A' &&
+    oldLeePositions.some(old=>old.x===p.x && old.y===p.y) ? {...p,...leeLift} : p));
 }
 
 // These labels come from the route descriptions. Unspecified landings remain blank.
@@ -69,7 +69,7 @@ function sourceTransfer(route, index, a, b) {
   if(!location) return null;
   const down=b[2]<a[2];
   let kind='lift', from='', to='';
-  const upper={C39B:'5F',H32:'9F',C34B:'4F',H30:'7F',H23A:'4F',U11:'10F',C38:'4F'}[code];
+  const upper={C39B:'5F',H32:'9F',C34B:'4F',H30:'7F',H23A:'3F',U11:'10F',C38:'4F'}[code];
   if(official){
     if(route.id==='library-tower')to='3F';
     else {kind='level';if(code==='H25')to='5F';}
@@ -182,7 +182,8 @@ function alignNurseryPath(key,path){
 function walkPaths(route) {
   if(!walkBase.has(route.id)) {
     const paths=[route.nodes,...(route.branches||[])].map(raw=>basePath(route,raw));
-    paths[0]=alignNurseryPath(partKey(route,0),applySharedStationTrace(route,paths[0]));
+    paths[0]=alignEngineeringLink(alignNurseryPath(partKey(route,0),applySharedStationTrace(route,paths[0])));
+    paths.forEach((p,i)=>{paths[i]=collegePath(alignLeeLink(p));});
     walkBase.set(route.id,paths);
     paths.forEach((_,i)=>{
       const key=partKey(route,i);
@@ -197,12 +198,15 @@ function walkPaths(route) {
 
 function landings(p) {
   const z=ground(p.x,p.y)+.7;
+  if(collegeLinks[p.deck])return [collegeDeckZ(collegeLinks[p.deck]),collegeDeckZ(collegeLinks[p.deck])];
+  if(p.deck==='lee')return [leeDeckZ(),leeDeckZ()];
+  if(p.deck==='engineering')return [engineeringDeckZ(),engineeringDeckZ()];
   if(!isTransfer(p)){
     const h=z+(p.kind==='bridge'?(p.offset??8):0);
     return [h,h];
   }
   const shape=fitShaft(p,p.code).shape;
-  const bottom=shape.z+.4, top=bottom+Math.min(p.rise,shape.h*.9);
+  const bottom=shape.z+.4, top=collegeLinks[p.code]&&(p.down?p.from:p.to)===collegeLinks[p.code].floor?collegeDeckZ(collegeLinks[p.code]):p.code==='H23A'&&(p.down?p.from:p.to)==='3F'?leeDeckZ():engineeringUpper(p)?engineeringDeckZ():bottom+Math.min(p.rise,shape.h*.9);
   return p.down?[top,bottom]:[bottom,top];
 }
 
@@ -233,22 +237,30 @@ function routeHeights(path) {
   return levels;
 }
 
-function drawWalkLines(project) {
-  walkPaths(walkActive()).forEach((path,part)=>{
+function walkEdgeSamples(a,b,start,end,type){
+  const coords=densify([[a.x,a.y],[b.x,b.y]],5);
+  const length=Math.hypot(a.x-b.x,a.y-b.y);
+
+  return coords.map(([x,y],j)=>{
+    const f=j/(coords.length-1), z=ground(x,y)+.7;
+    // Outdoor segments follow the terrain; only short approaches meet a landing.
+    const wa=Math.max(0,1-f*length/8), wb=Math.max(0,1-(1-f)*length/8);
+    const leeWalk=(a.deck==='lee'||a.code==='H23A')&&(b.deck==='lee'||b.code==='H23A');
+    const collegeWalk=collegeLinks[a.deck||a.code]&&(a.deck||a.code)===(b.deck||b.code);
+    const upperWalk=collegeWalk||leeWalk||(a.deck==='engineering'||engineeringUpper(a))&&(b.deck==='engineering'||engineeringUpper(b));
+    const h=upperWalk||type!=='walk'||length<8 ? start+(end-start)*f :
+      z+wa*(start-ground(a.x,a.y)-.7)+wb*(end-ground(b.x,b.y)-.7);
+    return [x,y,h];
+  });
+}
+
+function drawWalkLines(project,paths=walkPaths(walkActive())) {
+  paths.forEach((path,part)=>{
     const levels=routeHeights(path);
     for(let i=1;i<path.length;i++){
       const a=path[i-1], b=path[i], start=levels[i-1][1], end=levels[i][0];
-      const coords=densify([[a.x,a.y],[b.x,b.y]],5);
-      const length=Math.hypot(a.x-b.x,a.y-b.y);
       const type=edgeType(a,b);
-      const projected=coords.map(([x,y],j)=>{
-        const f=j/(coords.length-1), z=ground(x,y)+.7;
-        // Outdoor segments follow the terrain; only short approaches meet a landing.
-        const wa=Math.max(0,1-f*length/8), wb=Math.max(0,1-(1-f)*length/8);
-        const h=type!=='walk'||length<8 ? start+(end-start)*f :
-          z+wa*(start-ground(a.x,a.y)-.7)+wb*(end-ground(b.x,b.y)-.7);
-        return project([x,y,h]);
-      });
+      const projected=walkEdgeSamples(a,b,start,end,type).map(project);
       const branch=part!==0, active=!walkEditing||walkPart===part;
       line(projected,'#fffbed',active?5:3);
       const colour={walk:'#a74c13',stairs:'#92517a',bridge:'#176b83'}[type];
@@ -313,6 +325,7 @@ function refreshWalkPanel(){
   $('walk-edit').textContent=t(walkEditing?'返回步行地圖':'編輯路線');
   $('walk-edit').setAttribute('aria-expanded',walkEditing);
   $('walk-tools').hidden=!walkEditing;
+  syncPlaybackControls();
   const tool=$('walk-tool').value;
   $('walk-segment-control').hidden=tool==='edit';
   $('walk-tool-hint').textContent=t(tool==='draw'?'從線尾續畫。點一下加點，按住滑鼠沿彎位拖畫。':
@@ -359,6 +372,7 @@ function changeWalkPath(change) {
 function toggleWalkEditor(enable) {
   leaveExterior();
   if(walkStroke)cancelWalkStroke();
+  resetRoutePlayback();
   walkEditing=enable;walkSelected=-1;markStart=-1;walkMessage='';
   $('map').classList.toggle('editing',enable);
   document.querySelectorAll('[data-action="left"],[data-action="right"],[data-action="top"]').forEach(b=>b.disabled=enable);
@@ -547,7 +561,7 @@ function openWalkEditor(){
     const index=routes.findIndex(r=>r.id===id);
     if(index>=0){routeIndex=index;if(Number.isInteger(lastPart) && walkPaths(routes[index])[lastPart])part=lastPart;}
   }catch{}
-  setMode('route');
+  setMode('route',false);
   setRouteOptions(walkActive().group);
   walkPart=part;
   toggleWalkEditor(true);

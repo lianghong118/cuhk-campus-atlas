@@ -50,6 +50,15 @@ aside{display:flex;flex-direction:column;padding:21px 20px 17px;border-left:1px 
 html.terrain-frame, .terrain-frame body, .terrain-frame main, .terrain-frame .atlas, .terrain-frame #map{margin:0;padding:0;width:100%;max-width:none;height:100%;min-height:0;border:0;border-radius:0;box-shadow:none;display:block;overflow:hidden}
 .terrain-frame body>header,.terrain-frame body>footer,.terrain-frame .atlas~*,.terrain-frame .atlas>:not(#map),.terrain-frame #map>:not(#scene){display:none!important}
 .terrain-frame #scene{touch-action:none}
+#walk-tabs{display:flex;gap:4px;background:#e8ede2;padding:3px;border-radius:6px}
+#walk-tabs button{flex:1}#route-panel button[aria-pressed=true]{background:#28523f;color:white}
+#two-point-panel .small-actions{margin:8px 0}#two-point-panel button{white-space:normal;text-align:left}
+#green-guide p,#pick-evidence{font-size:12px}#pick-status{margin:12px 0;font-weight:650}
+
+#traveller{position:absolute;left:0;top:0;width:15px;height:15px;border-radius:50%;background:#d54b16;border:3px solid white;box-shadow:0 0 0 2px #723516,0 2px 7px #0005;pointer-events:none;will-change:transform}
+#traveller.lifting{background:#067166;box-shadow:0 0 0 3px #0a595b66,0 1px 8px #0005}
+#playback-map-control{position:absolute;left:13px;bottom:77px;border:1px solid #7a9783;border-radius:5px;padding:6px 10px;background:#fffff4ed;color:#1f4937;font-weight:650}
+#playback-panel{margin:8px 0}#playback-status{display:block;font-size:12px;color:#345644;margin:4px 0}
 </style>
 </head>
 <body>
@@ -71,6 +80,7 @@ html.terrain-frame, .terrain-frame body, .terrain-frame main, .terrain-frame .at
   <section class="atlas" aria-label="中大互動校園地圖">
     <div class="map" id="map">
       <canvas id="scene" tabindex="0" aria-label="校園立體模型。左右鍵旋轉，上下鍵調整俯角，可用右側清單選取建築。"></canvas>
+      <i id="traveller" hidden aria-hidden="true"></i><button type="button" id="playback-map-control" hidden></button>
       <div id="photo-scene" class="photo-scene" role="region" aria-label="中大航拍三維模型" hidden></div>
       <p id="photo-caption" class="photo-caption" hidden>地政總署 · 航拍三維網格</p>
       <p id="photo-credit" class="photo-credit" hidden><a href="https://portal.csdi.gov.hk/csdi-webpage/metadata/landsd_rcd_1671677054006_62261/html" target="_blank" rel="noopener">三維資料 © 香港特別行政區政府地政總署 · CSDI ↗</a></p>
@@ -91,7 +101,9 @@ html.terrain-frame, .terrain-frame body, .terrain-frame main, .terrain-frame .at
       </div>
     </div>
     <aside>
-      <section id="history-panel">
+      <section id="history-panel"><button type="button" class="engineering-focus" id="history-bridge">近看工程天橋 · 9/F ↔ 5/F</button><button type="button" class="lee-focus">李兆基樓 3/F → 聯合路</button>
+        <button type="button" data-connection="H30">蒙民偉樓 7/F → 新亞</button>
+        <button type="button" data-connection="U11">陳震夏宿舍 10/F → 陳橋</button>
         <p class="eyebrow" id="history-kicker">年代與證據</p>
         <h2 id="history-title">校園圖版</h2>
         <p class="hint" id="history-text"></p>
@@ -112,6 +124,23 @@ html.terrain-frame, .terrain-frame body, .terrain-frame main, .terrain-frame .at
       </section>
       <section id="route-panel" hidden>
         <p class="eyebrow">02 / 樓層連通</p><h2>步行捷徑</h2>
+        <button type="button" class="engineering-focus">近看工程天橋 · 9/F ↔ 5/F</button><button type="button" class="lee-focus">李兆基樓 3/F → 聯合路</button>
+        <button type="button" data-connection="H30">蒙民偉樓 7/F → 新亞</button>
+        <button type="button" data-connection="U11">陳震夏宿舍 10/F → 陳橋</button>
+        <div class="small-actions" id="walk-tabs"><button id="point-pick">兩點選路</button><button id="route-list">路線庫與編輯</button></div>
+        <div id="playback-panel"><button type="button" id="play-route" disabled>▶ 播放路線</button>
+          <button type="button" id="restart-route" hidden>重新播放</button><span id="playback-status" role="status"></span></div>
+        <section id="two-point-panel" hidden>
+          <p class="hint">先點起點，再點終點。可選樓宇或地圖上的步行線。</p>
+          <div class="small-actions"><button id="pick-a"></button><button id="pick-b"></button></div>
+          <div class="small-actions"><button id="pick-swap">對調</button><button id="pick-reset">清除</button></div>
+          <label class="picker">從樓宇名單選點<select id="pick-place"></select></label>
+          <p id="pick-status" role="status"></p>
+          <p id="pick-evidence" class="fine"></p><button id="green-example">康本 G/F → 何善衡工程學大樓 5/F</button>
+          <details><summary>Walk for Green · 換層資料</summary><div id="green-guide"></div></details>
+          <p class="fine cut"><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap · ODbL</a> · <a href="walk-network.js" download>步行路網資料</a></p>
+        </section>
+        <div id="route-catalog">
         <p class="hint">從 3 條校方示範及 26 條社群捷徑選擇，查看步行方向及樓層轉換。</p>
         <label class="picker">來源與方向<select id="route-group"></select></label>
         <label class="picker">選擇路線<select id="route-picker"></select></label>
@@ -140,6 +169,7 @@ html.terrain-frame, .terrain-frame body, .terrain-frame main, .terrain-frame .at
         <a id="route-source" target="_blank" rel="noopener">查看原路線 ↗</a>
         <div id="related-routes" class="small-actions related-routes"></div>
         <p class="fine cut">地圖連線按地標示意，支路、出入口、開放時段及電梯狀態請在出發前核對。</p>
+        </div>
       </section>
       <section id="photo-panel" class="photo-panel" hidden>
         <p class="eyebrow">03 / 航拍實景</p>
@@ -199,8 +229,8 @@ html.terrain-frame, .terrain-frame body, .terrain-frame main, .terrain-frame .at
 </footer>
 <script src="atlas-data.js"></script>
 <script src="osm-context.js?v=2f7b17b0"></script>
-<script src="shortcut-data.js"></script>
-<script src="translations.js?v=terrain-release-1"></script>
+<script src="shortcut-data.js?v=lee-3f"></script>
+<script src="translations.js?v=points-1"></script>
 <script src="library-exterior.js"></script>
 <script src="campus-photo.js"></script>
 <script>
@@ -330,7 +360,25 @@ let active=latest, mode='history', chosen='b5', routeIndex=0, playing=false, pla
 let frame = 0, lastTime = 0, drag = null, hitFaces = [];
 const growth = new Map();
 const clamp = (n, lo, hi) => Math.max(lo,Math.min(hi,n));
-const grid=atlasData.grid;
+// Subdivide the source elevation grid once. Bounded cubic interpolation retains
+// the measured samples and rounds the transitions between adjacent slopes.
+const dem=atlasData.grid;
+function midpoint(a,b,c,d){
+  return clamp((9*(b+c)-a-d)/16,Math.min(b,c),Math.max(b,c));
+}
+function refineLine(values){
+  const out=[values[0]];
+  for(let i=1;i<values.length;i++){
+    out.push(midpoint(values[Math.max(0,i-2)],values[i-1],values[i],values[Math.min(values.length-1,i+1)]),values[i]);
+  }
+  return out;
+}
+const grid=(()=>{
+  const rows=Array.from({length:dem.height},(_,i)=>refineLine(dem.data.slice(i*dem.width,(i+1)*dem.width)));
+  const width=rows[0].length,height=2*dem.height-1,data=new Array(width*height);
+  for(let x=0;x<width;x++)refineLine(rows.map(row=>row[x])).forEach((z,y)=>{data[y*width+x]=z;});
+  return {width,height,data};
+})();
 function ground(x,y) {
   const u=clamp(x/mapWidth*(grid.width-1),0,grid.width-1);
   const v=clamp(y/mapHeight*(grid.height-1),0,grid.height-1);
@@ -340,7 +388,8 @@ function ground(x,y) {
   const far=grid.data[k+grid.width]*(1-a)+grid.data[k+grid.width+1]*a;
   return 1.15*(near*(1-b)+far*b);
 }
-const mesh=[];
+const mesh=[],overviewMesh=[];
+let meshAngle=null;
 const bounds={left:0,top:0,right:mapWidth,bottom:mapHeight};
 const dx=mapWidth/(grid.width-1),dy=mapHeight/(grid.height-1);
 // Sample the slope at shared vertices so illumination stays continuous across tiles.
@@ -353,13 +402,13 @@ const terrainVertices=grid.data.map((_,index)=>{
   const tone=clamp(73+36*(light-.71)-grade*14-z*.025,38,82);
   return {xyz:[x,y,z],tone,colour:z<2?'#b4cfcc':`hsl(${103-grade*9} 21% ${tone}%)`};
 });
-for(let j=0;j<grid.height-1;j++){
-  for(let i=0;i<grid.width-1;i++){
+for(const stride of [1,2])for(let j=0;j<grid.height-1;j+=stride){
+  for(let i=0;i<grid.width-1;i+=stride){
     const k=j*grid.width+i;
-    const vertices=[k,k+1,k+grid.width+1,k+grid.width].map(n=>terrainVertices[n]);
+    const vertices=[k,k+stride,k+stride*(grid.width+1),k+stride*grid.width].map(n=>terrainVertices[n]);
     const shades=vertices.map(v=>v.tone);
     const low=shades.indexOf(Math.min(...shades)),high=shades.indexOf(Math.max(...shades));
-    mesh.push({quad:vertices.map(v=>v.xyz),x:(i+.5)*dx,y:(j+.5)*dy,low,high,
+    (stride===1?mesh:overviewMesh).push({quad:vertices.map(v=>v.xyz),x:(i+stride/2)*dx,y:(j+stride/2)*dy,low,high,
       fill:vertices[low].colour,bright:vertices[high].colour,graded:shades[high]-shades[low]>.6});
   }
 }
@@ -503,7 +552,13 @@ function draw(time) {
     return {order:depth((a[0]+b[0])/2,(a[1]+b[1])/2),points:[...top.map(project),base[(i+1)%4],base[i]]};
   }).sort((a,b)=>a.order-b.order);
   for(const edge of edges) polygon(edge.points,edge.order>0?'#a1ac91':'#b2bda3','#8f9d83',.6);
-  for(const tile of mesh.sort((a,b)=>depth(a.x,a.y)-depth(b.x,b.y))) {
+  if(meshAngle!==view.angle){
+    meshAngle=view.angle;
+    const sn=Math.sin(meshAngle),cs=Math.cos(meshAngle);
+    const byDepth=(a,b)=>(a.x-b.x)*sn+(a.y-b.y)*cs;
+    mesh.sort(byDepth);overviewMesh.sort(byDepth);
+  }
+  for(const tile of scale>.7?mesh:overviewMesh) {
     const pts=tile.quad.map(project);
     if(pts.every(p=>p[0]<-1)||pts.every(p=>p[0]>width+1)||pts.every(p=>p[1]<-1)||pts.every(p=>p[1]>height+1))continue;
     let fill=tile.fill;
@@ -541,10 +596,16 @@ function draw(time) {
       }
     }
   }
-  if(mode==='route'&&!walkEditing)drawWalkLines(project);
+  if(mode==='route'&&!walkEditing){if(pointMode)drawPlannerGround(project,scale);else drawWalkLines(project);}
   const renderItems=[], labels=[];
   const presentExterior=(mode==='route'||active===latest) && libraryExterior.available();
   const visibleAreas = new Set();
+  if(currentYear===2026){
+    addFootbridge(renderItems,project,depth,engineeringDeck[1],engineeringDeck[2],engineeringDeckZ());
+    addFootbridge(renderItems,project,depth,leeExit,unitedRoad,leeDeckZ());
+    const chan=collegeLinks.U11;
+    addFootbridge(renderItems,project,depth,chan.exit,chan.bridgeEnd,collegeDeckZ(chan));
+  }
   for(const tree of trees) {
     const p=project([tree.x,tree.y,tree.z+tree.h]);
     renderItems.push({tree,p,order:depth(tree.x,tree.y,tree.z+tree.h*.4)});
@@ -607,7 +668,9 @@ function draw(time) {
   hitFaces=[];
   renderItems.sort((a,b)=>a.order-b.order);
   for(const item of renderItems){
-    if(item.libraryMesh){
+    if(item.structure){
+      if(item.rail)line(item.rail,'#52766a',1.1);else polygon(item.points,item.fill,item.stroke,.7);
+    }else if(item.libraryMesh){
       libraryExterior.draw(ctx,project,depth,library);
       const {ring,z,h}=library.figureShapes[0];
       for(let i=0;i<ring.length;i++){
@@ -638,8 +701,14 @@ function draw(time) {
     dot(p,r,selected?'#214839':fill);
     hitFaces.push({b,points:[[x-r-1,y-r-1],[x+r+1,y-r-1],[x+r+1,y+r+1],[x-r-1,y+r+1]]});
   }
+  if(currentYear===2026){
+    for(const [code,link] of Object.entries(collegeLinks))drawLiftMarker(project,scale,code,link.shaft,collegeDeckZ(link),link.floor.replace('F','/F'));
+    drawLiftMarker(project,scale,'H32',engineeringLift,engineeringDeckZ(),'9/F');
+    drawLiftMarker(project,scale,'H23A',leeLift,leeDeckZ(),'3/F');
+  }
   if(mode==='route') {
-    drawWalkOverlay(project);
+    if(pointMode)drawPlannerOverlay(project);else drawWalkOverlay(project);
+    if(playback)paintTraveller();
   } else {
     const busy=[];
     const selectedLabel = labels.find(b => b.selected);
@@ -763,6 +832,7 @@ function updateBuilding() {
   redraw();
 }
 function inspectExterior(){
+  resetRoutePlayback();
   if(!width||!height){requestAnimationFrame(inspectExterior);return;}
   if(!exteriorReturn)exteriorReturn={...view};
   const [x,y]=library.point;
@@ -877,6 +947,8 @@ function renderChanges() {
 }
 function updateHistory() {
   const snapshot=snapshots[active];
+  $('history-bridge').hidden=active!==latest;
+  $('history-panel').querySelector('.lee-focus').hidden=active!==latest;
   $('map-year').textContent=t(snapshot.label);
   $('map-caption').textContent=t(snapshot.caption);
   $('history-kicker').textContent=t('節點 {0} / {1}',active+1,snapshots.length);
@@ -924,7 +996,9 @@ $('area-picker').addEventListener('change',updatePicker);
 $('building-picker').addEventListener('change',event=>{chosen=event.target.value;updateBuilding();});
 $('focus-building').addEventListener('click',()=>focusBuilding());
 function updateRoute(recenter=true) {
+  if(recenter)resetRoutePlayback();
   if(recenter)leaveExterior();
+  if(pointMode){if(recenter)view={...startView};refreshPlanner();redraw();return;}
   const route=routes[routeIndex];
   syncWalkRoute(route);
   if(recenter){
@@ -965,10 +1039,11 @@ function updateMapColour() {
   redraw();
 }
 $('map-colour').addEventListener('change', updateMapColour);
-function setMode(next) {
+function setMode(next,points=true) {
   leaveExterior();
   if(walkEditing)toggleWalkEditor(false);
-  mode=next;
+  resetRoutePlayback();
+  mode=next;pointMode=next==='route'&&points;syncPlannerTabs();
   stop();
   const history=mode==='history',route=mode==='route',photo=mode==='photo';
   for(const [button,selected] of [['history-mode',history],['route-mode',route],['photo-mode',photo]]){
@@ -1062,6 +1137,7 @@ canvas.addEventListener('pointermove',event=>{
   redraw();
 });
 function pickBuilding(x,y) {
+  if(pointMode && pickVisibleReader(x,y))return;
   for(let i=hitFaces.length-1;i>=0;i--){
     const item=hitFaces[i];
     const points=item.points;
@@ -1070,8 +1146,9 @@ function pickBuilding(x,y) {
       const [ax,ay]=points[j], [bx,by]=points[k];
       if((ay>y)!==(by>y) && x<(bx-ax)*(y-ay)/(by-ay)+ax)inside=!inside;
     }
-    if(inside){if(mode==='route'){walkBuilding=item.b;showWalkBuilding();redraw();}else showBuilding(item.b);return;}
+    if(inside){if(pointMode){selectPlannerBuilding(item.b);return;}if(mode==='route'){walkBuilding=item.b;showWalkBuilding();redraw();}else showBuilding(item.b);return;}
   }
+  if(pointMode)selectPlannerRoad(x,y);
 }
 canvas.addEventListener('pointerup',event=>{
   if(walkStroke){endWalkStroke(event);return;}
@@ -1114,16 +1191,25 @@ for(const button of languageButtons)button.addEventListener('click',()=>{
   applyLanguage(next);
 });
 </script>
-<script src="walk-editor.js?v=segment-tools-1"></script>
+<script src="engineering-link.js"></script>
+<script src="walk-editor.js?v=points-1"></script>
+<script src="walk-network.js"></script>
+<script src="walk-planner.js"></script>
+<script src="route-playback.js"></script>
 <script>
+document.querySelectorAll('.engineering-focus').forEach(b=>b.onclick=()=>focusEngineeringLink());
+document.querySelectorAll('.lee-focus').forEach(b=>b.onclick=()=>focusEngineeringLink(true));
 updateMapColour();
 applyLanguage(language);
 const linkParams=new URLSearchParams(location.search);
 const linkedRoute=routes.findIndex(route=>route.id===linkParams.get('route'));
 if(location.hash==='#edit')openWalkEditor();
-else if(linkedRoute>=0){
+else if(collegeLinks[linkParams.get('connection')]){
+  if(linkParams.get('walk')==='points')setMode('route');
+  focusCollegeLink(linkParams.get('connection'));
+}else if(linkedRoute>=0){
   routeIndex=linkedRoute;
-  setMode('route');
+  setMode('route',false);
   setRouteOptions(routes[routeIndex].group);
   if(linkParams.get('building')==='H3'){
     walkBuilding=library;
@@ -1131,7 +1217,9 @@ else if(linkedRoute>=0){
     view={...startView,x:library.point[0],y:library.point[1]-20,angle:1.1,tilt:.55,zoom:5.1};
     redraw();
   }
-}else if(linkParams.get('building')==='H3'){
+}else if(linkParams.get('walk')==='points'){setMode('route');if(['bridge','lee'].includes(linkParams.get('focus')))focusEngineeringLink(linkParams.get('focus')==='lee');}
+else if(['bridge','lee'].includes(linkParams.get('focus')))focusEngineeringLink(linkParams.get('focus')==='lee');
+else if(linkParams.get('building')==='H3'){
   showBuilding(library,true);
   requestAnimationFrame(inspectExterior);
 }
