@@ -28,7 +28,9 @@ h1 span{display:block}h1 em{font-style:normal;color:var(--rust)}
 .conversation{position:absolute;left:1%;bottom:4%;width:91%;max-width:650px}
 .conversation::before{content:"←";position:absolute;left:-2%;top:12%;color:#284f3f;font:700 clamp(23px,2.5vw,40px)/1 system-ui;text-shadow:0 1px 2px #fff9dc}
 .students{display:block;width:100%;height:auto;pointer-events:none;transform-origin:center 97%}
-.destination{position:absolute;bottom:99%;left:52%;width:clamp(90px,31%,190px);height:auto;transform:rotate(-4deg);pointer-events:none}
+.destination{position:absolute;bottom:99%;left:52%;width:clamp(90px,31%,190px);aspect-ratio:680/406;container-type:inline-size;transform:rotate(-4deg);pointer-events:none;background:url("cover-harmony-bubble.webp?v=paper-20261202") center/contain no-repeat}
+.dialogue{position:absolute;inset:7% 2% 15%;display:flex;flex-direction:column;justify-content:center;align-items:center;color:#6a226e;font:700 17.8cqw/1.09 "Hannotate TC","Yuanti TC","PingFang TC","Microsoft JhengHei",sans-serif;white-space:nowrap;letter-spacing:-.025em}
+.dialogue span+span{color:#2f501d}
 @media(prefers-reduced-motion:no-preference){
 .students{animation:arrive .9s ease-out both}
 @keyframes arrive{from{transform:translateX(-12px) rotate(-1deg)}to{transform:none}}
@@ -56,7 +58,7 @@ h1{font-size:clamp(43px,9.6vw,61px);line-height:1.1}.folio{display:none}
     </div>
     <p class="folio" lang="en">The Chinese University of Hong Kong &nbsp;·&nbsp; Sha Tin</p>
   </section>
-  <figure class="art" role="img" aria-label="圖書館廣場上，拿着紙地圖的訪客問「天人合一，邊度走？」身旁的學生看着自己的手機，伸手向左指路。"><img class="campus" src="cover-plaza.webp?v=cuhk-crest" alt=""><div class="conversation"><img class="destination" src="cover-harmony-bubble.webp?v=ask" alt=""><img class="students" src="cover-plaza-students.webp?v=phone-inward" alt=""></div></figure>
+  <figure class="art" role="img" aria-label="圖書館廣場上，拿着紙地圖的訪客問「天人合一，點樣去！」身旁的學生看着自己的手機，伸手向左指路。"><img class="campus" src="cover-plaza.webp?v=cuhk-crest" alt=""><div class="conversation"><div class="destination" lang="yue-Hant-HK"><div class="dialogue"><span>天人合一，</span><span>點樣去！</span></div></div><img class="students" src="cover-plaza-students.webp?v=phone-inward" alt=""></div></figure>
 </main>
 <script>
 const copy={
