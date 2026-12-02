@@ -110,9 +110,7 @@ html.terrain-frame, .terrain-frame body, .terrain-frame main, .terrain-frame .at
       </div>
     </div>
     <aside>
-      <section id="history-panel"><button type="button" class="engineering-focus" id="history-bridge">近看工程天橋 · 9/F ↔ 5/F</button><button type="button" class="lee-focus">李兆基樓 3/F → 聯合路</button>
-        <button type="button" data-connection="H30">蒙民偉樓 7/F → 新亞</button>
-        <button type="button" data-connection="U11">陳震夏宿舍 10/F → 陳橋</button>
+      <section id="history-panel">
         <p class="eyebrow" id="history-kicker">年代與證據</p>
         <h2 id="history-title">校園圖版</h2>
         <p class="hint" id="history-text"></p>
@@ -133,10 +131,6 @@ html.terrain-frame, .terrain-frame body, .terrain-frame main, .terrain-frame .at
       </section>
       <section id="route-panel" hidden>
         <p class="eyebrow">02 / 樓層連通</p><h2>步行捷徑</h2>
-        <!-- Test shortcuts stay reachable by URL (?focus=lee|bridge, ?connection=H30|U11) but are not shown. -->
-        <button type="button" class="engineering-focus" hidden>近看工程天橋 · 9/F ↔ 5/F</button><button type="button" class="lee-focus" hidden>李兆基樓 3/F → 聯合路</button>
-        <button type="button" data-connection="H30" hidden>蒙民偉樓 7/F → 新亞</button>
-        <button type="button" data-connection="U11" hidden>陳震夏宿舍 10/F → 陳橋</button>
         <div class="small-actions"><button id="class-example" type="button">課堂示範：大學站 → 大學圖書館（四部升降機）</button></div>
         <div id="playback-panel"><button type="button" id="play-route" disabled>▶ 播放路線</button>
           <button type="button" id="walk-library-focus" hidden>近看終點圖書館</button>
@@ -225,7 +219,7 @@ html.terrain-frame, .terrain-frame body, .terrain-frame main, .terrain-frame .at
 <script src="terrain-dtm.js?v=landsd-1"></script>
 <script src="osm-context.js?v=2f7b17b0"></script>
 <script src="shortcut-data.js?v=lee-3f"></script>
-<script src="translations.js?v=20261202-fourlifts"></script>
+<script src="translations.js?v=20261202-shortcuts"></script>
 <script src="library-exterior.js?v=20261202-model"></script>
 <script src="campus-photo.js"></script>
 <script>
@@ -944,8 +938,6 @@ function renderChanges() {
 }
 function updateHistory() {
   const snapshot=snapshots[active];
-  $('history-bridge').hidden=active!==latest;
-  $('history-panel').querySelector('.lee-focus').hidden=active!==latest;
   $('map-year').textContent=t(snapshot.label);
   $('map-caption').textContent=t(snapshot.caption);
   $('history-kicker').textContent=t('節點 {0} / {1}',active+1,snapshots.length);
@@ -1145,15 +1137,13 @@ for(const button of languageButtons)button.addEventListener('click',()=>{
 <script src="drawn-network.js?v=20261202-fourlifts"></script>
 <script src="walk-for-green.js?v=20261202-fourlifts"></script>
 <script src="place-aliases.js?v=20261202-fourlifts"></script>
-<script src="walk-planner.js?v=20261202-fourlifts"></script>
+<script src="walk-planner.js?v=20261202-shortcuts"></script>
 <script src="walk-search.js?v=20261202-fourlifts"></script>
 <script src="walk-guidance.js?v=20261202-fourlifts"></script>
 <script src="route-playback.js?v=20261202-fourlifts"></script>
 <script>
 // Resize and texture callbacks can fire while the walking scripts are still downloading.
 mapReady = true;
-document.querySelectorAll('.engineering-focus').forEach(b=>b.onclick=()=>focusEngineeringLink());
-document.querySelectorAll('.lee-focus').forEach(b=>b.onclick=()=>focusEngineeringLink(true));
 updateMapColour();
 applyLanguage(language);
 const linkParams=new URLSearchParams(location.search);

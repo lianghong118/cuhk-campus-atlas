@@ -621,4 +621,3 @@ function focusCollegeLink(code){
   Object.assign(view,{x:(link.shaft.x+end.x)/2,y:(link.shaft.y+end.y)/2,zoom:8,tilt:.74,angle:-.22});
   redraw();
 }
-document.querySelectorAll('[data-connection]').forEach(button=>button.onclick=()=>focusCollegeLink(button.dataset.connection));
