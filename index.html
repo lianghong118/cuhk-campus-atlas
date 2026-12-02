@@ -214,12 +214,13 @@ html.terrain-frame, .terrain-frame body, .terrain-frame main, .terrain-frame .at
 <footer>
   <p class="eyebrow">CUHK CAMPUS ATLAS · 研究與展示</p>
   <p class="project-credit" lang="en">Conceived and built by Alan WANG and Cindy CHEN (CUHK)</p>
+  <p class="project-credit" lang="en">Thank you, Nga Shun and Linfei, for the support.</p>
 </footer>
 <script src="atlas-data.js"></script>
 <script src="terrain-dtm.js?v=landsd-1"></script>
 <script src="osm-context.js?v=2f7b17b0"></script>
 <script src="shortcut-data.js?v=lee-3f"></script>
-<script src="translations.js?v=20261202-shortcuts"></script>
+<script src="translations.js?v=20261202-lee-bridge"></script>
 <script src="library-exterior.js?v=20261202-model"></script>
 <script src="campus-photo.js"></script>
 <script>
@@ -1134,11 +1135,11 @@ for(const button of languageButtons)button.addEventListener('click',()=>{
 <script src="engineering-link.js?v=20261202-fourlifts"></script>
 <script src="walk-geometry.js?v=20261202-fourlifts"></script>
 <script src="walk-network.js?v=20261202-fourlifts"></script>
-<script src="drawn-network.js?v=20261202-fourlifts"></script>
+<script src="drawn-network.js?v=20261202-0653"></script>
 <script src="walk-for-green.js?v=20261202-fourlifts"></script>
 <script src="place-aliases.js?v=20261202-fourlifts"></script>
-<script src="walk-planner.js?v=20261202-shortcuts"></script>
-<script src="walk-search.js?v=20261202-fourlifts"></script>
+<script src="walk-planner.js?v=20261202-lee-bridge"></script>
+<script src="walk-search.js?v=20261202-lee-bridge"></script>
 <script src="walk-guidance.js?v=20261202-fourlifts"></script>
 <script src="route-playback.js?v=20261202-fourlifts"></script>
 <script>
@@ -1153,7 +1154,18 @@ if(linkParams.get('demo')==='station-library'){
 }else if(collegeLinks[linkParams.get('connection')]){
   if(linkParams.get('walk')==='points')setMode('route');
   focusCollegeLink(linkParams.get('connection'));
-}else if(linkParams.get('walk')==='points'||linkParams.has('route')||location.hash==='#edit'){setMode('route');if(['bridge','lee'].includes(linkParams.get('focus')))focusEngineeringLink(linkParams.get('focus')==='lee');}
+}else if(linkParams.get('walk')==='points'||linkParams.has('route')||location.hash==='#edit'){
+  setMode('route');
+  if(['bridge','lee'].includes(linkParams.get('focus'))){
+    focusEngineeringLink(linkParams.get('focus')==='lee');
+  }else if(linkParams.has('from') && linkParams.has('to')){
+    const endpoints=['from','to'].map(key=>plannerPlaces.find(b=>b.code===linkParams.get(key)));
+    if(endpoints.every(Boolean)){
+      endpoints.forEach(selectPlannerBuilding);
+      fitPlannerView();
+    }
+  }
+}
 else if(['bridge','lee'].includes(linkParams.get('focus')))focusEngineeringLink(linkParams.get('focus')==='lee');
 else if(linkParams.get('building')==='H3'){
   showBuilding(library,true);

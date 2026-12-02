@@ -1566,6 +1566,7 @@ for(const [source,hans,en] of [
 // Round 4: route alternatives.
 for(const [source,hans,en] of [
   ['可選路線','可选路线','Route options'],
+  ['推薦 · 李兆基樓升降機及 3/F 天橋','推荐 · 李兆基楼电梯及 3/F 天桥','Recommended · Lee Shau Kee Building lift and 3/F footbridge'],
   ['推薦（上山優先升降機）','推荐（上山优先升降机）','Recommended (lifts first uphill)'],
   ['全程步行（不乘升降機）','全程步行（不乘升降机）','Walk all the way (no lifts)'],
   ['經苗圃徑 → 蒙民偉工程學大樓升降機（9/F 天橋）','经苗圃径 → 蒙民伟工程学大楼升降机（9/F 天桥）','Via Nursery Path → William M.W. Mong Engineering Building lift (9/F bridge)'],
@@ -1588,6 +1589,11 @@ for(const [source,hans,en] of [
   ['課堂示範 · 四部升降機','课堂演示 · 四部电梯','Class demo · Four lifts'],
   ['依次乘搭龐萬倫學生中心、龔約翰學生中心、蒙民偉工程學大樓及邵逸夫夫人樓的升降機。樓層及出入口來自本次手繪補錄。','依次乘搭庞万伦学生中心、龚约翰学生中心、蒙民伟工程学大楼及邵逸夫夫人楼的电梯。楼层及出入口来自本次手绘补录。','Take the lifts at Pommerenke Student Centre, Kunkle Student Centre, William M.W. Mong Engineering Building and Lady Shaw Building, in that order. Floors and lift entrances come from the updated hand-drawn map.'],
   ['龔約翰學生中心已補錄 LG5/F 及 LG1/F 出入口。','龚约翰学生中心已补录 LG5/F 及 LG1/F 出入口。','The hand-drawn route records the LG5/F and LG1/F landings at Kunkle Student Centre.'],
+  ['李兆基樓升降機的樓層及出入口來自手繪補錄。3/F 天橋接聯合路，橋頭位置參考既有地圖。','李兆基楼电梯的楼层及出入口来自手绘补录。3/F 天桥接联合路，桥头位置参考既有地图。','The team mapped the lift doors and floors at Lee Shau Kee Building by hand. The 3/F footbridge leads to United Road. Its road-side endpoint comes from the existing map.'],
+  ['天橋往聯合書院方向','天桥往联合书院方向','footbridge towards United College'],
+  ['天橋往湯若望宿舍','天桥往汤若望宿舍','footbridge towards Adam Schall Residence'],
+  ['往新亞','往新亚','towards New Asia College'],
+  ['和聲書院側','和声书院侧','Lee Woo Sing College side'],
   ['天橋往何善衡 5/F','天桥往何善衡 5/F','footbridge to 5/F of Ho Sin-Hang Engineering Building'],
   ['邵逸夫夫人樓天台往圖書館的一段含一處約 1 米的推算接駁，位置待核。','邵逸夫夫人楼天台往图书馆的一段含一处约 1 米的推算接驳，位置待核。','Between the Lady Shaw Building roof and the library, a gap of about 1 m is linked provisionally. Its position needs checking on site.'],
   ['出入口{0}','出入口{0}','door {0}'],['入{0}','入{0}','entrance {0}'],['出{0}','出{0}','exit {0}'],

@@ -26,6 +26,9 @@ function placeEntries(){
   const entries=[];
   for(const b of plannerPlaces){
     const names=[b.name,zhHans(b.name),b.en,...(b.aliases||[]).flatMap(name=>[name,zhHans(name)])];
+    // The official library-to-college walk ends at the water tower. Keep the
+    // landmark's full name in the result so the chosen end of the walk is clear.
+    if(b.code==='XUCWT')names.push('聯合書院','联合书院','United College');
     const abbr=(placeAliases[b.code]||[]).map(([name])=>name);
     entries.push({kind:'building',id:b.id,b,code:b.code,names,abbr});
   }

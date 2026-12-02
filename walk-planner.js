@@ -44,15 +44,38 @@ if(usingDrawn)for(const lift of activeNetwork.lifts){
   const lowRank=rank(stops[0].floor),lowP=netPoints[stops[0].point],lowZ=ground(lowP.x,lowP.y)+.7;
   const h=(+lift.floorHeight||3.5)*1.15,owner=walkOwners.get(lift.code);
   const shafts=stops.map(s=>{
-    const z=lowZ+(rank(s.floor)-lowRank)*h;
-    if(rank(s.floor)>lowRank)netPoints[s.point].z=z;
+    // At Lee Shau Kee the user attached the 3/F door to United Road on the
+    // far side of the mapped footbridge. The shaft, door and road are distinct.
+    const door=lift.code==='H23A'&&Array.isArray(s.door)?{x:s.door[0],y:s.door[1]}:null;
+    const leeBridge=door&&rank(s.floor)===3&&!s.proposed&&distance(door,leeExit)<15&&distance(netPoints[s.point],unitedRoad)<15;
+    const z=leeBridge?leeDeckZ():lowZ+(rank(s.floor)-lowRank)*h;
+    if(!leeBridge&&rank(s.floor)>lowRank)netPoints[s.point].z=z;
     netPoints.push({x:lift.x,y:lift.y,kind:'walk',drawnLift:lift.id,floor:s.floor,z,code:owner?lift.code:'',name:lift.name,proposedStop:Boolean(s.proposed),
       portLabel:s.label||'',portSide:s.side||'',portRole:s.role||'both'});
     adjacency.push([]);const k=netPoints.length-1;
-    const length=Math.max(.5,distance(netPoints[s.point],netPoints[k])),proposed=Boolean(s.proposed);
-    // 入 ports only lead into the shaft, 出 ports only out of it, 出入口 both ways.
-    if(s.role!=='out')adjacency[s.point].push({to:k,length,kind:'walk',proposed});
-    if(s.role!=='in')adjacency[k].push({to:s.point,length,kind:'walk',proposed});
+    // Join outward from the shaft. Only the door-to-bridgehead span is a
+    // footbridge. Respect the port direction on every part of its approach.
+    const join=(inside,outside,kind)=>{
+      const length=Math.max(.5,distance(netPoints[inside],netPoints[outside])),proposed=Boolean(s.proposed);
+      if(s.role!=='out')adjacency[outside].push({to:inside,length,kind,proposed});
+      if(s.role!=='in')adjacency[inside].push({to:outside,length,kind,proposed});
+    };
+    const waypoint=point=>{
+      const index=netPoints.push({...point,kind:'walk',z,deck:leeBridge?'lee':undefined})-1;
+      adjacency.push([]);
+      return index;
+    };
+    let landing=k;
+    if(door){
+      landing=waypoint(door);
+      join(k,landing,'walk');
+      if(leeBridge){
+        const bridgehead=waypoint(unitedRoad);
+        join(landing,bridgehead,'bridge');
+        landing=bridgehead;
+      }
+    }
+    join(landing,s.point,'walk');
     return k;
   });
   for(const a of shafts)for(const b of shafts)if(a!==b&&netPoints[a].floor!==netPoints[b].floor)
@@ -348,6 +371,9 @@ function viaLifts(a,b,codes){
   const rides=codes.map(code=>classRides.find(r=>r.code===code)||{code});
   return outdoorTrip(a.snap,b.snap,{rides});
 }
+function usesLeeFootbridge(trip){
+  return trip.points.some((p,i)=>p.deck==='lee'&&p.incoming==='bridge'&&trip.points[i-1]?.deck==='lee');
+}
 function routeOptions(a,b,base){
   const options=[];
   if(usingDrawn&&a.b?.code==='XMTRN'&&b.b?.code==='H3'&&!a.reader&&!b.reader){
@@ -363,10 +389,15 @@ function routeOptions(a,b,base){
     }
     else options.push({id:'class',name:classRouteName,missing:['經這些升降機的路段在手繪路網中未接通']});
   }
-  options.push({id:'best',name:'推薦（上山優先升降機）',trip:base});
+  // Station-side lift chains would send a library-to-United College walk
+  // back down the hill. Show the local route and its walking alternative.
+  const libraryEnd=a.b?.code==='H3'?b:b.b?.code==='H3'?a:null;
+  const libraryUnited=libraryEnd&&(atlasData.areas[libraryEnd.b?.area]==='聯合書院'||libraryEnd.link?.id==='united-road');
+  const viaLee=libraryUnited&&usesLeeFootbridge(base);
+  options.push({id:'best',name:viaLee?'推薦 · 李兆基樓升降機及 3/F 天橋':'推薦（上山優先升降機）',trip:base});
   const foot=outdoorTrip(a.snap,b.snap,{noLift:true});
   if(foot)options.push({id:'foot',name:'全程步行（不乘升降機）',trip:foot});
-  if(usingDrawn&&base.type==='outdoor'){
+  if(usingDrawn&&base.type==='outdoor'&&!libraryUnited){
     const climb=(ground(b.point.x,b.point.y)-ground(a.point.x,a.point.y))/1.15;
     if(climb>=20)for(const alt of uphillAlternatives){
       const missing=alt.lifts.filter(code=>{const l=liftByCode(code);return !l||l.stops.length<2;})
@@ -561,6 +592,8 @@ function refreshPlanner(){
     const liftExample=picks[0]?.example&&picks[0].example===picks[1]?.example?collegeLinks[picks[0].example]:null;
     if(trip.classDemo){
       evidence.textContent=t('依次乘搭龐萬倫學生中心、龔約翰學生中心、蒙民偉工程學大樓及邵逸夫夫人樓的升降機。樓層及出入口來自本次手繪補錄。');
+    }else if(usingDrawn&&usesLeeFootbridge(trip)){
+      evidence.textContent=t('李兆基樓升降機的樓層及出入口來自手繪補錄。3/F 天橋接聯合路，橋頭位置參考既有地圖。');
     }else if(liftExample)evidence.append(external('路線參考',liftExample.url));
     else evidence.textContent=t(usingDrawn?'只沿手繪路網計算；樓宇端點取附近的手繪線，入口和室內樓層待核。':'沿已標示可步行的道路計算；樓宇端點取附近道路，入口和室內樓層待核。');
     if(trip.shortLibraryJoin)evidence.append(' '+t('邵逸夫夫人樓天台往圖書館的一段含一處約 1 米的推算接駁，位置待核。'));
