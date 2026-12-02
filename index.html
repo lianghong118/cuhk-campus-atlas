@@ -37,14 +37,6 @@ aside{display:flex;flex-direction:column;padding:21px 20px 17px;border-left:1px 
 .map[data-colour="college"]{background:radial-gradient(ellipse at 50% 38%,#fff5e8,#eee0d2 92%)}
 .map-key .colour-swatch{background:linear-gradient(90deg,#287ea9 33%,#a74b82 33% 66%,#328978 66%)}
 @media(max-width:430px){.modes button{padding-inline:8px}.photo-credit{font-size:10px}}
-#walk-edit{margin-top:12px;background:var(--green);color:white;border:0;border-radius:5px;padding:8px 12px;font-weight:700}
-#walk-tools{margin:10px 0;padding:12px;border:1px solid #bdc8b9;border-radius:7px;background:#f2f4ea}
-#walk-tools .small-actions{gap:6px;margin:9px 0}#walk-tools input{width:100%;min-width:0}
-#walk-tools [aria-pressed=true]{background:var(--green);color:white}
-#walk-status,#walk-building,#walk-floors{white-space:pre-line;font-size:12px}
-#walk-building:not(:empty){padding:7px 10px;background:#e8eee3;border-radius:5px;font-weight:700}
-#walk-tools .floors{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.map.editing canvas{cursor:crosshair;touch-action:none}.map.editing .map-key p{visibility:hidden}
 @media(min-width:841px){.atlas:has(#route-panel:not([hidden])) aside{max-height:680px;overflow:auto}.atlas:has(#route-panel:not([hidden])) .map{min-height:600px}}
 #library-poster{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:80%;height:70%;object-fit:contain;pointer-events:none}
 #library-caption{position:absolute;bottom:18px;left:18px;background:#fbfaf1ed;padding:10px 14px;border:1px solid #ccd2c5;border-radius:6px;max-width:calc(100% - 80px);color:#284335}
@@ -53,13 +45,27 @@ aside{display:flex;flex-direction:column;padding:21px 20px 17px;border-left:1px 
 html.terrain-frame, .terrain-frame body, .terrain-frame main, .terrain-frame .atlas, .terrain-frame #map{margin:0;padding:0;width:100%;max-width:none;height:100%;min-height:0;border:0;border-radius:0;box-shadow:none;display:block;overflow:hidden}
 .terrain-frame body>header,.terrain-frame body>footer,.terrain-frame .atlas~*,.terrain-frame .atlas>:not(#map),.terrain-frame #map>:not(#scene){display:none!important}
 .terrain-frame #scene{touch-action:none}
-#walk-tabs{display:flex;gap:4px;background:#e8ede2;padding:3px;border-radius:6px}
-#walk-tabs button{flex:1}#route-panel button[aria-pressed=true]{background:#28523f;color:white}
 #two-point-panel .small-actions{margin:8px 0}#two-point-panel button{white-space:normal;text-align:left}
-#green-guide p,#pick-evidence{font-size:12px}#pick-status{margin:12px 0;font-weight:650}
+#green-guide p,#pick-evidence{font-size:12px}
+#two-point-panel .endpoints{display:grid;gap:8px;margin:8px 0}.endpoint{position:relative}.endpoint label{display:block;font-size:12px;font-weight:750;margin-bottom:3px}
+.endpoint-row{display:flex;gap:5px}.endpoint-row input{flex:1;min-width:0;padding:8px;background:#fffef8;border:1px solid #b9c2b2;border-radius:6px;font-size:16px}
+.endpoint.picking input{border-color:var(--green);box-shadow:0 0 0 2px #21483922}
+#two-point-panel .map-pick{flex:0 0 auto;padding:5px 8px;border:1px solid #b9c2b2;border-radius:6px;background:#eef1e7;font-size:12px;font-weight:700;text-align:center}
+.pick-list{position:absolute;z-index:5;left:0;right:0;top:100%;margin:2px 0 0;padding:3px;list-style:none;background:#fffef8;border:1px solid #9fb0a0;border-radius:6px;box-shadow:0 8px 20px #23312633;max-height:300px;overflow:auto}
+.pick-list li{display:grid;grid-template-columns:1fr auto;gap:0 8px;padding:6px 7px;border-radius:4px;cursor:pointer;font-size:13px}
+.pick-list li small{grid-column:1/-1;color:var(--mute);font-size:11px}.pick-list .pick-code{font-size:11px;font-weight:800;color:var(--gold)}
+.pick-list li[aria-selected=true],.pick-list li:hover{background:#e6eddf}.pick-list .pick-empty{display:block;color:var(--mute);cursor:default}
+#route-options{margin:6px 0 10px}.option-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:6px;margin-top:4px}
+.option-card{display:grid;gap:3px;text-align:left;padding:7px 8px;border:1px solid #b9c2b2;border-radius:6px;background:#f7f8f1;font-size:12px;cursor:pointer}
+.option-card strong{font-size:12.5px;line-height:1.3}.option-card span{color:var(--mute);font-size:11px}
+#two-point-panel .option-card[aria-pressed=true]{background:#e2ecdf;border-color:var(--green);box-shadow:inset 0 0 0 1px var(--green);color:inherit}#two-point-panel .option-card[aria-pressed=true] span{color:#2f4a3b}
+.option-missing{margin:2px 0 0;padding-left:16px;font-size:11.5px;color:#8a4a1a}
+#pick-summary:not(:empty){padding:7px 9px;background:#eef1e7;border-radius:5px;color:#2f4a3b;font-weight:650}
+#pick-steps:empty{display:none}#green-compare:empty{display:none}
+#pick-status{margin:12px 0;font-weight:650}
 
 #traveller{position:absolute;left:0;top:0;width:15px;height:15px;border-radius:50%;background:#d54b16;border:3px solid white;box-shadow:0 0 0 2px #723516,0 2px 7px #0005;pointer-events:none;will-change:transform}
-#traveller.lifting{background:#067166;box-shadow:0 0 0 3px #0a595b66,0 1px 8px #0005}
+#traveller.lifting{width:19px;height:19px;border-radius:3px;background:#067166;box-shadow:0 0 0 3px #0a595b66,0 1px 8px #0005}
 #playback-map-control{position:absolute;left:13px;bottom:77px;border:1px solid #7a9783;border-radius:5px;padding:6px 10px;background:#fffff4ed;color:#1f4937;font-weight:650}
 #playback-panel{margin:8px 0}#playback-status{display:block;font-size:12px;color:#345644;margin:4px 0}
 </style>
@@ -93,14 +99,14 @@ html.terrain-frame, .terrain-frame body, .terrain-frame main, .terrain-frame .at
         <button type="button" data-action="in" aria-label="放大" title="放大">＋</button><button type="button" data-action="out" aria-label="縮小" title="縮小">−</button>
         <button type="button" data-action="top" aria-label="俯視" title="俯視">▤</button><button type="button" data-action="reset" aria-label="重置視角" title="重置視角">⌂</button>
       </div>
-      <img id="library-poster" hidden alt="大學圖書館航拍模型預覽"><div id="library-caption" hidden><strong>大學圖書館建築群</strong><span id="library-instructions">地政總署航拍三維模型 · 拖動旋轉</span><a href="https://3d.map.gov.hk/" target="_blank" rel="noopener">地政總署 Open3Dhk ↗</a><button type="button" id="library-back">返回校園</button></div>
+      <img id="library-poster" hidden alt="大學圖書館實景模型預覽"><div id="library-caption" hidden><strong>大學圖書館建築群</strong><span id="library-instructions">地政總署實景建築模型 · 拖動旋轉</span><a href="https://portal.csdi.gov.hk/csdi-webpage/dataset/landsd_rcd_1671676915450_88604" target="_blank" rel="noopener">地政總署單體化模型 ↗</a><button type="button" id="library-back">返回校園</button></div>
       <div class="compass" aria-hidden="true"><b id="north">▲</b>北</div>
       <div class="map-key">
         <div id="terrain-key"><span><i style="background:#93a983"></i>山坡地形</span><span><i style="background:#d4c5a8"></i>樓宇輪廓</span><span><i style="background:#b17e98"></i>施工／規劃</span></div>
         <div id="college-key" hidden><span><i class="colour-swatch"></i>書院與分區</span><span><i style="background:#b17e98"></i>施工／規劃</span><span><i style="background:#6c867c;border-radius:100%"></i>位置點</span></div>
         <div id="history-key" hidden><span><i style="background:#d8cbb0"></i>已有記錄</span><span><i style="background:#d19346"></i>首見／完工／翻新</span><span><i style="background:#b17e98"></i>施工／規劃</span><span><i style="background:#6c867c;border-radius:100%"></i>位置點</span></div>
-        <div id="route-key" hidden><span><i style="background:#c27226"></i>示意步行段</span><span><i style="background:#176558"></i>樓層轉換</span><span id="bridge-key" hidden><i style="background:#176b83"></i>天橋</span><span id="stairs-key" hidden><i style="background:#92517a"></i>樓梯</span><span id="branch-key" hidden>虛線 · 支路示意</span></div>
-        <p>拖動旋轉 · Shift＋拖動平移 · 地政總署／CSDI · Mapzen · © OpenStreetMap</p>
+        <div id="route-key" hidden><span><i style="background:#c27226"></i>示意步行段</span><span><i style="background:#176558"></i>樓層轉換</span><span id="bridge-key" hidden><i style="background:#176b83"></i>天橋</span><span id="stairs-key" hidden><i style="background:#92517a"></i>樓梯</span><span id="branch-key" hidden>虛線 · 支路示意</span><span id="green-key" hidden><i style="background:#7a3d9a"></i>校方建議線</span><span id="gap-key" hidden><i style="background:#c0392b;border-radius:100%"></i>資料缺口</span></div>
+        <p>拖動旋轉 · Shift＋拖動平移 · 地政總署／CSDI · © OpenStreetMap</p>
       </div>
     </div>
     <aside>
@@ -120,59 +126,44 @@ html.terrain-frame, .terrain-frame body, .terrain-frame main, .terrain-frame .at
         <div class="detail cut" aria-live="polite">
           <p class="eyebrow">地標紀錄</p><h3 id="building-name"></h3><span class="tag" id="building-tag"></span>
           <p class="hint" id="building-note"></p>
-          <div class="small-actions"><button type="button" id="library-focus" hidden>近看航拍外觀</button></div>
+          <div class="small-actions"><button type="button" id="library-focus" hidden>近看圖書館實景模型</button></div>
           <ul id="building-events" class="evidence-list"></ul>
           <div class="links"><a id="building-source" target="_blank" rel="noopener">查看依據 ↗</a><a id="street-view" target="_blank" rel="noopener">附近街景 ↗</a><a id="google-map" target="_blank" rel="noopener">Google 地圖 ↗</a></div>
         </div>
       </section>
       <section id="route-panel" hidden>
         <p class="eyebrow">02 / 樓層連通</p><h2>步行捷徑</h2>
-        <button type="button" class="engineering-focus">近看工程天橋 · 9/F ↔ 5/F</button><button type="button" class="lee-focus">李兆基樓 3/F → 聯合路</button>
-        <button type="button" data-connection="H30">蒙民偉樓 7/F → 新亞</button>
-        <button type="button" data-connection="U11">陳震夏宿舍 10/F → 陳橋</button>
-        <div class="small-actions" id="walk-tabs"><button id="point-pick">兩點選路</button><button id="route-list">路線庫與編輯</button></div>
+        <!-- Test shortcuts stay reachable by URL (?focus=lee|bridge, ?connection=H30|U11) but are not shown. -->
+        <button type="button" class="engineering-focus" hidden>近看工程天橋 · 9/F ↔ 5/F</button><button type="button" class="lee-focus" hidden>李兆基樓 3/F → 聯合路</button>
+        <button type="button" data-connection="H30" hidden>蒙民偉樓 7/F → 新亞</button>
+        <button type="button" data-connection="U11" hidden>陳震夏宿舍 10/F → 陳橋</button>
+        <div class="small-actions"><button id="class-example" type="button">課堂示範：大學站 → 大學圖書館（四部升降機）</button></div>
         <div id="playback-panel"><button type="button" id="play-route" disabled>▶ 播放路線</button>
+          <button type="button" id="walk-library-focus" hidden>近看終點圖書館</button>
           <button type="button" id="restart-route" hidden>重新播放</button><span id="playback-status" role="status"></span></div>
-        <section id="two-point-panel" hidden>
-          <p class="hint">先點起點，再點終點。可選樓宇或地圖上的步行線。</p>
-          <div class="small-actions"><button id="pick-a"></button><button id="pick-b"></button></div>
-          <div class="small-actions"><button id="pick-swap">對調</button><button id="pick-reset">清除</button></div>
-          <label class="picker">從樓宇名單選點<select id="pick-place"></select></label>
+        <section id="two-point-panel">
+          <p class="hint">輸入名稱、樓宇編號或簡稱，或點地圖。兩端選好即自動計算。</p>
+          <div class="endpoints">
+            <div class="endpoint"><label for="pick-input-a">起點</label>
+              <div class="endpoint-row"><input id="pick-input-a" type="search" role="combobox" aria-expanded="false" aria-controls="pick-list-a" aria-autocomplete="list" autocomplete="off" spellcheck="false" placeholder="例如 蒙民偉、H30、MMW"><button type="button" id="pick-a" class="map-pick" title="在地圖點選起點">點地圖</button></div>
+              <ul id="pick-list-a" class="pick-list" role="listbox" aria-label="起點候選" hidden></ul></div>
+            <div class="endpoint"><label for="pick-input-b">終點</label>
+              <div class="endpoint-row"><input id="pick-input-b" type="search" role="combobox" aria-expanded="false" aria-controls="pick-list-b" aria-autocomplete="list" autocomplete="off" spellcheck="false" placeholder="例如 新亞、SHB 5/F、陳橋"><button type="button" id="pick-b" class="map-pick" title="在地圖點選終點">點地圖</button></div>
+              <ul id="pick-list-b" class="pick-list" role="listbox" aria-label="終點候選" hidden></ul></div>
+          </div>
+          <div class="small-actions"><button id="pick-swap">⇅ 對調</button><button id="pick-reset">清除</button></div>
           <p id="pick-status" role="status"></p>
-          <p id="pick-evidence" class="fine"></p><button id="green-example">康本 G/F → 何善衡工程學大樓 5/F</button>
+          <section id="route-options" hidden aria-label="可選路線"></section>
+          <p id="pick-summary" class="fine"></p>
+          <ol id="pick-steps" class="route-steps"></ol>
+          <p id="pick-evidence" class="fine"></p>
+          <label class="picker">Walk for Green 校方建議線<select id="green-route"></select></label>
+          <p id="green-compare" class="fine"></p>
+          <button id="green-example">康本 G/F → 何善衡工程學大樓 5/F</button>
+          <label class="picker">從樓宇名單選點<select id="pick-place"></select></label>
           <details><summary>Walk for Green · 換層資料</summary><div id="green-guide"></div></details>
           <p class="fine cut"><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap · ODbL</a> · <a href="walk-network.js" download>步行路網資料</a></p>
         </section>
-        <div id="route-catalog">
-        <p class="hint">從 3 條校方示範及 26 條社群捷徑選擇，查看步行方向及樓層轉換。</p>
-        <label class="picker">來源與方向<select id="route-group"></select></label>
-        <label class="picker">選擇路線<select id="route-picker"></select></label>
-        <button type="button" id="walk-edit" aria-expanded="false">編輯路線</button>
-        <section id="walk-tools" hidden aria-label="路線編輯">
-          <label class="picker">編輯路段<select id="walk-part"></select></label>
-          <div class="small-actions"><button id="walk-find-lee" hidden>定位李兆基樓升降機</button></div>
-          <label class="picker">繪圖工具<select id="walk-tool"><option value="edit">調整節點</option><option value="draw">續畫路線</option><option value="mark">標註已有線段</option></select></label>
-          <label class="picker" id="walk-segment-control" hidden>線段類型<select id="walk-segment"><option value="walk">步行道</option><option value="stairs">樓梯</option><option value="bridge">天橋</option></select></label>
-          <p class="hint" id="walk-tool-hint"></p>
-          <div class="small-actions"><button id="walk-new">重新描線</button><button id="walk-delete">刪除選中點</button><button id="walk-undo">撤銷</button></div>
-          <label class="picker">選中節點<select id="walk-kind"><option value="walk">步行點</option><option value="bridge" hidden>天橋／平台接點</option><option value="lift">升降機</option><option value="level">其他樓層轉換</option></select></label>
-          <div id="walk-transfer" hidden>
-            <label class="picker">所屬樓宇<select id="walk-owner"></select></label>
-            <div class="floors"><label class="picker">進入樓層<input id="walk-from" maxlength="20" placeholder="待核"></label><label class="picker">離開樓層<input id="walk-to" maxlength="20" placeholder="待核"></label></div>
-            <label class="picker">轉換方向<select id="walk-dir"><option value="up">上行</option><option value="down">下行</option></select></label>
-          </div>
-          <p id="walk-status" role="status"></p>
-          <div class="small-actions"><button id="walk-preview">完成 · 查看地圖</button><button id="walk-export">匯出草稿</button><button id="walk-import">匯入草稿</button></div>
-          <input id="walk-file" type="file" accept=".json,application/json" hidden>
-        </section>
-        <p id="walk-building" aria-live="polite"></p><div class="small-actions"><button type="button" id="walk-library-focus">近看大學圖書館外觀</button></div>
-        <div class="route-summary"><strong id="route-title"></strong><span class="fine" id="route-note"></span></div>
-        <p id="walk-floors"></p>
-        <ol id="route-steps" class="route-steps"></ol>
-        <a id="route-source" target="_blank" rel="noopener">查看原路線 ↗</a>
-        <div id="related-routes" class="small-actions related-routes"></div>
-        <p class="fine cut">地圖連線按地標示意，支路、出入口、開放時段及電梯狀態請在出發前核對。</p>
-        </div>
       </section>
       <section id="photo-panel" class="photo-panel" hidden>
         <p class="eyebrow">03 / 航拍實景</p>
@@ -209,7 +200,7 @@ html.terrain-frame, .terrain-frame body, .terrain-frame main, .terrain-frame .at
     <summary>來源、地理精度與覆蓋範圍</summary>
     <p>書院與分區配色參考中大本科入學資訊日 2026 校園圖。</p>
     <p>名錄以中大官網校圖與校園發展處公開名錄的聯集為準，另含圖例地標和年報項目。校圖圖號可包含多座樓，也可標示同一組建築的不同部分。2019 以圖例逐號核對，其他節點按校曆、年報、書院紀錄和可辨識圖版整理。早期覆蓋按可定位證據逐步補齊。地形沿用現況，多數樓形以現況輪廓作歷史對照，竹苑、松苑、柏苑按舊圖約略對位。校圖首見、落成、啟用與翻新分別記錄。</p>
-    <p>樓宇輪廓與高度來源為香港特別行政區政府地政總署及空間數據共享平台（CSDI）。資料知識產權屬政府及相關機構，按 CSDI 使用條款提供。地形取樣自 Mapzen Terrain Tiles，顯示作輕度垂直誇張。道路使用地政總署道路中心線及中大官方校巴路段。未圓湖、東鐵軌道，以及第39區教學科研大樓和伍宜孫新宿舍工地參考 OpenStreetMap。運動場和捷徑的幾何仍為示意。街景連結在 Google Maps 開啟附近視角，影像可用性和拍攝日期以 Google 顯示為準。</p>
+    <p>樓宇輪廓與高度來源為香港特別行政區政府地政總署及空間數據共享平台（CSDI）。資料知識產權屬政府及相關機構，按 CSDI 使用條款提供。地形取樣自地政總署 5 米數碼地形模型（DTM），經約 8 米輕度平滑，顯示作輕度垂直誇張。道路使用地政總署道路中心線及中大官方校巴路段。未圓湖、東鐵軌道，以及第39區教學科研大樓和伍宜孫新宿舍工地參考 OpenStreetMap。運動場和捷徑的幾何仍為示意。街景連結在 Google Maps 開啟附近視角，影像可用性和拍攝日期以 Google 顯示為準。</p>
     <a href="https://www.cuhk.edu.hk/english/campus/cuhk-campus-map.html" target="_blank" rel="noopener">中大官網校圖 ↗</a>
     <a href="https://cuhk.edu.hk/cdo/bldgdir.htm" target="_blank" rel="noopener">校園發展處名錄 ↗</a>
     <a href="https://www.iso.cuhk.edu.hk/english/publications/annual-report/index.aspx" target="_blank" rel="noopener">中大年報 ↗</a>
@@ -217,7 +208,7 @@ html.terrain-frame, .terrain-frame body, .terrain-frame main, .terrain-frame .at
     <a href="https://data.gov.hk/en-data/dataset/hk-landsd-openmap-road-centreline" target="_blank" rel="noopener">地政總署道路中心線 ↗</a>
     <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors · ODbL ↗</a>
     <a href="https://portal.csdi.gov.hk/csdi-webpage/doc/TNC" target="_blank" rel="noopener">CSDI 使用條款 ↗</a>
-    <a href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noopener">Mapzen 高程 ↗</a>
+    <a href="https://data.gov.hk/en-data/dataset/hk-landsd-openmap-5m-grid-dtm" target="_blank" rel="noopener">地政總署 5 米數碼地形模型 ↗</a>
     <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noopener">高程來源及授權 ↗</a>
     <a href="https://repository.lib.cuhk.edu.hk/en/collection/archive/cmap" target="_blank" rel="noopener">校園地圖館藏 ↗</a>
     <a href="https://repository.lib.cuhk.edu.hk/en/item/cuhk-2185444" target="_blank" rel="noopener">2019 館藏條目 ↗</a>
@@ -231,10 +222,11 @@ html.terrain-frame, .terrain-frame body, .terrain-frame main, .terrain-frame .at
   <p class="project-credit" lang="en">Conceived and built by Alan WANG and Cindy CHEN (CUHK)</p>
 </footer>
 <script src="atlas-data.js"></script>
+<script src="terrain-dtm.js?v=landsd-1"></script>
 <script src="osm-context.js?v=2f7b17b0"></script>
 <script src="shortcut-data.js?v=lee-3f"></script>
-<script src="translations.js?v=points-1"></script>
-<script src="library-exterior.js"></script>
+<script src="translations.js?v=20261202-fourlifts"></script>
+<script src="library-exterior.js?v=20261202-model"></script>
 <script src="campus-photo.js"></script>
 <script>
 const $ = id => document.getElementById(id);
@@ -260,8 +252,8 @@ while(textWalker.nextNode()){
     staticText.push([node,node.textContent,source]);
   }
 }
-const staticAttributes=[...document.querySelectorAll('[aria-label],[title],[placeholder],meta[name="description"]')]
-  .flatMap(node=>['aria-label','title','placeholder','content'].flatMap(attr=>{
+const staticAttributes=[...document.querySelectorAll('[aria-label],[title],[placeholder],[alt],meta[name="description"]')]
+  .flatMap(node=>['aria-label','title','placeholder','content','alt'].flatMap(attr=>{
     const source=node.getAttribute(attr);
     return source&&atlasTranslations.en[source]?[[node,attr,source]]:[];
   }));
@@ -359,7 +351,7 @@ const libraryExterior=createLibraryExterior(redraw);
 let exteriorReturn=null;
 let view = {...startView}, width = 0, height = 0;
 const latest=snapshots.length-1;
-let active=latest, mode='history', chosen='b5', routeIndex=0, playing=false, playTimer;
+let active=latest, mode='history', chosen='b5', playing=false, playTimer;
 let frame = 0, lastTime = 0, drag = null, hitFaces = [];
 const growth = new Map();
 const clamp = (n, lo, hi) => Math.max(lo,Math.min(hi,n));
@@ -376,7 +368,9 @@ function refineLine(values){
   }
   return out;
 }
-const grid=(()=>{
+// LandsD 5 m DTM (terrain-dtm.js) is already sampled at this mesh density; the
+// older 24 m grid in atlas-data.js remains as a fallback.
+const grid=typeof landsdTerrain!=='undefined'?landsdTerrain:(()=>{
   const rows=Array.from({length:dem.height},(_,i)=>refineLine(dem.data.slice(i*dem.width,(i+1)*dem.width)));
   const width=rows[0].length,height=2*dem.height-1,data=new Array(width*height);
   for(let x=0;x<width;x++)refineLine(rows.map(row=>row[x])).forEach((z,y)=>{data[y*width+x]=z;});
@@ -459,11 +453,15 @@ for(let i=0;i<1050;i++){
 function state(b,index=active){return b.states[snapshots[index].year];}
 function visible(b){return Boolean(state(b,mode==='route'?latest:active));}
 function firstShown(b){return snapshots.findIndex(s=>b.states[s.year]);}
+const baseShift=typeof landsdTerrain!=='undefined'?2.7:0;
 for(const b of buildings){
   b.figureShapes=b.figures.map(([ring,h,base])=>{
     const center=ring.reduce(([x,y],p)=>[x+p[0]/ring.length,y+p[1]/ring.length],[0,0]);
     const g=ground(...center);
-    const z=base!=null&&Math.abs(base*1.15-g)<22?base*1.15:g;
+    // Recorded bases sit on the older terrain datum. Against the LandsD DTM (mPD) the
+    // old grid reads about 2.7 m low (fit DTM = 1.005 × old + 2.72), so bases are lifted to match.
+    const b0=base!=null?base+baseShift:null;
+    const z=b0!=null&&Math.abs(b0*1.15-g)<22?b0*1.15:g;
     const heights=ring.map(([x,y])=>ground(x,y));
     return {ring,h:h??9,z,center,heights};
   });
@@ -538,9 +536,9 @@ function draw(time) {
   if(exteriorReturn){
     const interactive=libraryExterior.available();
     if(interactive)libraryExterior.draw(ctx,project,depth,library);
-    else if(!$('library-poster').hasAttribute('src'))$('library-poster').src='university-library-preview.webp';
+    else if(!$('library-poster').hasAttribute('src'))$('library-poster').src='university-library-preview.webp?v=20261202-model';
     $('library-poster').hidden=interactive;
-    $('library-instructions').textContent=t(interactive?'地政總署航拍三維模型 · 拖動旋轉':'航拍模型預覽圖');
+    $('library-instructions').textContent=t(interactive?'地政總署實景建築模型 · 拖動旋轉':'圖書館實景模型預覽');
     hitFaces=[];
     $('north').style.transform='rotate('+(-view.angle)+'rad)';
     return;
@@ -599,7 +597,7 @@ function draw(time) {
       }
     }
   }
-  if(mode==='route'&&!walkEditing){if(pointMode)drawPlannerGround(project,scale);else drawWalkLines(project);}
+  if(mode==='route')drawPlannerGround(project,scale);
   const renderItems=[], labels=[];
   const presentExterior=(mode==='route'||active===latest) && libraryExterior.available();
   const visibleAreas = new Set();
@@ -627,7 +625,7 @@ function draw(time) {
     const st=state(b,mode==='route'?latest:active);
     const projectSite=st==='construction'||st==='planned';
     const historic=st==='historic'||st==='removed';
-    const selected=mode==='history'?b.id===chosen:mode==='route'&&walkBuilding?.id===b.id;
+    const selected=mode==='history'&&b.id===chosen;
     const changed=active>0&&b.evidence.some(([year,kind])=>year>snapshots[active-1].year&&year<=currentYear&&/落成|翻新|完成|啟用/.test(kind)&&!/預計/.test(kind));
     const fresh=mode==='history'&&active>0&&(firstShown(b)===active||changed)&&st!=='registry';
     const palette=terrainView&&!projectSite&&!selected?(terrainMaterials[b.area]||terrainMaterials[1]):
@@ -710,7 +708,7 @@ function draw(time) {
     drawLiftMarker(project,scale,'H23A',leeLift,leeDeckZ(),'3/F');
   }
   if(mode==='route') {
-    if(pointMode)drawPlannerOverlay(project);else drawWalkOverlay(project);
+    drawPlannerOverlay(project);
     if(playback)paintTraveller();
   } else {
     const busy=[];
@@ -742,8 +740,6 @@ const buildingName=b=>language==='en'?b.en:t(b.name);
 const areaName=b=>t(atlasData.areas[b.area]||'其他校園設施');
 const labelFor=b=>b.code.startsWith('X')?buildingName(b):b.code+' · '+buildingName(b);
 const mapNumber=value=>value.replace(/^(.+?) (\d+)$/,(_,area,num)=>t(area)+' '+num);
-const routeGroupLabel=group=>group.split('→').map(part=>t(part)).join(' → ');
-const routeLabel=route=>route.group===officialGroup?t(route.name):routeGroupLabel(route.group)+' · '+t(route.name);
 const section=(tag,value,css)=>{const el=document.createElement(tag);el.textContent=t(value);if(css)el.className=css;return el;};
 function external(label,url) {
   const a=section('a',label);
@@ -770,9 +766,6 @@ function localizePickers() {
     tick.textContent=t(snapshots[i].label);
     tick.title=snapshots[i].year+' · '+t(snapshots[i].caption);
   });
-  const route=routes[routeIndex];
-  $('route-group').replaceChildren(...routeGroups.map(group=>new Option(routeGroupLabel(group),group)));
-  setRouteOptions(route.group);
 }
 $('year-control').max=latest;
 function matchingBuildings() {
@@ -999,38 +992,8 @@ $('area-picker').addEventListener('change',updatePicker);
 $('building-picker').addEventListener('change',event=>{chosen=event.target.value;updateBuilding();});
 $('focus-building').addEventListener('click',()=>focusBuilding());
 function updateRoute(recenter=true) {
-  if(recenter)resetRoutePlayback();
-  if(recenter)leaveExterior();
-  if(pointMode){if(recenter)view={...startView};refreshPlanner();redraw();return;}
-  const route=routes[routeIndex];
-  syncWalkRoute(route);
-  if(recenter){
-    const paths=walkPaths(route).flat();
-    const nodes=paths.length?paths.map(p=>[p.x,p.y]):route.nodes;
-    const xs=nodes.map(p=>p[0]),ys=nodes.map(p=>p[1]);
-    const x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
-    view={...startView,x:(x0+x1)/2,y:(y0+y1)/2,zoom:clamp(.78*Math.min(mapWidth/(x1-x0+220),mapHeight/(y1-y0+220)),1.3,3.5)};
-  }
-  if(walkEditing){view.tilt=Math.PI/2;view.angle=0;}
-  $('map-year').textContent=t('步行');
-  $('map-caption').textContent=t(route.group===officialGroup?'校方路線 · 樓層示意':'社群路線 · 樓層示意');
-  $('branch-key').hidden=!route.branches?.length;
-  $('route-title').textContent=routeLabel(route);
-  $('route-note').textContent=t(route.detail);
-  $('route-steps').replaceChildren(...route.steps.map(step=>{
-    const li=document.createElement('li');
-    li.textContent=t(step);
-    return li;
-  }));
-  $('route-source').href=route.url;
-  $('route-source').textContent=t(route.group===officialGroup?'查看校方路線 ↗':'查看「港中大捷徑」原文 ↗');
-  $('related-routes').replaceChildren(...(route.related||[]).map(group=>{
-    const button=section('button',t('切換至 {0}',routeGroupLabel(group)));
-    button.type='button';
-    button.addEventListener('click',()=>selectRouteGroup(group));
-    return button;
-  }));
-  redraw();
+  if(recenter){resetRoutePlayback();leaveExterior();view={...startView};}
+  refreshPlanner();redraw();
 }
 const photoView=createCampusPhotoView($,t);
 function updateMapColour() {
@@ -1042,11 +1005,10 @@ function updateMapColour() {
   redraw();
 }
 $('map-colour').addEventListener('change', updateMapColour);
-function setMode(next,points=true) {
+function setMode(next) {
   leaveExterior();
-  if(walkEditing)toggleWalkEditor(false);
   resetRoutePlayback();
-  mode=next;pointMode=next==='route'&&points;syncPlannerTabs();
+  mode=next;pointMode=next==='route';
   stop();
   const history=mode==='history',route=mode==='route',photo=mode==='photo';
   for(const [button,selected] of [['history-mode',history],['route-mode',route],['photo-mode',photo]]){
@@ -1073,27 +1035,13 @@ function setMode(next,points=true) {
 $('history-mode').addEventListener('click',()=>setMode('history'));
 $('route-mode').addEventListener('click',()=>setMode('route'));
 $('photo-mode').addEventListener('click',()=>setMode('photo'));
-const routeGroups=[...new Set(routes.map(route=>route.group))];
-function setRouteOptions(group) {
-  $('route-group').value=group;
-  $('route-picker').replaceChildren(...routes.flatMap((route,i)=>route.group===group?[new Option(routeLabel(route),i)]:[]));
-  $('route-picker').value=routeIndex;
-}
-function selectRouteGroup(group) {
-  routeIndex=routes.findIndex(route=>route.group===group);
-  setRouteOptions(group);
-  if(mode==='route')updateRoute();
-}
-$('route-group').addEventListener('change',event=>selectRouteGroup(event.target.value));
-$('route-picker').addEventListener('change',event=>{routeIndex=Number(event.target.value);updateRoute();});
 function controls(action) {
-  if(walkEditing&&['left','right','top'].includes(action))return;
   if(mode==='route'&&action==='reset'&&!exteriorReturn){updateRoute();return;}
   switch(action) {
     case 'left':view.angle-=Math.PI/8;break;
     case 'right':view.angle+=Math.PI/8;break;
-    case 'in':view.zoom=clamp(view.zoom*1.25,.62,exteriorReturn?45:walkEditing?24:12);break;
-    case 'out':view.zoom=clamp(view.zoom/1.25,.62,exteriorReturn?45:walkEditing?24:12);break;
+    case 'in':view.zoom=clamp(view.zoom*1.25,.62,exteriorReturn?45:12);break;
+    case 'out':view.zoom=clamp(view.zoom/1.25,.62,exteriorReturn?45:12);break;
     case 'top':view.tilt=view.tilt>1.4?startView.tilt:Math.PI/2;break;
     case 'reset':if(exteriorReturn){inspectExterior();return;}view={...startView};break;
   }
@@ -1101,7 +1049,7 @@ function controls(action) {
 }
 document.querySelectorAll('[data-action]').forEach(b=>b.addEventListener('click',()=>controls(b.dataset.action)));
 canvas.addEventListener('wheel',event=>{
-  if(terrainFrame||walkEditing||mode==='photo')return;
+  if(terrainFrame||mode==='photo')return;
   event.preventDefault();
   view.zoom=clamp(view.zoom*Math.exp(-clamp(event.deltaY,-180,180)*.0025),.62,exteriorReturn?45:12);
   redraw();
@@ -1109,7 +1057,7 @@ canvas.addEventListener('wheel',event=>{
 canvas.addEventListener('keydown',event=>{
   const action={ArrowLeft:'left',ArrowRight:'right','+':'in','-':'out',Home:'reset'}[event.key];
   if(action){event.preventDefault();controls(action);}
-  if(!walkEditing&&(event.key==='ArrowUp'||event.key==='ArrowDown')){
+  if(event.key==='ArrowUp'||event.key==='ArrowDown'){
     event.preventDefault();
     view.tilt=clamp(view.tilt+(event.key==='ArrowUp'?.12:-.12),exteriorReturn ? .12 : .48,Math.PI/2);
     redraw();
@@ -1117,12 +1065,10 @@ canvas.addEventListener('keydown',event=>{
 });
 canvas.addEventListener('pointerdown',event=>{
   if(!event.isPrimary||event.button!==0)return;
-  if(walkEditing&&!event.shiftKey){beginWalkStroke(event);return;}
   canvas.setPointerCapture(event.pointerId);
   drag={pointer:event.pointerId,x:event.clientX,y:event.clientY,angle:view.angle,tilt:view.tilt,px:view.x,py:view.y,pan:terrainFrame?!event.shiftKey:event.shiftKey,moved:false};
 });
 canvas.addEventListener('pointermove',event=>{
-  if(walkStroke){moveWalkStroke(event);return;}
   if(!drag||event.pointerId!==drag.pointer)return;
   const dx=event.clientX-drag.x,dy=event.clientY-drag.y;
   drag.moved ||= Math.hypot(dx,dy)>4;
@@ -1149,14 +1095,13 @@ function pickBuilding(x,y) {
       const [ax,ay]=points[j], [bx,by]=points[k];
       if((ay>y)!==(by>y) && x<(bx-ax)*(y-ay)/(by-ay)+ax)inside=!inside;
     }
-    if(inside){if(pointMode){selectPlannerBuilding(item.b);return;}if(mode==='route'){walkBuilding=item.b;showWalkBuilding();redraw();}else showBuilding(item.b);return;}
+    if(inside){if(pointMode){selectPlannerBuilding(item.b);return;}showBuilding(item.b);return;}
   }
   if(pointMode)selectPlannerRoad(x,y);
 }
 canvas.addEventListener('pointerup',event=>{
-  if(walkStroke){endWalkStroke(event);return;}
   if(!drag||event.pointerId!==drag.pointer)return;
-  if(!drag.moved&&(mode==='history'||(mode==='route'&&!walkEditing))){
+  if(!drag.moved&&(mode==='history'||mode==='route')){
     const rect=canvas.getBoundingClientRect();
     pickBuilding(event.clientX-rect.left,event.clientY-rect.top);
   }
@@ -1164,7 +1109,6 @@ canvas.addEventListener('pointerup',event=>{
   canvas.classList.remove('grabbing');
 });
 canvas.addEventListener('lostpointercapture',()=>{
-  if(walkStroke)cancelWalkStroke();
   drag=null;
   canvas.classList.remove('grabbing');
 });
@@ -1194,38 +1138,36 @@ for(const button of languageButtons)button.addEventListener('click',()=>{
   applyLanguage(next);
 });
 </script>
-<script src="engineering-link.js"></script>
-<script src="walk-editor.js?v=points-1"></script>
-<script src="walk-network.js"></script>
-<script src="walk-planner.js"></script>
-<script src="route-playback.js"></script>
+<script src="engineering-link.js?v=20261202-fourlifts"></script>
+<script src="walk-geometry.js?v=20261202-fourlifts"></script>
+<script src="walk-network.js?v=20261202-fourlifts"></script>
+<script src="drawn-network.js?v=20261202-fourlifts"></script>
+<script src="walk-for-green.js?v=20261202-fourlifts"></script>
+<script src="place-aliases.js?v=20261202-fourlifts"></script>
+<script src="walk-planner.js?v=20261202-fourlifts"></script>
+<script src="walk-search.js?v=20261202-fourlifts"></script>
+<script src="walk-guidance.js?v=20261202-fourlifts"></script>
+<script src="route-playback.js?v=20261202-fourlifts"></script>
 <script>
 document.querySelectorAll('.engineering-focus').forEach(b=>b.onclick=()=>focusEngineeringLink());
 document.querySelectorAll('.lee-focus').forEach(b=>b.onclick=()=>focusEngineeringLink(true));
 updateMapColour();
 applyLanguage(language);
 const linkParams=new URLSearchParams(location.search);
-const linkedRoute=routes.findIndex(route=>route.id===linkParams.get('route'));
-if(location.hash==='#edit')openWalkEditor();
-else if(collegeLinks[linkParams.get('connection')]){
+// The route library and its #edit editor were removed in round 4; ?route= and #edit now open the walk page.
+if(linkParams.get('demo')==='station-library'){
+  openClassRoute();
+}else if(collegeLinks[linkParams.get('connection')]){
   if(linkParams.get('walk')==='points')setMode('route');
   focusCollegeLink(linkParams.get('connection'));
-}else if(linkedRoute>=0){
-  routeIndex=linkedRoute;
-  setMode('route',false);
-  setRouteOptions(routes[routeIndex].group);
-  if(linkParams.get('building')==='H3'){
-    walkBuilding=library;
-    showWalkBuilding();
-    view={...startView,x:library.point[0],y:library.point[1]-20,angle:1.1,tilt:.55,zoom:5.1};
-    redraw();
-  }
-}else if(linkParams.get('walk')==='points'){setMode('route');if(['bridge','lee'].includes(linkParams.get('focus')))focusEngineeringLink(linkParams.get('focus')==='lee');}
+}else if(linkParams.get('walk')==='points'||linkParams.has('route')||location.hash==='#edit'){setMode('route');if(['bridge','lee'].includes(linkParams.get('focus')))focusEngineeringLink(linkParams.get('focus')==='lee');}
 else if(['bridge','lee'].includes(linkParams.get('focus')))focusEngineeringLink(linkParams.get('focus')==='lee');
 else if(linkParams.get('building')==='H3'){
   showBuilding(library,true);
   requestAnimationFrame(inspectExterior);
 }
+const viewParam=(linkParams.get('view')||'').split(',').map(Number);
+if(viewParam.length===5&&viewParam.every(Number.isFinite)){const [x,y,zoom,angle,tilt]=viewParam;view={...view,x,y,zoom,angle,tilt};redraw();}
 </script>
 </body>
 </html>

@@ -8,14 +8,20 @@ const engineeringDeck=[
   {x:871.87,y:1158.40},{x:845.61,y:1158.17}
 ];
 const engineeringLabel='蒙民偉工程學大樓 9/F ↔ 何善衡工程學大樓 5/F';
+// Round 1: the H25 5/F podium opens at grade onto the walk toward Lady Shaw Building
+// (hand-drawn trace point 9). With the LandsD DTM that ground is ~94 mPD, about 40 m above
+// the H32 Nursery Path entrance (~54 mPD): consistent with an express lift G/F → 9/F.
+const engineeringPodium={x:839.1628048000448,y:1080.0035493472315};
 function engineeringDeckZ(){
   const mong=walkOwners.get('H32').figureShapes[0],ho=walkOwners.get('H25').figureShapes[0];
-  return Math.min(mong.z+mong.h-2,ho.z+ho.h-2,Math.max(mong.z+mong.h*.75,ho.z+ho.h*.32));
+  const terrain=ground(engineeringPodium.x,engineeringPodium.y)+.7;
+  return Math.min(mong.z+mong.h-2,ho.z+ho.h-2,typeof landsdTerrain!=='undefined'?terrain:Math.max(mong.z+mong.h*.75,ho.z+ho.h*.32));
 }
 function engineeringUpper(p){return p.code==='H32'&&isTransfer(p)&&(p.down?p.from:p.to)==='9F';}
 function engineeringSegment(){
   const old=stationShawTrace[7];
-  return [{...old,...engineeringLift,to:'9F'},...engineeringDeck.map((p,i)=>({...p,kind:'walk',deck:'engineering',incoming:i===2?'bridge':'walk'}))];
+  // Lower floor G/F: community shortcut guide ("搭升降機至地下"); Walk for Green map: express lift to 9/F.
+  return [{...old,...engineeringLift,from:old.from||'G/F',to:'9F'},...engineeringDeck.map((p,i)=>({...p,kind:'walk',deck:'engineering',incoming:i===2?'bridge':'walk'}))];
 }
 function alignEngineeringLink(path){
   // Upgrade just the untouched old connection; never replace hand-moved vertices.
@@ -69,9 +75,26 @@ function addFootbridge(items,project,depth,a,b,z){
     items.push({structure:true,rail,order:order+.1});
   }
 }
+// Round 2: a lift is drawn as a solid shaft (about 3 m square) with a tick at each floor,
+// so it reads as a vertical structure rather than a thin line. Used by both maps and the route views.
+function drawLiftShaft(project,x,y,low,high,{fill='#1f7a66',edge='#0d4a3e',active=false}={}){
+  const r=2.2,ring=[[x-r,y-r],[x+r,y-r],[x+r,y+r],[x-r,y+r]];
+  const bottom=ring.map(([a,b])=>project([a,b,low])),top=ring.map(([a,b])=>project([a,b,high]));
+  const sides=ring.map((_,i)=>{const j=(i+1)%4;return [bottom[i],bottom[j],top[j],top[i]];})
+    .sort((a,b)=>(a[0][1]+a[1][1])-(b[0][1]+b[1][1]));
+  sides.forEach((face,i)=>polygon(face,i<2?edge+'cc':fill+(active?'':'e6'),'#fffbeb',.6));
+  polygon(top,'#e9f5ee','#0d4a3e',.8);
+  const step=3.6*1.15,count=Math.min(40,Math.floor((high-low)/step));
+  for(let k=1;k<=count;k++){
+    const z=low+k*step;if(z>=high-.5)break;
+    const tick=ring.map(([a,b])=>project([a,b,z]));
+    path(tick,true);ctx.strokeStyle='#fffbeb';ctx.lineWidth=.7;ctx.stroke();
+  }
+  return top;
+}
 function drawLiftMarker(project,scale,code,{x,y},z,floor){
-  const base=project([x,y,walkOwners.get(code).figureShapes[0].z+.4]),top=project([x,y,z]);
-  line([base,top],'#fff9e8',4);line([base,top],'#176454',2,[3,2]);dot(top,3,'#176454');
+  const shape=walkOwners.get(code).figureShapes[0],top=project([x,y,z]);
+  drawLiftShaft(project,x,y,shape.z+.4,z);
   if(scale>1.55){
     const busy=[];
     label(top,floor,busy,false,'#176454');
@@ -82,17 +105,15 @@ function focusEngineeringLink(lee=false){
   leaveExterior();
   if(pointMode){
     if(lee){
-      const start=snapNode(entryNodes.H23A),end=snapNode(anchors['2275708282']);
-      picks=[{snap:start,point:start.point,label:'李兆基樓北側升降機'},{snap:end,point:end.point,label:'聯合路'}];
+      picks=[anchorPick('2389077300',{label:'李兆基樓北側升降機'}),anchorPick('2275708282',{label:'聯合路'})];
     }else{
-      picks=['H32','H25'].map(code=>{
-        const b=walkOwners.get(code),snap=snapNode(entryNodes[code]);
-        return {b,snap,point:{x:b.point[0],y:b.point[1]}};
+      picks=[['H32','10026093827'],['H25','14080034298']].map(([code,id])=>{
+        const b=walkOwners.get(code);return {...anchorPick(id),b,point:{x:b.point[0],y:b.point[1]}};
       });
     }
     pickSlot=1;computeTrip();
   }else if(mode==='history'&&active!==latest)setYear(latest);
-  Object.assign(view,{x:lee?499:877,y:lee?956:1164,zoom:8.5,tilt:walkEditing?Math.PI/2:.70,angle:walkEditing?0:-.06});
+  Object.assign(view,{x:lee?499:877,y:lee?956:1164,zoom:8.5,tilt:.70,angle:-.06});
   redraw();
 }
 
@@ -104,7 +125,13 @@ const collegeLinks={
     lowLabel:'國際生舍堂側入口',highLabel:'新亞書院側出口',url:'https://www.na.cuhk.edu.hk/access-to-new-asia/'},
   U11:{shaft:{x:594.8,y:750.08},lowerBend:{x:588.42,y:749.48},exit:{x:616.43,y:750.3},bridgeEnd:{x:634.76,y:750.29},
     lower:'13674323065',upper:'2387139730',end:'2385966451',floor:'10F',rise:29,base:'G/F',
-    lowLabel:'和聲書院側 G/F 入口',highLabel:'湯若望宿舍側橋頭',url:'https://wacc.osa.cuhk.edu.hk/wp-content/uploads/SENS/accessibility-accessible-entrance-upper.pdf'}
+    lowLabel:'和聲書院側 G/F 入口',highLabel:'湯若望宿舍側橋頭',url:'https://wacc.osa.cuhk.edu.hk/wp-content/uploads/SENS/accessibility-accessible-entrance-upper.pdf'},
+  // Round 1: OSM indoor way 1204917332 with elevator node 5265882264 joins entrance 4426450236
+  // (University Avenue footway) to entrance 2231893464 on footbridge way 213508866.
+  // Floors: Walk for Green map "4/F Pentecostal Mission Hall Complex (Low Block)"; community guide "升降機至地下".
+  C34B:{shaft:{x:1091.16,y:1087.9},exit:{x:1089.17,y:1085.74},bridgeEnd:{x:1067.34,y:1088.3},
+    lower:'4426450236',upper:'2231893464',end:'2231893464',floor:'4F',rise:14,base:'G/F',
+    lowLabel:'大學道側 G/F 入口',highLabel:'4/F 天橋出口',url:'https://srsdo.cuhk.edu.hk/en-gb/walk-for-green/how-it-works/'}
 };
 function collegeDeckZ(link){
   const end=link.bridgeEnd||link.exit;

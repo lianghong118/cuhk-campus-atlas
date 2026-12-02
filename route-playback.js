@@ -2,8 +2,8 @@
 // Only the marker repaints each frame, so a lift ride does not redraw the terrain.
 let playback=null,playbackFrame=0;
 function playbackPath(){
-  if(mode!=='route'||walkEditing)return [];
-  return pointMode?(trip?.points||[]):currentPath();
+  if(mode!=='route')return [];
+  return trip?.points||[];
 }
 function playbackSteps(path){
   const heights=routeHeights(path),steps=[];
@@ -34,7 +34,7 @@ function playbackSteps(path){
 }
 function syncPlaybackControls(){
   const path=playbackPath(),panel=$('playback-panel'),button=$('play-route');
-  panel.hidden=walkEditing||mode!=='route';
+  panel.hidden=mode!=='route';
   button.disabled=!path.length||(!path.some(isTransfer)&&path.length<2);
   const action=playback?.done?'重新播放':playback?.running?'Ⅱ 暫停':playback?'▶ 繼續':'▶ 播放路線';
   button.textContent=t(action);
@@ -76,7 +76,7 @@ function paintTraveller(){
   if(playback.done)stage=t('已到達終點');
   else if(s.transfer){
     const p=s.transfer,floor=p.to||'';
-    stage=buildingName(walkOwners.get(p.code))+' · '+t(s.kind==='level'?'樓層轉換中':p.down?'乘升降機下行':'乘升降機上行')+(floor?' → '+floor:'');
+    stage=(walkOwners.get(p.code)?buildingName(walkOwners.get(p.code)):p.name||t('升降機'))+' · '+t(s.kind==='level'?'樓層轉換中':p.down?'乘升降機下行':'乘升降機上行')+(floor?' → '+floor:'');
   }else stage=t(s.kind==='bridge'?'過天橋':s.kind==='stairs'?'行樓梯':'步行中');
   if($('playback-status').textContent!==stage)$('playback-status').textContent=stage;
   const mapControl=$('playback-map-control'),caption=t(playback.done?'重新播放':playback.running?'Ⅱ 暫停':'▶ 繼續')+' · '+stage;
@@ -92,6 +92,7 @@ function advancePlayback(now){
   paintTraveller();
 }
 function startPlayback(){
+  leaveExterior();
   resetRoutePlayback();
   const steps=playbackSteps(playbackPath());
   if(!steps.length){syncPlaybackControls();return;}

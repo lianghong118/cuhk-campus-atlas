@@ -84,7 +84,7 @@ const atlasTranslations = {
     "下載樓宇與來源 CSV ↓": "Download building and source data (Chinese CSV) ↓",
     "來源、地理精度與覆蓋範圍": "Sources, geographic accuracy and coverage",
     "名錄以中大官網校圖與校園發展處公開名錄的聯集為準，另含圖例地標和年報項目。校圖圖號可包含多座樓，也可標示同一組建築的不同部分。2019 以圖例逐號核對，其他節點按校曆、年報、書院紀錄和可辨識圖版整理。早期覆蓋按可定位證據逐步補齊。地形沿用現況，多數樓形以現況輪廓作歷史對照，竹苑、松苑、柏苑按舊圖約略對位。校圖首見、落成、啟用與翻新分別記錄。": "The inventory combines CUHK's official map and Campus Development Office directory, with landmarks and annual-report projects. A map number may cover several buildings or mark separate parts of a complex. The 2019 legend was checked item by item. Other dates draw on calendars, annual reports, college records and identifiable maps. Earlier coverage is limited to evidence that can be located. The terrain and most building footprints reflect the present day. Bamboo, Pine and Cypress Lodges are positioned approximately from historical maps. First appearance, completion, opening and renovation are recorded separately.",
-    "樓宇輪廓與高度來源為香港特別行政區政府地政總署及空間數據共享平台（CSDI）。資料知識產權屬政府及相關機構，按 CSDI 使用條款提供。地形取樣自 Mapzen Terrain Tiles，顯示作輕度垂直誇張。道路使用地政總署道路中心線及中大官方校巴路段。未圓湖、東鐵軌道，以及第39區教學科研大樓和伍宜孫新宿舍工地參考 OpenStreetMap。運動場和捷徑的幾何仍為示意。街景連結在 Google Maps 開啟附近視角，影像可用性和拍攝日期以 Google 顯示為準。": "Building footprints and heights come from the Hong Kong Lands Department and the Common Spatial Data Infrastructure (CSDI). The government and relevant bodies retain intellectual property rights. The data is provided under CSDI terms. Terrain uses Mapzen Terrain Tiles with mild vertical exaggeration. Roads use Lands Department centrelines and CUHK shuttle-bus segments. The lake, East Rail tracks and the Area 39 and Wu Yee Sun College construction sites draw on OpenStreetMap. Sports grounds and shortcuts are schematic. Street View links open nearby viewpoints in Google Maps, where imagery availability and dates are shown.",
+    "樓宇輪廓與高度來源為香港特別行政區政府地政總署及空間數據共享平台（CSDI）。資料知識產權屬政府及相關機構，按 CSDI 使用條款提供。地形取樣自地政總署 5 米數碼地形模型（DTM），經約 8 米輕度平滑，顯示作輕度垂直誇張。道路使用地政總署道路中心線及中大官方校巴路段。未圓湖、東鐵軌道，以及第39區教學科研大樓和伍宜孫新宿舍工地參考 OpenStreetMap。運動場和捷徑的幾何仍為示意。街景連結在 Google Maps 開啟附近視角，影像可用性和拍攝日期以 Google 顯示為準。": "Building footprints and heights come from the Hong Kong Lands Department and the Common Spatial Data Infrastructure (CSDI). The government and relevant bodies retain intellectual property rights. The data is provided under CSDI terms. Terrain is sampled from the Lands Department 5 m Digital Terrain Model (DTM), lightly smoothed over about 8 m and shown with mild vertical exaggeration. Roads use Lands Department centrelines and CUHK shuttle-bus segments. The lake, East Rail tracks and the Area 39 and Wu Yee Sun College construction sites draw on OpenStreetMap. Sports grounds and shortcuts are schematic. Street View links open nearby viewpoints in Google Maps, where imagery availability and dates are shown.",
     "中大官網校圖 ↗": "Official CUHK campus map ↗",
     "校園發展處名錄 ↗": "Campus Development Office directory ↗",
     "中大年報 ↗": "CUHK annual reports ↗",
@@ -1177,7 +1177,7 @@ const atlasTranslations = {
     "下載樓宇與來源 CSV ↓": "下载楼宇与来源 CSV ↓",
     "來源、地理精度與覆蓋範圍": "来源、地理精度与覆盖范围",
     "名錄以中大官網校圖與校園發展處公開名錄的聯集為準，另含圖例地標和年報項目。校圖圖號可包含多座樓，也可標示同一組建築的不同部分。2019 以圖例逐號核對，其他節點按校曆、年報、書院紀錄和可辨識圖版整理。早期覆蓋按可定位證據逐步補齊。地形沿用現況，多數樓形以現況輪廓作歷史對照，竹苑、松苑、柏苑按舊圖約略對位。校圖首見、落成、啟用與翻新分別記錄。": "名录以中大官网校图与校园发展处公开名录的联集为准，另含图例地标和年报项目。校图图号可包含多座楼，也可标示同一组建筑的不同部分。2019 以图例逐号核对，其他节点按校历、年报、书院纪录和可辨识图版整理。早期覆盖按可定位证据逐步补齐。地形沿用现况，多数楼形以现况轮廓作历史对照，竹苑、松苑、柏苑按旧图约略对位。校图首见、落成、启用与翻新分别记录。",
-    "樓宇輪廓與高度來源為香港特別行政區政府地政總署及空間數據共享平台（CSDI）。資料知識產權屬政府及相關機構，按 CSDI 使用條款提供。地形取樣自 Mapzen Terrain Tiles，顯示作輕度垂直誇張。道路使用地政總署道路中心線及中大官方校巴路段。未圓湖、東鐵軌道，以及第39區教學科研大樓和伍宜孫新宿舍工地參考 OpenStreetMap。運動場和捷徑的幾何仍為示意。街景連結在 Google Maps 開啟附近視角，影像可用性和拍攝日期以 Google 顯示為準。": "楼宇轮廓与高度来源为香港特别行政区政府地政总署及空间数据共享平台（CSDI）。资料知识产权属政府及相关机构，按 CSDI 使用条款提供。地形取样自 Mapzen Terrain Tiles，显示作轻度垂直夸张。道路使用地政总署道路中心线及中大官方校巴路段。未圆湖、东铁轨道，以及第39区教学科研大楼和伍宜孙新宿舍工地参考 OpenStreetMap。运动场和捷径的几何仍为示意。街景连结在 Google Maps 开启附近视角，影像可用性和拍摄日期以 Google 显示为准。",
+    "樓宇輪廓與高度來源為香港特別行政區政府地政總署及空間數據共享平台（CSDI）。資料知識產權屬政府及相關機構，按 CSDI 使用條款提供。地形取樣自地政總署 5 米數碼地形模型（DTM），經約 8 米輕度平滑，顯示作輕度垂直誇張。道路使用地政總署道路中心線及中大官方校巴路段。未圓湖、東鐵軌道，以及第39區教學科研大樓和伍宜孫新宿舍工地參考 OpenStreetMap。運動場和捷徑的幾何仍為示意。街景連結在 Google Maps 開啟附近視角，影像可用性和拍攝日期以 Google 顯示為準。": "楼宇轮廓与高度来源为香港特别行政区政府地政总署及空间数据共享平台（CSDI）。资料知识产权属政府及相关机构，按 CSDI 使用条款提供。地形取样自地政总署 5 米数码地形模型（DTM），经约 8 米轻度平滑，显示作轻度垂直夸张。道路使用地政总署道路中心线及中大官方校巴路段。未圆湖、东铁轨道，以及第39区教学科研大楼和伍宜孙新宿舍工地参考 OpenStreetMap。运动场和捷径的几何仍为示意。街景连结在 Google Maps 开启附近视角，影像可用性和拍摄日期以 Google 显示为准。",
     "中大官網校圖 ↗": "中大官网校图 ↗",
     "校園發展處名錄 ↗": "校园发展处名录 ↗",
     "中大年報 ↗": "中大年报 ↗",
@@ -1363,24 +1363,24 @@ Object.assign(atlasTranslations['zh-Hans'], {
 
 Object.assign(atlasTranslations["en"], {
   "大學圖書館建築群": "University Library Complex",
-  "大學圖書館航拍模型預覽": "University Library aerial model preview",
-  "航拍模型預覽圖": "Aerial model preview",
-  "地政總署航拍三維模型 · 拖動旋轉": "Lands Department aerial 3D mesh · Drag to rotate",
-  "地政總署 Open3Dhk ↗": "Lands Department Open3Dhk ↗",
+  "大學圖書館實景模型預覽": "University Library 3D model preview",
+  "圖書館實景模型預覽": "Library model preview",
+  "地政總署實景建築模型 · 拖動旋轉": "Lands Department textured building model · Drag to rotate",
+  "地政總署單體化模型 ↗": "Lands Department 3D model data ↗",
   "返回校園": "Back to campus",
   "近看大學圖書館外觀": "View University Library exterior",
-  "近看航拍外觀": "Inspect aerial exterior"
+  "近看圖書館實景模型": "View the library in 3D"
 });
 
 Object.assign(atlasTranslations["zh-Hans"], {
   "大學圖書館建築群": "大学图书馆建筑群",
-  "大學圖書館航拍模型預覽": "大学图书馆航拍模型预览",
-  "航拍模型預覽圖": "航拍模型预览图",
-  "地政總署航拍三維模型 · 拖動旋轉": "地政总署航拍三维模型 · 拖动旋转",
-  "地政總署 Open3Dhk ↗": "地政总署 Open3Dhk ↗",
+  "大學圖書館實景模型預覽": "大学图书馆实景模型预览",
+  "圖書館實景模型預覽": "图书馆实景模型预览",
+  "地政總署實景建築模型 · 拖動旋轉": "地政总署实景建筑模型 · 拖动旋转",
+  "地政總署單體化模型 ↗": "地政总署单体化模型 ↗",
   "返回校園": "返回校园",
   "近看大學圖書館外觀": "近看大学图书馆外观",
-  "近看航拍外觀": "近看航拍外观"
+  "近看圖書館實景模型": "近看图书馆实景模型"
 });
 
 Object.assign(atlasTranslations['zh-Hans'], {
@@ -1440,6 +1440,165 @@ for(const [source,hans,en] of [
   ['校方 D 線經李兆基樓北側升降機至 3 樓，過天橋接聯合路。','校方 D 线经李兆基楼北侧电梯至 3 楼，过天桥接联合路。','Route D uses the north lift at Lee Shau Kee Building, then the 3/F bridge to United Road.'],
   ['校方 C 線經大學行政樓階梯。','校方 C 线经大学行政楼阶梯。','Route C uses the University Administration Building stairs.'],
   ['沿用大學站至邵逸夫夫人樓手繪稿的相應路段。','沿用大学站至邵逸夫夫人楼手绘稿的相应路段。','Follows this section of the University Station to Lady Shaw hand-drawn trace.']
+]){
+  atlasTranslations.en[source]=en;atlasTranslations['zh-Hans'][source]=hans;
+}
+// Round 1 (2026-12-01): typed endpoints, turn-by-turn steps, Walk for Green comparison, terrain source.
+for(const [source,hans,en] of [
+  ['輸入名稱、樓宇編號或簡稱，或點地圖。兩端選好即自動計算。','输入名称、楼宇编号或简称，或点地图。两端选好即自动计算。','Type a name, building code or abbreviation, or tap the map. The route appears once both ends are set.'],
+  ['例如 蒙民偉、H30、MMW','例如 蒙民伟、H30、MMW','e.g. Mong Man Wai, H30, MMW'],
+  ['例如 新亞、SHB 5/F、陳橋','例如 新亚、SHB 5/F、陈桥','e.g. New Asia, SHB 5/F, Chan Bridge'],
+  ['點地圖','点地图','Map'],
+  ['在地圖點選起點','在地图点选起点','Pick the start on the map'],
+  ['在地圖點選終點','在地图点选终点','Pick the end on the map'],
+  ['起點候選','起点候选','Start suggestions'],
+  ['終點候選','终点候选','End suggestions'],
+  ['⇅ 對調','⇅ 对调','⇅ Swap'],
+  ['沒有相符地點，可改用地圖點選。','没有相符地点，可改用地图点选。','No matching place. You can pick on the map instead.'],
+  ['樓層連接點','楼层连接点','Floor connection'],
+  ['拍卡點','拍卡点','card reader'],
+  ['請輸入或點選起點。','请输入或点选起点。','Type or pick the start.'],
+  ['請輸入或點選終點。','请输入或点选终点。','Type or pick the end.'],
+  ['請在地圖點起點：樓宇、綠色拍卡點或步行線。','请在地图点起点：楼宇、绿色拍卡点或步行线。','Tap the start on the map: a building, a green card reader or a walking line.'],
+  ['請在地圖點終點：樓宇、綠色拍卡點或步行線。','请在地图点终点：楼宇、绿色拍卡点或步行线。','Tap the end on the map: a building, a green card reader or a walking line.'],
+  ['起點附近沒有已收錄的步行線，這一端仍缺資料。','起点附近没有已收录的步行线，这一端仍缺资料。','No recorded walking line near the start. Data is still missing at this end.'],
+  ['終點附近沒有已收錄的步行線，這一端仍缺資料。','终点附近没有已收录的步行线，这一端仍缺资料。','No recorded walking line near the end. Data is still missing at this end.'],
+  ['兩點在同一路網，但沿途有單向路段，暫無可走方向。','两点在同一路网，但沿途有单向路段，暂无可走方向。','Both points are on the same network, but one-way sections block this direction.'],
+  ['起點和終點位於兩段互不相連的步行網（{0} 及 {1} 個節點）。兩段最接近處相距約 {2} 米，見地圖紅圈；該處可能缺少樓梯、入口或天橋資料。','起点和终点位于两段互不相连的步行网（{0} 及 {1} 个节点）。两段最接近处相距约 {2} 米，见地图红圈；该处可能缺少楼梯、入口或天桥资料。','The start and end lie on two separate parts of the walking network ({0} and {1} nodes). They come closest about {2} m apart, circled in red on the map; a staircase, entrance or footbridge may be missing there.'],
+  ['資料缺口','资料缺口','Data gap'],
+  ['資料缺口 約 {0} 米','资料缺口 约 {0} 米','Data gap ≈ {0} m'],
+  ['校方建議線','校方建议线','University suggested line'],
+  ['Walk for Green 校方建議線','Walk for Green 校方建议线','Walk for Green suggested lines'],
+  ['選擇校方建議線','选择校方建议线','Choose a suggested line'],
+  ['{0} 分','{0} 分','{0} pt'],
+  ['紫色虛線：校方建議線（約 {0} 米）。','紫色虚线：校方建议线（约 {0} 米）。','Purple dashes: university suggested line (≈ {0} m).'],
+  ['Atlas 路線沿校方建議線走，最大偏離約 {0} 米。','Atlas 路线沿校方建议线走，最大偏离约 {0} 米。','The Atlas route follows the suggested line, at most ≈ {0} m apart.'],
+  ['Atlas 路線與建議線有 {0} 段相距超過 20 米（共約 {1} 米，最大 {2} 米），以紅色標出。','Atlas 路线与建议线有 {0} 段相距超过 20 米（共约 {1} 米，最大 {2} 米），以红色标出。','{0} stretch(es) of the suggested line lie more than 20 m from the Atlas route (≈ {1} m in total, up to {2} m), marked in red.'],
+  ['目前路網未能接通這條建議線。','目前路网未能接通这条建议线。','The current network cannot yet connect this suggested line.'],
+  ['綠色方格是 10 個拍卡點，只作定位；拍卡機運作、門禁及無障礙情況以現場為準。','绿色方格是 10 个拍卡点，只作定位；拍卡机运作、门禁及无障碍情况以现场为准。','Green squares mark the 10 card readers for location only. Reader operation, door access and step-free access depend on the site.'],
+  ['約 {0} 米','约 {0} 米','≈ {0} m'],
+  ['約 {0} 分鐘','约 {0} 分钟','≈ {0} min'],
+  ['上坡 {0} 米','上坡 {0} 米','{0} m up'],
+  ['下坡 {0} 米','下坡 {0} 米','{0} m down'],
+  ['樓梯 {0} 段','楼梯 {0} 段','{0} stair section(s)'],
+  ['升降機 {0} 次','升降机 {0} 次','{0} lift ride(s)'],
+  ['時間按每分鐘 75 米、每 12 米上坡加 1 分鐘、每次升降機加 1 分鐘估算。','时间按每分钟 75 米、每 12 米上坡加 1 分钟、每次升降机加 1 分钟估算。','Time assumes 75 m per minute, plus 1 minute per 12 m of climb and per lift ride.'],
+  ['由{0}出發。','由{0}出发。','Start at {0}.'],
+  ['到達{0}。','到达{0}。','Arrive at {0}.'],
+  ['向{0}步行約 {1} 米','向{0}步行约 {1} 米','walk {0} for about {1} m'],
+  ['向{0}上樓梯約 {1} 米','向{0}上楼梯约 {1} 米','take the stairs up, heading {0}, about {1} m'],
+  ['向{0}落樓梯約 {1} 米','向{0}落楼梯约 {1} 米','take the stairs down, heading {0}, about {1} m'],
+  ['向{0}過天橋約 {1} 米','向{0}过天桥约 {1} 米','cross the footbridge heading {0}, about {1} m'],
+  ['沿步行線向{0}走約 {1} 米','沿步行线向{0}走约 {1} 米','follow the path {0} for about {1} m'],
+  ['（上坡約 {0} 米）','（上坡约 {0} 米）',' (about {0} m uphill)'],
+  ['（下坡約 {0} 米）','（下坡约 {0} 米）',' (about {0} m downhill)'],
+  ['左轉，','左转，','turn left, '],['右轉，','右转，','turn right, '],['稍向左，','稍向左，','bear left, '],['稍向右，','稍向右，','bear right, '],['掉頭，','掉头，','turn back, '],
+  ['北','北','north'],['東北','东北','north-east'],['東','东','east'],['東南','东南','south-east'],['南','南','south'],['西南','西南','south-west'],['西','西','west'],['西北','西北','north-west'],
+  ['出升降機後往{0}。','出升降机后往{0}。','Leave the lift heading {0}.'],
+  ['在{0}乘升降機上行，{1} → {2}。','在{0}乘升降机上行，{1} → {2}。','Take the lift up in {0}, {1} → {2}.'],
+  ['在{0}乘升降機下行，{1} → {2}。','在{0}乘升降机下行，{1} → {2}。','Take the lift down in {0}, {1} → {2}.'],
+  ['由百萬大道／大學圖書館一側進入李兆基樓，往大樓北側升降機。','由百万大道／大学图书馆一侧进入李兆基楼，往大楼北侧升降机。','Enter Lee Shau Kee Building from the University Mall / University Library side and go to the lift at the north end.'],
+  ['乘升降機按 3 樓。','乘升降机按 3 楼。','Take the lift and press 3/F.'],
+  ['出升降機向右（北），經天橋往聯合路。','出升降机向右（北），经天桥往联合路。','Leave the lift to the right (north) and cross the footbridge to United Road.'],
+  ['由聯合路經天橋進入李兆基樓 3/F。','由联合路经天桥进入李兆基楼 3/F。','From United Road, cross the footbridge into Lee Shau Kee Building at 3/F.'],
+  ['乘北側升降機到地面入口層（樓層名稱待核）。','乘北侧升降机到地面入口层（楼层名称待核）。','Take the north lift down to the ground-level entrance floor (floor name to be checked).'],
+  ['出升降機後往南，前往百萬大道／大學圖書館。','出升降机后往南，前往百万大道／大学图书馆。','Leave the lift heading south towards the University Mall / University Library.'],
+  ['由苗圃徑一側的低層入口進入蒙民偉工程學大樓，找快速升降機。','由苗圃径一侧的低层入口进入蒙民伟工程学大楼，找快速升降机。','Enter William M.W. Mong Engineering Building by the lower entrance on the Nursery Path side and find the express lift.'],
+  ['乘升降機按 9 樓。','乘升降机按 9 楼。','Take the lift and press 9/F.'],
+  ['出升降機到 9/F，在高錕像旁經天橋往何善衡工程學大樓 5/F 平台。','出升降机到 9/F，在高锟像旁经天桥往何善衡工程学大楼 5/F 平台。','At 9/F, cross the footbridge beside the Charles K. Kao statue to the 5/F podium of Ho Sin-Hang Engineering Building.'],
+  ['由何善衡工程學大樓 5/F 平台經天橋進入蒙民偉工程學大樓 9/F。','由何善衡工程学大楼 5/F 平台经天桥进入蒙民伟工程学大楼 9/F。','From the 5/F podium of Ho Sin-Hang Engineering Building, cross the footbridge into William M.W. Mong Engineering Building at 9/F.'],
+  ['乘快速升降機按地下（G/F）。','乘快速升降机按地下（G/F）。','Take the express lift and press G/F.'],
+  ['出升降機後往苗圃徑方向下山。','出升降机后往苗圃径方向下山。','Leave the lift and walk downhill towards Nursery Path.'],
+  ['由國際生舍堂一側入口進入蒙民偉樓。','由国际生舍堂一侧入口进入蒙民伟楼。','Enter Mong Man Wai Building from the International House side.'],
+  ['乘升降機按 7 樓。','乘升降机按 7 楼。','Take the lift and press 7/F.'],
+  ['出升降機穿過大樓，由新亞書院側出口離開，直行往新亞書院。往合一亭可出門右轉上坡。','出升降机穿过大楼，由新亚书院侧出口离开，直行往新亚书院。往合一亭可出门右转上坡。','Walk through the building and leave by the New Asia College side exit, then go straight on to New Asia. For the Pavilion of Harmony, turn right uphill outside.'],
+  ['由新亞書院一側在 7/F 進入蒙民偉樓。','由新亚书院一侧在 7/F 进入蒙民伟楼。','Enter Mong Man Wai Building at 7/F from the New Asia College side.'],
+  ['乘升降機到地面入口層（社群資料稱地下，待核）。','乘升降机到地面入口层（社群资料称地下，待核）。','Take the lift down to the ground-level entrance floor (the community guide says G/F; to be checked).'],
+  ['出升降機後由國際生舍堂一側離開。','出升降机后由国际生舍堂一侧离开。','Leave on the International House side.'],
+  ['由和聲書院一側 G/F 入口進入陳震夏宿舍。','由和声书院一侧 G/F 入口进入陈震夏宿舍。','Enter Chan Chun Ha Hostel by the G/F entrance on the Lee Woo Sing College side.'],
+  ['乘快速升降機按 10 樓。','乘快速升降机按 10 楼。','Take the express lift and press 10/F.'],
+  ['出升降機經陳橋，到湯若望宿舍一側的橋頭（橋頭不等於進入湯若望宿舍室內）。','出升降机经陈桥，到汤若望宿舍一侧的桥头（桥头不等于进入汤若望宿舍室内）。','Cross Chan Bridge to the bridgehead on the Adam Schall Residence side (the bridgehead is not an entrance into the residence).'],
+  ['由湯若望宿舍一側橋頭經陳橋進入陳震夏宿舍 10/F。','由汤若望宿舍一侧桥头经陈桥进入陈震夏宿舍 10/F。','From the bridgehead on the Adam Schall Residence side, cross Chan Bridge into Chan Chun Ha Hostel at 10/F.'],
+  ['乘升降機按 G/F。','乘升降机按 G/F。','Take the lift and press G/F.'],
+  ['出升降機由和聲書院一側 G/F 入口離開。','出升降机由和声书院一侧 G/F 入口离开。','Leave by the G/F entrance on the Lee Woo Sing College side.'],
+  ['由大學道旁行人路的入口進入五旬節會樓低座。','由大学道旁行人路的入口进入五旬节会楼低座。','Enter the Pentecostal Mission Hall Complex (Low Block) from the footway beside University Avenue.'],
+  ['乘升降機按 4 樓。','乘升降机按 4 楼。','Take the lift and press 4/F.'],
+  ['出升降機經 4/F 天橋向西離開。','出升降机经 4/F 天桥向西离开。','Leave westwards across the 4/F footbridge.'],
+  ['由西面天橋進入五旬節會樓低座 4/F。','由西面天桥进入五旬节会楼低座 4/F。','Enter the Pentecostal Mission Hall Complex (Low Block) at 4/F from the west footbridge.'],
+  ['乘升降機按地下（G/F）。','乘升降机按地下（G/F）。','Take the lift and press G/F.'],
+  ['出升降機由大學道一側入口離開。','出升降机由大学道一侧入口离开。','Leave by the entrance on the University Avenue side.'],
+  ['大學道側 G/F 入口','大学道侧 G/F 入口','University Avenue side G/F entrance'],
+  ['4/F 天橋出口','4/F 天桥出口','4/F footbridge exit'],
+  ['李兆基樓北側升降機','李兆基楼北侧升降机','Lee Shau Kee Building north lift'],
+  ['李兆基樓 3/F 天橋','李兆基楼 3/F 天桥','Lee Shau Kee Building 3/F footbridge'],
+  ['蒙民偉工程學大樓 9/F 天橋','蒙民伟工程学大楼 9/F 天桥','William M.W. Mong Engineering Building 9/F bridge'],
+  ['何善衡工程學大樓 5/F 平台','何善衡工程学大楼 5/F 平台','Ho Sin-Hang Engineering Building 5/F podium'],
+  ['蒙民偉樓 · 國際生舍堂側入口','蒙民伟楼 · 国际生舍堂侧入口','Mong Man Wai Building · International House side entrance'],
+  ['蒙民偉樓 7/F · 新亞書院側出口','蒙民伟楼 7/F · 新亚书院侧出口','Mong Man Wai Building 7/F · New Asia side exit'],
+  ['陳震夏宿舍 · 和聲書院側 G/F 入口','陈震夏宿舍 · 和声书院侧 G/F 入口','Chan Chun Ha Hostel · G/F entrance, Lee Woo Sing side'],
+  ['陳橋 · 湯若望宿舍側橋頭','陈桥 · 汤若望宿舍侧桥头','Chan Bridge · Adam Schall Residence bridgehead'],
+  ['康本國際學術園地下','康本国际学术园地下','G/F, Yasumoto International Academic Park'],
+  ['王福元樓地下','王福元楼地下','G/F, Wong Foo Yuan Building'],
+  ['龐萬倫學生中心地下','庞万伦学生中心地下','G/F, Pommerenke Student Centre'],
+  ['何善衡工程學大樓5樓','何善衡工程学大楼5楼','5/F, Ho Sin-Hang Engineering Building'],
+  ['蒙民偉樓七樓','蒙民伟楼七楼','7/F, Mong Man Wai Building'],
+  ['李兆基樓3樓','李兆基楼3楼','3/F, Lee Shau Kee Building'],
+  ['和聲書院北座地下大堂','和声书院北座地下大堂','G/F Lobby, Lee Woo Sing College North Block'],
+  ['伍宜孫書院地下','伍宜孙书院地下','G/F, Wu Yee Sun College'],
+  ['文物館羅桂祥閣LG1樓','文物馆罗桂祥阁LG1楼','LG1/F, Lo Kwee Seong Pavilion (Art Museum)'],
+  ['拖動旋轉 · Shift＋拖動平移 · 地政總署／CSDI · © OpenStreetMap','拖动旋转 · Shift＋拖动平移 · 地政总署／CSDI · © OpenStreetMap','Drag to rotate · Shift + drag to pan · Lands Department / CSDI · © OpenStreetMap'],
+  ['地政總署 5 米數碼地形模型 ↗','地政总署 5 米数码地形模型 ↗','Lands Department 5 m DTM ↗']
+]){
+  atlasTranslations.en[source]=en;atlasTranslations['zh-Hans'][source]=hans;
+}
+// Round 2: merged turn-by-turn legs.
+for(const [source,hans,en] of [
+  ['向{0}走約 {1} 米','向{0}走约 {1} 米','walk {0} for about {1} m'],
+  ['，途經 {0} 段樓梯','，途经 {0} 段楼梯',', taking {0} flight(s) of stairs'],
+  ['升降機','升降机','lift']
+]){
+  atlasTranslations.en[source]=en;atlasTranslations['zh-Hans'][source]=hans;
+}
+// Round 3: routing on the hand-drawn network.
+for(const [source,hans,en] of [
+  ['兩點選路 · 手繪路網','两点选路 · 手绘路网','Two-point route · drawn network'],
+  ['只沿手繪路網計算；樓宇端點取附近的手繪線，入口和室內樓層待核。','只沿手绘路网计算；楼宇端点取附近的手绘线，入口和室内楼层待核。','Computed on the hand-drawn network only; building ends use the nearest drawn line, and entrances and indoor floors are still to be checked.'],
+  ['路線用了 {0} 處推斷接駁（升降機停靠層或相距不足 5 米的線端），待確認。','路线用了 {0} 处推断接驳（升降机停靠层或相距不足 5 米的线端），待确认。','This route uses {0} inferred connection(s) (lift stops or line ends under 5 m apart), awaiting confirmation.']
+]){
+  atlasTranslations.en[source]=en;atlasTranslations['zh-Hans'][source]=hans;
+}
+// Round 4: route alternatives.
+for(const [source,hans,en] of [
+  ['可選路線','可选路线','Route options'],
+  ['推薦（上山優先升降機）','推荐（上山优先升降机）','Recommended (lifts first uphill)'],
+  ['全程步行（不乘升降機）','全程步行（不乘升降机）','Walk all the way (no lifts)'],
+  ['經苗圃徑 → 蒙民偉工程學大樓升降機（9/F 天橋）','经苗圃径 → 蒙民伟工程学大楼升降机（9/F 天桥）','Via Nursery Path → William M.W. Mong Engineering Building lift (9/F bridge)'],
+  ['經康本／伍何曼原樓 → 苗圃徑 → 蒙民偉工程學大樓升降機','经康本／伍何曼原楼 → 苗圃径 → 蒙民伟工程学大楼升降机','Via Yasumoto / Wu Ho Man Yuen Building → Nursery Path → Engineering Building lift'],
+  ['經龐萬倫學生中心（PWL）升降機','经庞万伦学生中心（PWL）升降机','Via Pommerenke Student Centre (PWL) lifts'],
+  ['經五旬節會樓低座升降機（往科學館）','经五旬节会楼低座升降机（往科学馆）','Via Pentecostal Mission Hall (Low Block) lift (towards Science Centre)'],
+  ['未能計算，手繪路網尚欠：','未能计算，手绘路网尚欠：','Not available yet; the drawn network still needs:'],
+  ['伍何曼原樓升降機（G/F → 5/F，或康本扶手電梯）：未畫','伍何曼原楼升降机（G/F → 5/F，或康本扶手电梯）：未画','Wu Ho Man Yuen Building lift (G/F → 5/F, or the Yasumoto escalators): not drawn'],
+  ['龐萬倫學生中心升降機（G/F → 4/F）：已畫但未接駁各層','庞万伦学生中心升降机（G/F → 4/F）：已画但未接驳各层','Pommerenke Student Centre lift (G/F → 4/F): drawn but floors not linked'],
+  ['龔約翰學生中心升降機（4/F 平台 → LG5/F）：已畫但未接駁各層','龚约翰学生中心升降机（4/F 平台 → LG5/F）：已画但未接驳各层','Kunkle Student Centre lift (4/F podium → LG5/F): drawn but floors not linked'],
+  ['五旬節會樓低座升降機（G/F → 4/F）：已畫但未接駁各層','五旬节会楼低座升降机（G/F → 4/F）：已画但未接驳各层','Pentecostal Mission Hall (Low Block) lift (G/F → 4/F): drawn but floors not linked'],
+  ['經這些升降機的路段在手繪路網中未接通','经这些升降机的路段在手绘路网中未接通','The paths via these lifts are not connected in the drawn network']
+]){
+  atlasTranslations.en[source]=en;atlasTranslations['zh-Hans'][source]=hans;
+}
+// Round 5: lift ports in guidance.
+for(const [source,hans,en] of [
+  ['近看終點圖書館','近看终点图书馆','View the library in 3D'],
+  ['課堂示範：大學站 → 大學圖書館（四部升降機）','课堂演示：大学站 → 大学图书馆（四部电梯）','Class demo: University Station → University Library via four lifts'],
+  ['課堂示範 · 四部升降機','课堂演示 · 四部电梯','Class demo · Four lifts'],
+  ['依次乘搭龐萬倫學生中心、龔約翰學生中心、蒙民偉工程學大樓及邵逸夫夫人樓的升降機。樓層及出入口來自本次手繪補錄。','依次乘搭庞万伦学生中心、龚约翰学生中心、蒙民伟工程学大楼及邵逸夫夫人楼的电梯。楼层及出入口来自本次手绘补录。','Take the lifts at Pommerenke Student Centre, Kunkle Student Centre, William M.W. Mong Engineering Building and Lady Shaw Building, in that order. Floors and lift entrances come from the updated hand-drawn map.'],
+  ['龔約翰學生中心已補錄 LG5/F 及 LG1/F 出入口。','龚约翰学生中心已补录 LG5/F 及 LG1/F 出入口。','The hand-drawn route records the LG5/F and LG1/F landings at Kunkle Student Centre.'],
+  ['天橋往何善衡 5/F','天桥往何善衡 5/F','footbridge to 5/F of Ho Sin-Hang Engineering Building'],
+  ['邵逸夫夫人樓天台往圖書館的一段含一處約 1 米的推算接駁，位置待核。','邵逸夫夫人楼天台往图书馆的一段含一处约 1 米的推算接驳，位置待核。','Between the Lady Shaw Building roof and the library, a gap of about 1 m is linked provisionally. Its position needs checking on site.'],
+  ['出入口{0}','出入口{0}','door {0}'],['入{0}','入{0}','entrance {0}'],['出{0}','出{0}','exit {0}'],
+  ['龔約翰學生中心升降機（LG5/F → LG1/F）','龚约翰学生中心电梯（LG5/F → LG1/F）','Kunkle Student Centre lift (LG5/F → LG1/F)'],
+  ['{0} 樓','{0} 楼','{0}/F'],['{0}（{1}）','{0}（{1}）','{0} ({1})'],['，{0}',', {0}',', {0}'],
+  ['入口','入口','entrance'],['出口','出口','exit'],
+  ['在{0}：由{1}進升降機，按 {2}；由{3}出升降機{4}。','在{0}：由{1}进升降机，按 {2}；由{3}出升降机{4}。','{0}: enter the lift at {1}, press {2}, and leave by {3}{4}.']
 ]){
   atlasTranslations.en[source]=en;atlasTranslations['zh-Hans'][source]=hans;
 }
