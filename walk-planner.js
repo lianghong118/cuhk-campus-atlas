@@ -382,6 +382,38 @@ function viaLifts(a,b,codes){
 function usesLeeFootbridge(trip){
   return trip.points.some((p,i)=>p.deck==='lee'&&p.incoming==='bridge'&&trip.points[i-1]?.deck==='lee');
 }
+// The uphill passage and the two hand-drawn approaches have two common
+// pedestrian junctions. Join only at those crossings, within the rounding and
+// smoothing tolerance. A future edit that removes either approach disables it.
+function isStationToNewAsia(a,b){
+  if(netMode!=='proposed')return false;
+  const near=(pick,place)=>distance(pick.point,{x:place.point[0],y:place.point[1]})<=65;
+  const station=plannerPlaces.find(place=>place.code==='XMTRN');
+  if(a.b?a.b.code!=='XMTRN':!near(a,station))return false;
+  const atCollege=place=>atlasData.areas[place.area]==='新亞書院'||place.code==='XNAWT';
+  if(b.link?.id==='mmw-7f')return true;
+  return b.b?atCollege(b.b):plannerPlaces.some(place=>atCollege(place)&&near(b,place));
+}
+function viaYasumoto(a,b,stairs=false){
+  const corridor=[];
+  const ids=stairs?yasumotoPassage.stairs:yasumotoPassage.escalators;
+  for(const id of ids){
+    const [type,...xyz]=yasumotoPassage.segments[Math.abs(id)];
+    if(id<0)xyz.reverse();
+    for(const [x,y,elevation] of xyz){
+      if(corridor.length&&corridor.at(-1).x===x&&corridor.at(-1).y===y)continue;
+      const incoming=type===8?'escalator':type===12?'stairs':'walk';
+      corridor.push({x,y,z:elevation*1.15+.7,kind:'walk',incoming,yasumoto:true});
+    }
+  }
+  const lower=nearestLink(corridor[0],groundLinks,2),upper=nearestLink(corridor.at(-1),groundLinks,2);
+  if(!lower||!upper||lower.edge.kind!=='walk'||upper.edge.kind!=='walk')return null;
+  const approach=outdoorTrip(a.snap,lower,{noLift:true}),onward=outdoorTrip(upper,b.snap,{noLift:stairs});
+  if(!approach||!onward)return null;
+  const points=[...approach.points,...corridor,...onward.points];
+  const length=points.slice(1).reduce((sum,p,i)=>sum+distance(points[i],p),0);
+  return {points,length,type:'outdoor',yasumoto:stairs?'stairs':'escalators',proposed:approach.proposed+onward.proposed};
+}
 function routeOptions(a,b,base){
   const options=[];
   if(usingDrawn&&a.b?.code==='XMTRN'&&b.b?.code==='H3'&&!a.reader&&!b.reader){
@@ -401,14 +433,16 @@ function routeOptions(a,b,base){
   // back down the hill. Show the local route and its walking alternative.
   const libraryEnd=a.b?.code==='H3'?b:b.b?.code==='H3'?a:null;
   const libraryUnited=libraryEnd&&(atlasData.areas[libraryEnd.b?.area]==='聯合書院'||libraryEnd.link?.id==='united-road');
+  const stationToNewAsia=isStationToNewAsia(a,b);
+  if(stationToNewAsia)base=viaYasumoto(a,b)||base;
   const viaLee=libraryUnited&&usesLeeFootbridge(base);
   const rides=base.points.filter(isTransfer);
   const viaCentres=rides.some((ride,i)=>ride.code==='C38'&&!ride.down&&rides[i+1]?.code==='C41B'&&!rides[i+1].down);
-  const bestName=viaLee?'推薦 · 李兆基樓升降機及 3/F 天橋':viaCentres?'推薦 · 龐萬倫及龔約翰學生中心升降機':'推薦（上山優先升降機）';
+  const bestName=base.yasumoto?'推薦 · 經康本學園往新亞':viaLee?'推薦 · 李兆基樓升降機及 3/F 天橋':viaCentres?'推薦 · 龐萬倫及龔約翰學生中心升降機':'推薦（上山優先升降機）';
   options.push({id:'best',name:bestName,trip:base});
-  const foot=outdoorTrip(a.snap,b.snap,{noLift:true});
+  const foot=(stationToNewAsia&&viaYasumoto(a,b,true))||outdoorTrip(a.snap,b.snap,{noLift:true});
   if(foot)options.push({id:'foot',name:'全程步行（不乘升降機）',trip:foot});
-  if(usingDrawn&&base.type==='outdoor'&&!libraryUnited){
+  if(usingDrawn&&base.type==='outdoor'&&!libraryUnited&&!base.yasumoto){
     const climb=(ground(b.point.x,b.point.y)-ground(a.point.x,a.point.y))/1.15;
     if(climb>=20)for(const alt of uphillAlternatives){
       const missing=alt.lifts.filter(code=>{const l=liftByCode(code);return !l||l.stops.length<2;})
@@ -513,6 +547,7 @@ function drawPlannerGround(project,scale){
   if(trip)drawWalkLines(project,[trip.points]);
 }
 function drawPlannerOverlay(project){
+  if(trip?.yasumoto)drawYasumotoPassage(project,trip.points);
   const busy=[];markerHits=[];
   for(const code of plannerCodes){
     const b=plannerPlaces.find(b=>b.code===code);
@@ -560,6 +595,7 @@ function refreshPlanner(){
   $('map-year').textContent=t('步行');$('map-caption').textContent=t(usingDrawn?'兩點選路 · 手繪路網':'兩點選路');
   $('branch-key').hidden=true;
   const types=trip?.points.slice(1).map((b,i)=>edgeType(trip.points[i],b))||[];
+  $('escalator-key').hidden=!types.includes('escalator');
   $('bridge-key').hidden=!types.includes('bridge');$('stairs-key').hidden=!types.includes('stairs');
   $('green-key').hidden=!greenRoute;$('gap-key').hidden=!tripGap||tripGap.oneWay;
   syncPickSlots();renderOptions();
@@ -608,6 +644,9 @@ function refreshPlanner(){
     const liftExample=picks[0]?.example&&picks[0].example===picks[1]?.example?collegeLinks[picks[0].example]:null;
     if(trip.classDemo){
       evidence.textContent=t('依次乘搭龐萬倫學生中心、龔約翰學生中心、蒙民偉工程學大樓及邵逸夫夫人樓的升降機。樓層及出入口來自本次手繪補錄。');
+    }else if(trip.yasumoto){
+      evidence.append(t('康本段參考地政總署三維行人道路網及善衡書院的步行指引，之後沿手繪路網前往新亞。'),' ',
+        external('路線參考','https://www.shho.cuhk.edu.hk/sc/map-and-location/'));
     }else if(usingDrawn&&usesLeeFootbridge(trip)){
       evidence.textContent=t('李兆基樓升降機的樓層及出入口來自手繪補錄。3/F 天橋接聯合路，橋頭位置參考既有地圖。');
     }else if(liftExample)evidence.append(external('路線參考',liftExample.url));

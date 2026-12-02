@@ -248,25 +248,30 @@ function walkEdgeSamples(a,b,start,end,type){
     const wa=Math.max(0,1-f*length/8), wb=Math.max(0,1-(1-f)*length/8);
     const leeWalk=(a.deck==='lee'||a.code==='H23A')&&(b.deck==='lee'||b.code==='H23A');
     const collegeWalk=collegeLinks[a.deck||a.code]&&(a.deck||a.code)===(b.deck||b.code);
-    const upperWalk=collegeWalk||leeWalk||(a.deck==='engineering'||engineeringUpper(a))&&(b.deck==='engineering'||engineeringUpper(b));
+    const upperWalk=(a.yasumoto && b.yasumoto)||collegeWalk||leeWalk||(a.deck==='engineering'||engineeringUpper(a))&&(b.deck==='engineering'||engineeringUpper(b));
     const h=upperWalk||type!=='walk'||length<8 ? start+(end-start)*f :
       z+wa*(start-ground(a.x,a.y)-.7)+wb*(end-ground(b.x,b.y)-.7);
     return [x,y,h];
   });
 }
 
-function drawWalkLines(project,paths) {
+function drawWalkLines(project,paths,visibleEdge) {
   paths.forEach((path,part)=>{
     const levels=routeHeights(path);
     for(let i=1;i<path.length;i++){
       const a=path[i-1], b=path[i], start=levels[i-1][1], end=levels[i][0];
+      if(visibleEdge && !visibleEdge(a,b))continue;
       const type=edgeType(a,b);
       const projected=walkEdgeSamples(a,b,start,end,type).map(project);
       line(projected,'#fffbed',5);
-      const colour={walk:'#a74c13',stairs:'#92517a',bridge:'#176b83'}[type];
+      const colour={walk:'#a74c13',stairs:'#92517a',bridge:'#176b83',escalator:'#514894'}[type]||'#a74c13';
       line(projected,colour,2.8,part?[5,4]:[]);
       if(type==='stairs')line(projected,'#fff1d0',1,[1,4]);
     }
   });
+}
+// Draw the selected passage over the solid building faces so the indoor turns remain visible.
+function drawYasumotoPassage(project,path){
+  drawWalkLines(project,[path],(a,b)=>a.yasumoto && b.yasumoto);
 }
 const floorLabel=p=>(p.from||t('待核'))+' → '+(p.to||t('待核'));

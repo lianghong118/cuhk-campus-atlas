@@ -77,6 +77,8 @@ function paintTraveller(){
   else if(s.transfer){
     const p=s.transfer,floor=p.to||'';
     stage=(walkOwners.get(p.code)?buildingName(walkOwners.get(p.code)):p.name||t('升降機'))+' · '+t(s.kind==='level'?'樓層轉換中':p.down?'乘升降機下行':'乘升降機上行')+(floor?' → '+floor:'');
+  }else if(s.kind==='escalator'){
+    stage=t('經康本扶手電梯上行');
   }else stage=t(s.kind==='bridge'?'過天橋':s.kind==='stairs'?'行樓梯':'步行中');
   if($('playback-status').textContent!==stage)$('playback-status').textContent=stage;
   const mapControl=$('playback-map-control'),caption=t(playback.done?'重新播放':playback.running?'Ⅱ 暫停':'▶ 繼續')+' · '+stage;

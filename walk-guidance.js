@@ -30,7 +30,7 @@ function walkSummary(points){
     if(type!==last&&type==='bridge')bridges++;
     last=type;
     if(type!=='bridge'&&!a.deck&&!b.deck&&!isTransfer(a)&&!isTransfer(b)){
-      const dz=(ground(b.x,b.y)-ground(a.x,a.y))/1.15;
+      const dz=(a.yasumoto&&b.yasumoto?b.z-a.z:ground(b.x,b.y)-ground(a.x,a.y))/1.15;
       if(dz>0)climb+=dz;else descent-=dz;
     }
     if(isTransfer(b))lifts++;
@@ -89,7 +89,7 @@ function runLegs(run){
       if(type==='bridge')leg.bridgeLen+=len;
       last=type;
       if(type!=='bridge'&&!a.deck&&!b.deck&&!isTransfer(a)&&!isTransfer(b)){
-        const dz=(ground(b.x,b.y)-ground(a.x,a.y))/1.15;
+        const dz=(a.yasumoto&&b.yasumoto?b.z-a.z:ground(b.x,b.y)-ground(a.x,a.y))/1.15;
         if(dz>0)leg.climb+=dz;else leg.descent-=dz;
       }
     }
@@ -157,6 +157,13 @@ function tripGuidance(trip){
   };
   for(let i=1;i<pts.length;i++){
     const p=pts[i];run.push(p);
+    if(p.yasumoto){
+      flush();
+      out.push(t(trip.yasumoto==='stairs'?'進入康本國際學術園，沿樓梯上行，接往上層步行通道。':'進入康本國際學術園，沿扶手電梯上行，接往上層步行通道。'));
+      while(pts[i+1]?.yasumoto)i++;
+      heading=null;run=[pts[i]];
+      continue;
+    }
     if(isTransfer(p)){
       flush();
       out.push(...liftSteps(p,pts[i-1],pts[i+1]));
