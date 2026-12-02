@@ -353,6 +353,7 @@ let view = {...startView}, width = 0, height = 0;
 const latest=snapshots.length-1;
 let active=latest, mode='history', chosen='b5', playing=false, playTimer;
 let frame = 0, lastTime = 0, drag = null, hitFaces = [];
+let mapReady = false;
 const growth = new Map();
 const clamp = (n, lo, hi) => Math.max(lo,Math.min(hi,n));
 // Subdivide the source elevation grid once. Bounded cubic interpolation retains
@@ -733,7 +734,7 @@ function dot([x,y],r,fill) {
   ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);
   ctx.fillStyle=fill;ctx.fill();ctx.strokeStyle='#fff9ea';ctx.lineWidth=1.6;ctx.stroke();
 }
-function redraw() {if(!frame)frame=requestAnimationFrame(draw);}
+function redraw() {if(mapReady && !frame)frame=requestAnimationFrame(draw);}
 const collator=new Intl.Collator('zh-Hant',{numeric:true});
 const ordered=[...buildings].sort((a,b)=>collator.compare(a.code,b.code)||collator.compare(a.name,b.name));
 const buildingName=b=>language==='en'?b.en:t(b.name);
@@ -1149,6 +1150,8 @@ for(const button of languageButtons)button.addEventListener('click',()=>{
 <script src="walk-guidance.js?v=20261202-fourlifts"></script>
 <script src="route-playback.js?v=20261202-fourlifts"></script>
 <script>
+// Resize and texture callbacks can fire while the walking scripts are still downloading.
+mapReady = true;
 document.querySelectorAll('.engineering-focus').forEach(b=>b.onclick=()=>focusEngineeringLink());
 document.querySelectorAll('.lee-focus').forEach(b=>b.onclick=()=>focusEngineeringLink(true));
 updateMapColour();
