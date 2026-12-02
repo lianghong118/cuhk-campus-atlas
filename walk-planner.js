@@ -31,6 +31,7 @@ const floorRank=(label,roofRank=99)=>{
   if(/^UG/.test(s))return .5;if(/^R/.test(s))return roofRank;if(/^G/.test(s))return 0;
   if((m=s.match(/^(\d+)/)))return +m[1];return NaN;
 };
+const studentCentreLift=code=>code==='C38'||code==='C41B';
 // Drawn lifts: one shaft node per stop floor at the lift position, joined by lift edges.
 // Stop points above the lowest floor are lifted to that floor's height.
 if(usingDrawn)for(const lift of activeNetwork.lifts){
@@ -79,7 +80,8 @@ if(usingDrawn)for(const lift of activeNetwork.lifts){
     return k;
   });
   for(const a of shafts)for(const b of shafts)if(a!==b&&netPoints[a].floor!==netPoints[b].floor)
-    adjacency[a].push({to:b,kind:'lift',length:Math.max(1,Math.abs(netPoints[a].z-netPoints[b].z)/1.15)});
+    adjacency[a].push({to:b,kind:'lift',length:Math.max(1,Math.abs(netPoints[a].z-netPoints[b].z)/1.15),
+      centreAscent:studentCentreLift(lift.code)&&rank(netPoints[a].floor)<rank(netPoints[b].floor)});
 }
 // Keep lower and upper lift landings distinct even when XY is identical.
 // Bind to published OSM node IDs only; no nearest-neighbour graph joins.
@@ -154,11 +156,11 @@ function nearestLink(target,positions,limit){
 // (walk 1.25 m/s + 0.9 s per metre up + 0.3 s per metre down; stairs 1 m/s + 0.55 s per 0.16 m step;
 // lift 45 s + 0.6 s per metre), plus an uphill penalty of 8 s per metre climbed on foot so that,
 // where a lift chain exists, uphill trips prefer it over a long climb. Distances are reported separately.
-const UPHILL_PENALTY=8;
+const UPHILL_PENALTY=8,LIFT_WAIT_COST=45;
 const nodeHeight=i=>{const p=netPoints[i];return (Number.isFinite(p.z)?p.z:ground(p.x,p.y))/1.15;};
 function edgeCost(from,to,kind,length){
   const dz=nodeHeight(to)-nodeHeight(from),up=Math.max(0,dz),down=Math.max(0,-dz);
-  if(kind==='lift')return 45+Math.abs(dz)*.6;
+  if(kind==='lift')return LIFT_WAIT_COST+Math.abs(dz)*.6;
   if(kind==='bridge'||kind==='covered')return length/1.25;
   if(kind==='stairs')return length+Math.abs(dz)/.16*.55+up*UPHILL_PENALTY;
   return length/1.25+up*(.9+UPHILL_PENALTY)+down*.3;
@@ -167,6 +169,10 @@ adjacency.forEach((edges,from)=>edges.forEach(e=>{e.cost=edgeCost(from,e.to,e.ki
 function outdoorTrip(start,end,options={}){
   if(!start||!end)return null;
   const n=netPoints.length,source=n,goal=n+1;
+  // For an uphill journey, favour riding the two student-centre lifts over
+  // walking around their landings. Waive only their boarding penalty in the
+  // search score. A distant lift still incurs its actual approach and ride.
+  const uphill=ground(end.point.x,end.point.y)>ground(start.point.x,start.point.y);
   const extra=new Map();
   function connect(a,to,length,edge){
     if(!extra.has(a))extra.set(a,[]);
@@ -191,7 +197,7 @@ function outdoorTrip(start,end,options={}){
     const state=queue[min];queue[min]=queue.at(-1);queue.pop();queued.delete(state);
     if(state===finish)break;
     const at=state%span,stage=Math.floor(state/span);
-    for(const {to,cost,kind,proposed} of [...(adjacency[at]||[]),...(extra.get(at)||[])]){
+    for(const {to,cost,kind,proposed,centreAscent} of [...(adjacency[at]||[]),...(extra.get(at)||[])]){
       if(options.noLift&&kind==='lift')continue;
       if(options.drawnOnly&&proposed)continue;
       let nextStage=stage;
@@ -203,8 +209,9 @@ function outdoorTrip(start,end,options={}){
         nextStage++;
       }
       const next=to+span*nextStage;
-      if(best[state]+cost>=best[next])continue;
-      best[next]=best[state]+cost;previous[next]=state;kinds[next]=kind;flags[next]=proposed;
+      const score=best[state]+cost-(uphill&&centreAscent?LIFT_WAIT_COST:0);
+      if(score>=best[next])continue;
+      best[next]=score;previous[next]=state;kinds[next]=kind;flags[next]=proposed;
       if(!queued.has(next)){queued.add(next);queue.push(next);}
     }
   }
@@ -230,7 +237,8 @@ function outdoorTrip(start,end,options={}){
   }
   const proposed=path.filter(p=>p.viaProposed||p.proposed).length;
   let length=0;for(let i=1;i<path.length;i++)length+=distance(path[i-1],path[i]);
-  return {points:path,length,seconds:best[finish],type:'outdoor',proposed};
+  const waivedRides=uphill?path.filter(p=>isTransfer(p)&&studentCentreLift(p.code)&&!p.down).length:0;
+  return {points:path,length,seconds:best[finish]+waivedRides*LIFT_WAIT_COST,type:'outdoor',proposed};
 }
 const guideURL='https://www.scu.cuhk.edu.hk/wp-content/uploads/useful-information/Campus-Map-Walking-Routes-Aug-2025.pdf';
 const readerURL='https://srsdo.cuhk.edu.hk/en-gb/walk-for-green/how-it-works/';
@@ -353,7 +361,7 @@ const uphillAlternatives=[
     need:{H32:'蒙民偉工程學大樓升降機（G/F → 9/F）'}},
   {id:'yia',name:'經康本／伍何曼原樓 → 苗圃徑 → 蒙民偉工程學大樓升降機',lifts:['C39B','H32'],
     need:{C39B:'伍何曼原樓升降機（G/F → 5/F，或康本扶手電梯）',H32:'蒙民偉工程學大樓升降機（G/F → 9/F）'}},
-  {id:'pwl',name:'經龐萬倫學生中心（PWL）升降機',lifts:['C38','C41B','H32'],
+  {id:'pwl',name:'經龐萬倫及龔約翰學生中心升降機',lifts:['C38','C41B','H32'],
     need:{C38:'龐萬倫學生中心升降機（G/F → 4/F）',C41B:'龔約翰學生中心升降機（LG5/F → LG1/F）',H32:'蒙民偉工程學大樓升降機（G/F → 9/F）'}},
   {id:'pmh',name:'經五旬節會樓低座升降機（往科學館）',lifts:['C34B'],
     need:{C34B:'五旬節會樓低座升降機（G/F → 4/F）'}}
@@ -394,7 +402,10 @@ function routeOptions(a,b,base){
   const libraryEnd=a.b?.code==='H3'?b:b.b?.code==='H3'?a:null;
   const libraryUnited=libraryEnd&&(atlasData.areas[libraryEnd.b?.area]==='聯合書院'||libraryEnd.link?.id==='united-road');
   const viaLee=libraryUnited&&usesLeeFootbridge(base);
-  options.push({id:'best',name:viaLee?'推薦 · 李兆基樓升降機及 3/F 天橋':'推薦（上山優先升降機）',trip:base});
+  const rides=base.points.filter(isTransfer);
+  const viaCentres=rides.some((ride,i)=>ride.code==='C38'&&!ride.down&&rides[i+1]?.code==='C41B'&&!rides[i+1].down);
+  const bestName=viaLee?'推薦 · 李兆基樓升降機及 3/F 天橋':viaCentres?'推薦 · 龐萬倫及龔約翰學生中心升降機':'推薦（上山優先升降機）';
+  options.push({id:'best',name:bestName,trip:base});
   const foot=outdoorTrip(a.snap,b.snap,{noLift:true});
   if(foot)options.push({id:'foot',name:'全程步行（不乘升降機）',trip:foot});
   if(usingDrawn&&base.type==='outdoor'&&!libraryUnited){
@@ -410,8 +421,13 @@ function routeOptions(a,b,base){
   // Identical paths are shown once, under the first name.
   const seen=new Map();
   const unique=options.filter(o=>{
-    if(!o.trip)return true;const k=pathKey(o.trip);
-    if(seen.has(k)){if(!seen.get(k).trip.classDemo)seen.get(k).alias.push(o.name);return false;}
+    if(!o.trip)return true;
+    const k=pathKey(o.trip),existing=seen.get(k);
+    if(existing){
+      const centresAlreadyNamed=viaCentres&&existing.id==='best'&&o.id==='pwl';
+      if(!existing.trip.classDemo&&!centresAlreadyNamed)existing.alias.push(o.name);
+      return false;
+    }
     o.alias=[];seen.set(k,o);return true;
   });
   return [...unique.filter(o=>o.trip),...unique.filter(o=>!o.trip)];
