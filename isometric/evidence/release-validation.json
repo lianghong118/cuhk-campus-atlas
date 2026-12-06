@@ -1,0 +1,24 @@
+{
+  "checked": "2026-12-07",
+  "environment": "local HTTP release candidate",
+  "verified": [
+    "Homepage entry opens the 3D campus",
+    "WebGL 2 scene loads from the isometric subdirectory",
+    "Native high-resolution textures loaded for five nearby models",
+    "AI appearance toggle and stronger detail visually compared with source mode",
+    "Rotate and zoom preserve texture alignment",
+    "Tai Ka Ping refreshed facade retained",
+    "Wen Lin Hall tested at 390x844 CSS viewport",
+    "Building sources and ground-profile page loads",
+    "Fixed isometric map loads",
+    "Existing historical/walking map entry loads"
+  ],
+  "browserConsoleErrors": 0,
+  "sourceValidation": "evidence/hd-validation.json",
+  "geometryChanges": false,
+  "limits": [
+    "Desktop browser resized for mobile layout; not a physical-phone GPU test",
+    "Existing evidence gaps and approximate bridge/door dimensions retained",
+    "Fixed-view tiles keep original source appearance"
+  ]
+}

@@ -1,0 +1,1792 @@
+{
+  "checked": "2026-12-07",
+  "scope": "全校現有資料盤點，非逐門現場測量；候選鄰樓名稱只供定位，不自動證明連接關係。",
+  "networkCount": 4705,
+  "bridge3dCount": 43,
+  "osmBridgeCount": 47,
+  "osmEntranceCount": 35,
+  "newBridgeGroups": 10,
+  "newBridgeSegments": 23,
+  "newPassageGroups": 1,
+  "items": [
+    {
+      "id": "landsd-150000958",
+      "section": "bridge3d",
+      "name": "知行樓",
+      "code": "N5",
+      "place": "N5",
+      "status": "高程待核",
+      "note": "相鄰節點最大坡比 28%；可能含樓梯或樓層跳變，不能直接當作斜橋。",
+      "source": "https://portal.csdi.gov.hk/server/rest/services/common/landsd_rcd_1637222018065_52265/FeatureServer/0",
+      "route": 150000958,
+      "levels": [
+        137.93,
+        140.18
+      ],
+      "levelSource": 12,
+      "sourceAmended": "2022-08-18",
+      "checked": "2026-12-07"
+    },
+    {
+      "id": "landsd-150000974",
+      "section": "bridge3d",
+      "name": "顧鐵華費肇芬伉儷樓",
+      "code": "WS1",
+      "place": "WS1",
+      "status": "高程待核",
+      "note": "相鄰節點最大坡比 13%；可能含樓梯或樓層跳變，不能直接當作斜橋。",
+      "source": "https://portal.csdi.gov.hk/server/rest/services/common/landsd_rcd_1637222018065_52265/FeatureServer/0",
+      "route": 150000974,
+      "levels": [
+        98.5,
+        98.64
+      ],
+      "levelSource": 12,
+      "sourceAmended": "2022-07-31",
+      "checked": "2026-12-07"
+    },
+    {
+      "id": "landsd-150001336",
+      "section": "bridge3d",
+      "name": "知行樓",
+      "code": "N5",
+      "place": "N5",
+      "status": "高程待核",
+      "note": "相鄰節點最大坡比 32%；可能含樓梯或樓層跳變，不能直接當作斜橋。",
+      "source": "https://portal.csdi.gov.hk/server/rest/services/common/landsd_rcd_1637222018065_52265/FeatureServer/0",
+      "route": 150001336,
+      "levels": [
+        138.12,
+        140.21
+      ],
+      "levelSource": 12,
+      "sourceAmended": "2022-08-18",
+      "checked": "2026-12-07"
+    },
+    {
+      "id": "landsd-150001343",
+      "section": "bridge3d",
+      "name": "顧鐵華費肇芬伉儷樓",
+      "code": "WS1",
+      "place": "WS1",
+      "status": "高程待核",
+      "note": "相鄰節點最大坡比 80%；可能含樓梯或樓層跳變，不能直接當作斜橋。",
+      "source": "https://portal.csdi.gov.hk/server/rest/services/common/landsd_rcd_1637222018065_52265/FeatureServer/0",
+      "route": 150001343,
+      "levels": [
+        97.22,
+        98.5
+      ],
+      "levelSource": 12,
+      "sourceAmended": "2022-07-31",
+      "checked": "2026-12-07"
+    },
+    {
+      "id": "landsd-150001344",
+      "section": "bridge3d",
+      "name": "顧鐵華費肇芬伉儷樓",
+      "code": "WS1",
+      "place": "WS1",
+      "status": "高程待核",
+      "note": "相鄰節點最大坡比 136%；可能含樓梯或樓層跳變，不能直接當作斜橋。",
+      "source": "https://portal.csdi.gov.hk/server/rest/services/common/landsd_rcd_1637222018065_52265/FeatureServer/0",
+      "route": 150001344,
+      "levels": [
+        97.22,
+        99.95
+      ],
+      "levelSource": 9,
+      "sourceAmended": "2022-07-31",
+      "checked": "2026-12-07"
+    },
+    {
+      "id": "landsd-150001378",
+      "section": "bridge3d",
+      "name": "霍英東遙感科學館 · 上層接橋",
+      "code": "H40A",
+      "place": "FIHLINK",
+      "status": "已補建",
+      "note": "沿用來源 XYZ；寬度及欄杆示意，樓層只在有校方依據時標示。",
+      "source": "https://portal.csdi.gov.hk/server/rest/services/common/landsd_rcd_1637222018065_52265/FeatureServer/0",
+      "route": 150001378,
+      "levels": [
+        156.3,
+        156.3
+      ],
+      "levelSource": 9,
+      "sourceAmended": "2025-07-29",
+      "checked": "2026-12-07"
+    },
+    {
+      "id": "landsd-150001495",
+      "section": "bridge3d",
+      "name": "新亞 · 志文樓與紫霞樓連橋",
+      "code": "N8",
+      "place": "NALINK",
+      "status": "已補建",
+      "note": "沿用來源 XYZ；寬度及欄杆示意，樓層只在有校方依據時標示。",
+      "source": "https://portal.csdi.gov.hk/server/rest/services/common/landsd_rcd_1637222018065_52265/FeatureServer/0",
+      "route": 150001495,
+      "levels": [
+        128.03,
+        128.03
+      ],
+      "levelSource": 9,
+      "sourceAmended": "2023-07-31",
+      "checked": "2026-12-07"
+    },
+    {
+      "id": "landsd-150001496",
+      "section": "bridge3d",
+      "name": "顧鐵華費肇芬伉儷樓",
+      "code": "WS1",
+      "place": "WS1",
+      "status": "高程待核",
+      "note": "相鄰節點最大坡比 123%；可能含樓梯或樓層跳變，不能直接當作斜橋。",
+      "source": "https://portal.csdi.gov.hk/server/rest/services/common/landsd_rcd_1637222018065_52265/FeatureServer/0",
+      "route": 150001496,
+      "levels": [
+        98.5,
+        107.93
+      ],
+      "levelSource": 12,
+      "sourceAmended": "2022-07-31",
+      "checked": "2026-12-07"
+    },
+    {
+      "id": "landsd-150001510",
+      "section": "bridge3d",
+      "name": "霍英東遙感科學館 · 上層接橋",
+      "code": "H40A",
+      "place": "FIHLINK",
+      "status": "已補建",
+      "note": "沿用來源 XYZ；寬度及欄杆示意，樓層只在有校方依據時標示。",
+      "source": "https://portal.csdi.gov.hk/server/rest/services/common/landsd_rcd_1637222018065_52265/FeatureServer/0",
+      "route": 150001510,
+      "levels": [
+        156.3,
+        156.3
+      ],
+      "levelSource": 9,
+      "sourceAmended": "2025-07-29",
+      "checked": "2026-12-07"
+    },
+    {
+      "id": "landsd-150006732",
+      "section": "bridge3d",
+      "name": "科學館 · 高錕、馬臨及逸夫樓連橋",
+      "code": "H34",
+      "place": "SCILINK",
+      "status": "已補建",
+      "note": "沿用來源 XYZ；寬度及欄杆示意，樓層只在有校方依據時標示。",
+      "source": "https://portal.csdi.gov.hk/server/rest/services/common/landsd_rcd_1637222018065_52265/FeatureServer/0",
+      "route": 150006732,
+      "levels": [
+        101.1,
+        101.1
+      ],
+      "levelSource": 9,
+      "sourceAmended": "2025-07-29",
+      "checked": "2026-12-07"
+    },
+    {
+      "id": "landsd-150006794",
+      "section": "bridge3d",
+      "name": "牟路思怡圖書館",
+      "code": "C11",
+      "place": "C11",
+      "status": "高程衝突",
+      "note": "路網橋高低於局部原型估計水位；保留既有湖橋，待測實際橋高與水位。",
+      "source": "https://portal.csdi.gov.hk/server/rest/services/common/landsd_rcd_1637222018065_52265/FeatureServer/0",
+      "route": 150006794,
+      "levels": [
+        4.94,
+        5.18
+      ],
+      "levelSource": 2,
+      "sourceAmended": "2022-06-03",
+      "checked": "2026-12-07"
+    },
+    {
+      "id": "landsd-150006951",
+      "section": "bridge3d",
+      "name": "眾志堂 · 康樂樓側架空步道",
+      "code": "C12",
+      "place": "CCPATH",
+      "status": "已補建",
+      "note": "沿用來源 XYZ；寬度及欄杆示意，樓層只在有校方依據時標示。",
+      "source": "https://portal.csdi.gov.hk/server/rest/services/common/landsd_rcd_1637222018065_52265/FeatureServer/0",
+      "route": 150006951,
+      "levels": [
+        10.83,
+        10.97
+      ],
+      "levelSource": 9,
+      "sourceAmended": "2022-06-03",
+      "checked": "2026-12-07"
+    },
+    {
+      "id": "landsd-150006957",
+      "section": "bridge3d",
+      "name": "眾志堂",
+      "code": "C12",
+      "place": "C12",
+      "status": "高程待核",
+      "note": "相鄰節點最大坡比 57%；可能含樓梯或樓層跳變，不能直接當作斜橋。",
+      "source": "https://portal.csdi.gov.hk/server/rest/services/common/landsd_rcd_1637222018065_52265/FeatureServer/0",
+      "route": 150006957,
+      "levels": [
+        10.97,
+        15.0
+      ],
+      "levelSource": 9,
+      "sourceAmended": "2022-08-04",
+      "checked": "2026-12-07"
+    },
+    {
+      "id": "landsd-150006997",
+      "section": "bridge3d",
+      "name": "眾志堂 · 康樂樓側架空步道",
+      "code": "C12",
+      "place": "CCPATH",
+      "status": "已補建",
+      "note": "沿用來源 XYZ；寬度及欄杆示意，樓層只在有校方依據時標示。",
+      "source": "https://portal.csdi.gov.hk/server/rest/services/common/landsd_rcd_1637222018065_52265/FeatureServer/0",
+      "route": 150006997,
+      "levels": [
+        10.9,
+        10.97
+      ],
+      "levelSource": 9,
+      "sourceAmended": "2022-06-03",
+      "checked": "2026-12-07"
+    },
+    {
+      "id": "landsd-150007194",
+      "section": "bridge3d",
+      "name": "五旬節會樓低座 4/F · 診所道接橋",
+      "code": "C34B",
+      "place": "PMHLINK",
+      "status": "已補建",
+      "note": "沿用來源 XYZ；寬度及欄杆示意，樓層只在有校方依據時標示。",
+      "source": "https://portal.csdi.gov.hk/server/rest/services/common/landsd_rcd_1637222018065_52265/FeatureServer/0",
+      "route": 150007194,
+      "levels": [
+        73.43,
+        73.43
+      ],
+      "levelSource": 9,
+      "sourceAmended": "2025-07-29",
+      "checked": "2026-12-07"
+    },
+    {
+      "id": "landsd-150007204",
+      "section": "bridge3d",
+      "name": "邵逸夫夫人樓",
+      "code": "H24",
+      "place": "H24",
+      "status": "高程待核",
+      "note": "相鄰節點最大坡比 11%；可能含樓梯或樓層跳變，不能直接當作斜橋。",
+      "source": "https://portal.csdi.gov.hk/server/rest/services/common/landsd_rcd_1637222018065_52265/FeatureServer/0",
+      "route": 150007204,
+      "levels": [
+        83.39,
+        84.4
+      ],
+      "levelSource": 9,
+      "sourceAmended": "2024-11-24",
+      "checked": "2026-12-07"
+    },
+    {
+      "id": "landsd-150007213",
+      "section": "bridge3d",
+      "name": "眾志堂 · 康樂樓側架空步道",
+      "code": "C12",
+      "place": "CCPATH",
+      "status": "已補建",
+      "note": "沿用來源 XYZ；寬度及欄杆示意，樓層只在有校方依據時標示。",
+      "source": "https://portal.csdi.gov.hk/server/rest/services/common/landsd_rcd_1637222018065_52265/FeatureServer/0",
+      "route": 150007213,
+      "levels": [
+        10.9,
+        10.9
+      ],
+      "levelSource": 9,
+      "sourceAmended": "2022-06-03",
+      "checked": "2026-12-07"
+    },
+    {
+      "id": "landsd-150007234",
+      "section": "bridge3d",
+      "name": "蒙民偉工程學大樓 ↔ 何善衡工程學大樓",
+      "code": "H32",
+      "place": "H32",
+      "status": "高程待核",
+      "note": "相鄰節點最大坡比 29%；可能含樓梯或樓層跳變，不能直接當作斜橋。",
+      "source": "https://portal.csdi.gov.hk/server/rest/services/common/landsd_rcd_1637222018065_52265/FeatureServer/0",
+      "route": 150007234,
+      "levels": [
+        60.51,
+        64.93
+      ],
+      "levelSource": 9,
+      "sourceAmended": "2022-07-31",
+      "checked": "2026-12-07"
+    },
+    {
+      "id": "landsd-150007266",
+      "section": "bridge3d",
+      "name": "邵逸夫夫人樓",
+      "code": "H24",
+      "place": "H24",
+      "status": "高程待核",
+      "note": "相鄰節點最大坡比 73%；可能含樓梯或樓層跳變，不能直接當作斜橋。",
+      "source": "https://portal.csdi.gov.hk/server/rest/services/common/landsd_rcd_1637222018065_52265/FeatureServer/0",
+      "route": 150007266,
+      "levels": [
+        83.39,
+        85.48
+      ],
+      "levelSource": 12,
+      "sourceAmended": "2024-11-24",
+      "checked": "2026-12-07"
+    },
+    {
+      "id": "landsd-150007360",
+      "section": "bridge3d",
+      "name": "何善衡工程學大樓 ↔ 蒙民偉工程學大樓",
+      "code": "H25",
+      "place": "ENG",
+      "status": "已有",
+      "note": "上輪已補建的工程天橋；保留。",
+      "source": "https://portal.csdi.gov.hk/server/rest/services/common/landsd_rcd_1637222018065_52265/FeatureServer/0",
+      "route": 150007360,
+      "levels": [
+        87.61,
+        87.61
+      ],
+      "levelSource": 9,
+      "sourceAmended": "2022-07-31",
+      "checked": "2026-12-07"
+    },
+    {
+      "id": "landsd-150007384",
+      "section": "bridge3d",
+      "name": "神學樓 · 容啟東校長紀念樓連橋",
+      "code": "C5",
+      "place": "THEOLINK",
+      "status": "已補建",
+      "note": "沿用來源 XYZ；寬度及欄杆示意，樓層只在有校方依據時標示。",
+      "source": "https://portal.csdi.gov.hk/server/rest/services/common/landsd_rcd_1637222018065_52265/FeatureServer/0",
+      "route": 150007384,
+      "levels": [
+        38.5,
+        38.5
+      ],
+      "levelSource": 9,
+      "sourceAmended": "2025-07-29",
+      "checked": "2026-12-07"
+    },
+    {
+      "id": "landsd-150007515",
+      "section": "bridge3d",
+      "name": "方潤華堂 ↔ 方樹泉樓",
+      "code": "C13",
+      "place": "C13",
+      "status": "高程衝突",
+      "note": "路網橋高低於局部原型估計水位；保留既有湖橋，待測實際橋高與水位。",
+      "source": "https://portal.csdi.gov.hk/server/rest/services/common/landsd_rcd_1637222018065_52265/FeatureServer/0",
+      "route": 150007515,
+      "levels": [
+        5.0,
+        6.2
+      ],
+      "levelSource": 9,
+      "sourceAmended": "2022-06-17",
+      "checked": "2026-12-07"
+    },
+    {
+      "id": "landsd-150007525",
+      "section": "bridge3d",
+      "name": "科學館 · 高錕、馬臨及逸夫樓連橋",
+      "code": "H34",
+      "place": "SCILINK",
+      "status": "已補建",
+      "note": "沿用來源 XYZ；寬度及欄杆示意，樓層只在有校方依據時標示。",
+      "source": "https://portal.csdi.gov.hk/server/rest/services/common/landsd_rcd_1637222018065_52265/FeatureServer/0",
+      "route": 150007525,
+      "levels": [
+        101.1,
+        101.1
+      ],
+      "levelSource": 9,
+      "sourceAmended": "2025-07-29",
+      "checked": "2026-12-07"
+    },
+    {
+      "id": "landsd-150007528",
+      "section": "bridge3d",
+      "name": "神學樓",
+      "code": "C5",
+      "place": "C5",
+      "status": "高程待核",
+      "note": "相鄰節點最大坡比 13%；可能含樓梯或樓層跳變，不能直接當作斜橋。",
+      "source": "https://portal.csdi.gov.hk/server/rest/services/common/landsd_rcd_1637222018065_52265/FeatureServer/0",
+      "route": 150007528,
+      "levels": [
+        33.38,
+        33.55
+      ],
+      "levelSource": 9,
+      "sourceAmended": "2025-07-29",
+      "checked": "2026-12-07"
+    },
+    {
+      "id": "landsd-150007555",
+      "section": "bridge3d",
+      "name": "蒙民偉工程學大樓 · 下層接橋",
+      "code": "H32",
+      "place": "ERBLOW",
+      "status": "已補建",
+      "note": "沿用來源 XYZ；寬度及欄杆示意，樓層只在有校方依據時標示。",
+      "source": "https://portal.csdi.gov.hk/server/rest/services/common/landsd_rcd_1637222018065_52265/FeatureServer/0",
+      "route": 150007555,
+      "levels": [
+        59.8,
+        59.8
+      ],
+      "levelSource": 9,
+      "sourceAmended": "2022-06-03",
+      "checked": "2026-12-07"
+    },
+    {
+      "id": "landsd-150007570",
+      "section": "bridge3d",
+      "name": "眾志堂 · 康樂樓側架空步道",
+      "code": "C12",
+      "place": "CCPATH",
+      "status": "已補建",
+      "note": "沿用來源 XYZ；寬度及欄杆示意，樓層只在有校方依據時標示。",
+      "source": "https://portal.csdi.gov.hk/server/rest/services/common/landsd_rcd_1637222018065_52265/FeatureServer/0",
+      "route": 150007570,
+      "levels": [
+        10.9,
+        10.9
+      ],
+      "levelSource": 9,
+      "sourceAmended": "2022-06-03",
+      "checked": "2026-12-07"
+    },
+    {
+      "id": "landsd-150007596",
+      "section": "bridge3d",
+      "name": "眾志堂 · 康樂樓側架空步道",
+      "code": "C12",
+      "place": "CCPATH",
+      "status": "已補建",
+      "note": "沿用來源 XYZ；寬度及欄杆示意，樓層只在有校方依據時標示。",
+      "source": "https://portal.csdi.gov.hk/server/rest/services/common/landsd_rcd_1637222018065_52265/FeatureServer/0",
+      "route": 150007596,
+      "levels": [
+        10.9,
+        10.91
+      ],
+      "levelSource": 9,
+      "sourceAmended": "2022-05-11",
+      "checked": "2026-12-07"
+    },
+    {
+      "id": "landsd-150007597",
+      "section": "bridge3d",
+      "name": "眾志堂 · 康樂樓側架空步道",
+      "code": "C12",
+      "place": "CCPATH",
+      "status": "已補建",
+      "note": "沿用來源 XYZ；寬度及欄杆示意，樓層只在有校方依據時標示。",
+      "source": "https://portal.csdi.gov.hk/server/rest/services/common/landsd_rcd_1637222018065_52265/FeatureServer/0",
+      "route": 150007597,
+      "levels": [
+        10.91,
+        11.6
+      ],
+      "levelSource": 9,
+      "sourceAmended": "2022-06-03",
+      "checked": "2026-12-07"
+    },
+    {
+      "id": "landsd-150007601",
+      "section": "bridge3d",
+      "name": "科學館 · 高錕、馬臨及逸夫樓連橋",
+      "code": "H34",
+      "place": "SCILINK",
+      "status": "已補建",
+      "note": "沿用來源 XYZ；寬度及欄杆示意，樓層只在有校方依據時標示。",
+      "source": "https://portal.csdi.gov.hk/server/rest/services/common/landsd_rcd_1637222018065_52265/FeatureServer/0",
+      "route": 150007601,
+      "levels": [
+        101.1,
+        101.1
+      ],
+      "levelSource": 9,
+      "sourceAmended": "2025-07-29",
+      "checked": "2026-12-07"
+    },
+    {
+      "id": "landsd-150007913",
+      "section": "bridge3d",
+      "name": "神學樓 · 容啟東校長紀念樓連橋",
+      "code": "C5",
+      "place": "THEOLINK",
+      "status": "已補建",
+      "note": "沿用來源 XYZ；寬度及欄杆示意，樓層只在有校方依據時標示。",
+      "source": "https://portal.csdi.gov.hk/server/rest/services/common/landsd_rcd_1637222018065_52265/FeatureServer/0",
+      "route": 150007913,
+      "levels": [
+        38.5,
+        38.5
+      ],
+      "levelSource": 9,
+      "sourceAmended": "2023-07-31",
+      "checked": "2026-12-07"
+    },
+    {
+      "id": "landsd-150007919",
+      "section": "bridge3d",
+      "name": "容啟東校長紀念樓",
+      "code": "C5A",
+      "place": "C5A",
+      "status": "高程待核",
+      "note": "相鄰節點最大坡比 11%；可能含樓梯或樓層跳變，不能直接當作斜橋。",
+      "source": "https://portal.csdi.gov.hk/server/rest/services/common/landsd_rcd_1637222018065_52265/FeatureServer/0",
+      "route": 150007919,
+      "levels": [
+        31.9,
+        32.2
+      ],
+      "levelSource": 9,
+      "sourceAmended": "2022-06-03",
+      "checked": "2026-12-07"
+    },
+    {
+      "id": "landsd-150007920",
+      "section": "bridge3d",
+      "name": "容啟東校長紀念樓",
+      "code": "C5A",
+      "place": "C5A",
+      "status": "待核",
+      "note": "橋線有三維高程；端點、所屬樓層與原模型連接尚未逐一確認，保留原模型。",
+      "source": "https://portal.csdi.gov.hk/server/rest/services/common/landsd_rcd_1637222018065_52265/FeatureServer/0",
+      "route": 150007920,
+      "levels": [
+        31.5,
+        32.2
+      ],
+      "levelSource": 9,
+      "sourceAmended": "2022-06-03",
+      "checked": "2026-12-07"
+    },
+    {
+      "id": "landsd-150007945",
+      "section": "bridge3d",
+      "name": "舊工程橋 · 何善衡工程段（高差接段待核）",
+      "code": "H25",
+      "place": "ENGEXT",
+      "status": "平台已建／高差接段待核",
+      "note": "只補高程 87.61 mPD 的平台；西端 4.22 m 跳高未確定台階形狀，不生成斜橋。",
+      "source": "https://portal.csdi.gov.hk/server/rest/services/common/landsd_rcd_1637222018065_52265/FeatureServer/0",
+      "route": 150007945,
+      "levels": [
+        83.39,
+        87.61
+      ],
+      "levelSource": 9,
+      "sourceAmended": "2024-11-24",
+      "checked": "2026-12-07"
+    },
+    {
+      "id": "landsd-150007958",
+      "section": "bridge3d",
+      "name": "邵逸夫夫人樓 · 北側高層接橋",
+      "code": "H24",
+      "place": "MMWNORTH",
+      "status": "已補建",
+      "note": "沿用來源 XYZ；寬度及欄杆示意，樓層只在有校方依據時標示。",
+      "source": "https://portal.csdi.gov.hk/server/rest/services/common/landsd_rcd_1637222018065_52265/FeatureServer/0",
+      "route": 150007958,
+      "levels": [
+        92.94,
+        92.94
+      ],
+      "levelSource": 9,
+      "sourceAmended": "2022-06-03",
+      "checked": "2026-12-07"
+    },
+    {
+      "id": "landsd-150007962",
+      "section": "bridge3d",
+      "name": "科學館 · 高錕、馬臨及逸夫樓連橋",
+      "code": "H34",
+      "place": "SCILINK",
+      "status": "已補建",
+      "note": "沿用來源 XYZ；寬度及欄杆示意，樓層只在有校方依據時標示。",
+      "source": "https://portal.csdi.gov.hk/server/rest/services/common/landsd_rcd_1637222018065_52265/FeatureServer/0",
+      "route": 150007962,
+      "levels": [
+        101.1,
+        101.1
+      ],
+      "levelSource": 9,
+      "sourceAmended": "2025-07-29",
+      "checked": "2026-12-07"
+    },
+    {
+      "id": "landsd-150008015",
+      "section": "bridge3d",
+      "name": "舊工程橋 · 何善衡工程段（高差接段待核）",
+      "code": "H25",
+      "place": "ENGEXT",
+      "status": "已補建",
+      "note": "沿用來源 XYZ；寬度及欄杆示意，樓層只在有校方依據時標示。",
+      "source": "https://portal.csdi.gov.hk/server/rest/services/common/landsd_rcd_1637222018065_52265/FeatureServer/0",
+      "route": 150008015,
+      "levels": [
+        87.61,
+        87.61
+      ],
+      "levelSource": 9,
+      "sourceAmended": "2022-06-03",
+      "checked": "2026-12-07"
+    },
+    {
+      "id": "landsd-150008048",
+      "section": "bridge3d",
+      "name": "方潤華堂",
+      "code": "C13",
+      "place": "C13",
+      "status": "高程衝突",
+      "note": "路網橋高低於局部原型估計水位；保留既有湖橋，待測實際橋高與水位。",
+      "source": "https://portal.csdi.gov.hk/server/rest/services/common/landsd_rcd_1637222018065_52265/FeatureServer/0",
+      "route": 150008048,
+      "levels": [
+        6.2,
+        6.88
+      ],
+      "levelSource": 9,
+      "sourceAmended": "2022-06-03",
+      "checked": "2026-12-07"
+    },
+    {
+      "id": "landsd-290041982",
+      "section": "bridge3d",
+      "name": "梁鳳儀樓",
+      "code": "C41A",
+      "place": "CCLINK",
+      "status": "高程衝突",
+      "note": "路網高程與崇基雙層連橋資料不一致；沿用已標明推估的雙層展示，不以此線回填地形。",
+      "source": "https://portal.csdi.gov.hk/server/rest/services/common/landsd_rcd_1637222018065_52265/FeatureServer/0",
+      "route": 290041982,
+      "levels": [
+        38.92,
+        40.23
+      ],
+      "levelSource": 12,
+      "sourceAmended": "2024-06-04",
+      "checked": "2026-12-07"
+    },
+    {
+      "id": "landsd-290041984",
+      "section": "bridge3d",
+      "name": "梁鳳儀樓 ↔ 龔約翰學生中心",
+      "code": "C41A",
+      "place": "CCLINK",
+      "status": "高程衝突",
+      "note": "路網高程與崇基雙層連橋資料不一致；沿用已標明推估的雙層展示，不以此線回填地形。",
+      "source": "https://portal.csdi.gov.hk/server/rest/services/common/landsd_rcd_1637222018065_52265/FeatureServer/0",
+      "route": 290041984,
+      "levels": [
+        25.8,
+        40.23
+      ],
+      "levelSource": 12,
+      "sourceAmended": "2024-06-04",
+      "checked": "2026-12-07"
+    },
+    {
+      "id": "landsd-290041986",
+      "section": "bridge3d",
+      "name": "梁鳳儀樓",
+      "code": "C41A",
+      "place": "CCLINK",
+      "status": "高程衝突",
+      "note": "路網高程與崇基雙層連橋資料不一致；沿用已標明推估的雙層展示，不以此線回填地形。",
+      "source": "https://portal.csdi.gov.hk/server/rest/services/common/landsd_rcd_1637222018065_52265/FeatureServer/0",
+      "route": 290041986,
+      "levels": [
+        39.75,
+        40.23
+      ],
+      "levelSource": 12,
+      "sourceAmended": "2024-05-05",
+      "checked": "2026-12-07"
+    },
+    {
+      "id": "landsd-290045929",
+      "section": "bridge3d",
+      "name": "李兆基樓 3/F · 聯合路接橋",
+      "code": "H23A",
+      "place": "LSKLINK",
+      "status": "已補建",
+      "note": "沿用來源 XYZ；寬度及欄杆示意，樓層只在有校方依據時標示。",
+      "source": "https://portal.csdi.gov.hk/server/rest/services/common/landsd_rcd_1637222018065_52265/FeatureServer/0",
+      "route": 290045929,
+      "levels": [
+        125.4,
+        127.72
+      ],
+      "levelSource": 2,
+      "sourceAmended": "2024-09-05",
+      "checked": "2026-12-07"
+    },
+    {
+      "id": "landsd-290054958",
+      "section": "bridge3d",
+      "name": "霍英東遙感科學館 · 上層接橋",
+      "code": "H40A",
+      "place": "FIHLINK",
+      "status": "已補建",
+      "note": "沿用來源 XYZ；寬度及欄杆示意，樓層只在有校方依據時標示。",
+      "source": "https://portal.csdi.gov.hk/server/rest/services/common/landsd_rcd_1637222018065_52265/FeatureServer/0",
+      "route": 290054958,
+      "levels": [
+        156.3,
+        156.3
+      ],
+      "levelSource": 9,
+      "sourceAmended": "2025-07-29",
+      "checked": "2026-12-07"
+    },
+    {
+      "id": "landsd-290054959",
+      "section": "bridge3d",
+      "name": "霍英東遙感科學館 · 上層接橋",
+      "code": "H40A",
+      "place": "FIHLINK",
+      "status": "已補建",
+      "note": "沿用來源 XYZ；寬度及欄杆示意，樓層只在有校方依據時標示。",
+      "source": "https://portal.csdi.gov.hk/server/rest/services/common/landsd_rcd_1637222018065_52265/FeatureServer/0",
+      "route": 290054959,
+      "levels": [
+        156.3,
+        156.3
+      ],
+      "levelSource": 2,
+      "sourceAmended": "2025-07-29",
+      "checked": "2026-12-07"
+    },
+    {
+      "id": "osm-41384948",
+      "section": "bridge2d",
+      "name": "一號橋 No. 1 Bridge",
+      "code": "C39C",
+      "place": "C39C",
+      "status": "道路橋",
+      "note": "道路橋，與樓宇入口連橋分開；保留道路層示意。",
+      "source": "https://www.openstreetmap.org/way/41384948",
+      "checked": "2026-12-07"
+    },
+    {
+      "id": "osm-134820392",
+      "section": "bridge2d",
+      "name": "二號橋 No. 2 Bridge",
+      "code": "E13",
+      "place": "E13",
+      "status": "平面已知／高程待核",
+      "note": "OSM 線位已存；尚未建立可信的門點／樓層／高程配對。既有示意橋線不算實測模型。",
+      "source": "https://www.openstreetmap.org/way/134820392",
+      "checked": "2026-12-07"
+    },
+    {
+      "id": "osm-136995431",
+      "section": "bridge2d",
+      "name": "蒙民偉工程學大樓 · 下層接橋",
+      "code": "H32",
+      "place": "ERBLOW",
+      "status": "已配對",
+      "note": "對應已建連橋；以三維來源或已記錄的原模型推估為準。",
+      "source": "https://www.openstreetmap.org/way/136995431",
+      "checked": "2026-12-07"
+    },
+    {
+      "id": "osm-136995433",
+      "section": "bridge2d",
+      "name": "工程天橋",
+      "code": "H32",
+      "place": "ENG",
+      "status": "已配對",
+      "note": "對應已建連橋；以三維來源或已記錄的原模型推估為準。",
+      "source": "https://www.openstreetmap.org/way/136995433",
+      "checked": "2026-12-07"
+    },
+    {
+      "id": "osm-170336286",
+      "section": "bridge2d",
+      "name": "曲橋 Crooked Bridge",
+      "code": "C14",
+      "place": "C14",
+      "status": "已有湖橋",
+      "note": "沿用未圓湖獨立原型；水位及橋高仍含估計。",
+      "source": "https://www.openstreetmap.org/way/170336286",
+      "checked": "2026-12-07"
+    },
+    {
+      "id": "osm-185266982",
+      "section": "bridge2d",
+      "name": "香港凱悅酒店—沙田附近橋線",
+      "code": "E9",
+      "place": "E9",
+      "status": "道路橋",
+      "note": "道路橋，與樓宇入口連橋分開；保留道路層示意。",
+      "source": "https://www.openstreetmap.org/way/185266982",
+      "checked": "2026-12-07"
+    },
+    {
+      "id": "osm-185266984",
+      "section": "bridge2d",
+      "name": "香港凱悅酒店—沙田附近橋線",
+      "code": "E9",
+      "place": "E9",
+      "status": "道路橋",
+      "note": "道路橋，與樓宇入口連橋分開；保留道路層示意。",
+      "source": "https://www.openstreetmap.org/way/185266984",
+      "checked": "2026-12-07"
+    },
+    {
+      "id": "osm-185266992",
+      "section": "bridge2d",
+      "name": "香港凱悅酒店—沙田附近橋線",
+      "code": "E9",
+      "place": "E9",
+      "status": "道路橋",
+      "note": "道路橋，與樓宇入口連橋分開；保留道路層示意。",
+      "source": "https://www.openstreetmap.org/way/185266992",
+      "checked": "2026-12-07"
+    },
+    {
+      "id": "osm-188010214",
+      "section": "bridge2d",
+      "name": "李兆基樓 3/F · 聯合路接橋",
+      "code": "H23A",
+      "place": "LSKLINK",
+      "status": "已配對",
+      "note": "對應已建連橋；以三維來源或已記錄的原模型推估為準。",
+      "source": "https://www.openstreetmap.org/way/188010214",
+      "checked": "2026-12-07"
+    },
+    {
+      "id": "osm-188010215",
+      "section": "bridge2d",
+      "name": "賤橋 Engineering Bridge",
+      "code": "H24",
+      "place": "H24",
+      "status": "平面已知／高程待核",
+      "note": "OSM 線位已存；尚未建立可信的門點／樓層／高程配對。既有示意橋線不算實測模型。",
+      "source": "https://www.openstreetmap.org/way/188010215",
+      "checked": "2026-12-07"
+    },
+    {
+      "id": "osm-201907978",
+      "section": "bridge2d",
+      "name": "崇基教職員宿舍S座附近橋線",
+      "code": "C25",
+      "place": "C25",
+      "status": "平面已知／高程待核",
+      "note": "OSM 線位已存；尚未建立可信的門點／樓層／高程配對。既有示意橋線不算實測模型。",
+      "source": "https://www.openstreetmap.org/way/201907978",
+      "checked": "2026-12-07"
+    },
+    {
+      "id": "osm-213508865",
+      "section": "bridge2d",
+      "name": "五旬節會樓低座 4/F · 診所道接橋",
+      "code": "C34B",
+      "place": "PMHLINK",
+      "status": "已配對",
+      "note": "對應已建連橋；以三維來源或已記錄的原模型推估為準。",
+      "source": "https://www.openstreetmap.org/way/213508865",
+      "checked": "2026-12-07"
+    },
+    {
+      "id": "osm-213508866",
+      "section": "bridge2d",
+      "name": "五旬節會樓低座 4/F · 診所道接橋",
+      "code": "C34B",
+      "place": "PMHLINK",
+      "status": "已配對",
+      "note": "對應已建連橋；以三維來源或已記錄的原模型推估為準。",
+      "source": "https://www.openstreetmap.org/way/213508866",
+      "checked": "2026-12-07"
+    },
+    {
+      "id": "osm-213510535",
+      "section": "bridge2d",
+      "name": "新亞 · 志文樓與紫霞樓連橋",
+      "code": "N8",
+      "place": "NALINK",
+      "status": "已配對",
+      "note": "對應已建連橋；以三維來源或已記錄的原模型推估為準。",
+      "source": "https://www.openstreetmap.org/way/213510535",
+      "checked": "2026-12-07"
+    },
+    {
+      "id": "osm-213510536",
+      "section": "bridge2d",
+      "name": "新亞 · 志文樓與紫霞樓連橋",
+      "code": "N8",
+      "place": "NALINK",
+      "status": "已配對",
+      "note": "對應已建連橋；以三維來源或已記錄的原模型推估為準。",
+      "source": "https://www.openstreetmap.org/way/213510536",
+      "checked": "2026-12-07"
+    },
+    {
+      "id": "osm-218424331",
+      "section": "bridge2d",
+      "name": "科學館 · 高錕、馬臨及逸夫樓連橋",
+      "code": "H34",
+      "place": "SCILINK",
+      "status": "已配對",
+      "note": "對應已建連橋；以三維來源或已記錄的原模型推估為準。",
+      "source": "https://www.openstreetmap.org/way/218424331",
+      "checked": "2026-12-07"
+    },
+    {
+      "id": "osm-219389533",
+      "section": "bridge2d",
+      "name": "小橋流水 Little Bridge",
+      "code": "C4",
+      "place": "C4",
+      "status": "平面已知／高程待核",
+      "note": "OSM 線位已存；尚未建立可信的門點／樓層／高程配對。既有示意橋線不算實測模型。",
+      "source": "https://www.openstreetmap.org/way/219389533",
+      "checked": "2026-12-07"
+    },
+    {
+      "id": "osm-227528450",
+      "section": "bridge2d",
+      "name": "博文苑（研究生宿舍三座）附近橋線",
+      "code": "C30",
+      "place": "C30",
+      "status": "平面已知／高程待核",
+      "note": "OSM 線位已存；尚未建立可信的門點／樓層／高程配對。既有示意橋線不算實測模型。",
+      "source": "https://www.openstreetmap.org/way/227528450",
+      "checked": "2026-12-07"
+    },
+    {
+      "id": "osm-230129217",
+      "section": "bridge2d",
+      "name": "龐萬倫學生中心附近橋線",
+      "code": "C38",
+      "place": "C38",
+      "status": "道路橋",
+      "note": "道路橋，與樓宇入口連橋分開；保留道路層示意。",
+      "source": "https://www.openstreetmap.org/way/230129217",
+      "checked": "2026-12-07"
+    },
+    {
+      "id": "osm-230129219",
+      "section": "bridge2d",
+      "name": "眾志堂 · 康樂樓側架空步道",
+      "code": "C12",
+      "place": "CCPATH",
+      "status": "已配對",
+      "note": "對應已建連橋；以三維來源或已記錄的原模型推估為準。",
+      "source": "https://www.openstreetmap.org/way/230129219",
+      "checked": "2026-12-07"
+    },
+    {
+      "id": "osm-230129224",
+      "section": "bridge2d",
+      "name": "眾志堂 · 康樂樓側架空步道",
+      "code": "C12",
+      "place": "CCPATH",
+      "status": "已配對",
+      "note": "對應已建連橋；以三維來源或已記錄的原模型推估為準。",
+      "source": "https://www.openstreetmap.org/way/230129224",
+      "checked": "2026-12-07"
+    },
+    {
+      "id": "osm-230131249",
+      "section": "bridge2d",
+      "name": "逸仙樓附近橋線",
+      "code": "S6",
+      "place": "S6",
+      "status": "平面已知／高程待核",
+      "note": "OSM 線位已存；尚未建立可信的門點／樓層／高程配對。既有示意橋線不算實測模型。",
+      "source": "https://www.openstreetmap.org/way/230131249",
+      "checked": "2026-12-07"
+    },
+    {
+      "id": "osm-230172775",
+      "section": "bridge2d",
+      "name": "顧鐵華費肇芬伉儷樓附近橋線",
+      "code": "WS1",
+      "place": "WS1",
+      "status": "平面已知／高程待核",
+      "note": "OSM 線位已存；尚未建立可信的門點／樓層／高程配對。既有示意橋線不算實測模型。",
+      "source": "https://www.openstreetmap.org/way/230172775",
+      "checked": "2026-12-07"
+    },
+    {
+      "id": "osm-230181448",
+      "section": "bridge2d",
+      "name": "霍英東遙感科學館 · 上層接橋",
+      "code": "H40A",
+      "place": "FIHLINK",
+      "status": "已配對",
+      "note": "對應已建連橋；以三維來源或已記錄的原模型推估為準。",
+      "source": "https://www.openstreetmap.org/way/230181448",
+      "checked": "2026-12-07"
+    },
+    {
+      "id": "osm-230183235",
+      "section": "bridge2d",
+      "name": "陳橋",
+      "code": "U11",
+      "place": "CHAN",
+      "status": "已配對",
+      "note": "對應已建連橋；以三維來源或已記錄的原模型推估為準。",
+      "source": "https://www.openstreetmap.org/way/230183235",
+      "checked": "2026-12-07"
+    },
+    {
+      "id": "osm-230186001",
+      "section": "bridge2d",
+      "name": "格林伯格樓附近橋線",
+      "code": "MC1",
+      "place": "MC1",
+      "status": "平面已知／高程待核",
+      "note": "OSM 線位已存；尚未建立可信的門點／樓層／高程配對。既有示意橋線不算實測模型。",
+      "source": "https://www.openstreetmap.org/way/230186001",
+      "checked": "2026-12-07"
+    },
+    {
+      "id": "osm-230238510",
+      "section": "bridge2d",
+      "name": "邵逸夫夫人樓 · 北側高層接橋",
+      "code": "H24",
+      "place": "MMWNORTH",
+      "status": "已配對",
+      "note": "對應已建連橋；以三維來源或已記錄的原模型推估為準。",
+      "source": "https://www.openstreetmap.org/way/230238510",
+      "checked": "2026-12-07"
+    },
+    {
+      "id": "osm-255891695",
+      "section": "bridge2d",
+      "name": "香港中文大學醫院附近橋線",
+      "code": "E10",
+      "place": "E10",
+      "status": "平面已知／高程待核",
+      "note": "OSM 線位已存；尚未建立可信的門點／樓層／高程配對。既有示意橋線不算實測模型。",
+      "source": "https://www.openstreetmap.org/way/255891695",
+      "checked": "2026-12-07"
+    },
+    {
+      "id": "osm-437402402",
+      "section": "bridge2d",
+      "name": "神學樓 · 容啟東校長紀念樓連橋",
+      "code": "C5",
+      "place": "THEOLINK",
+      "status": "已配對",
+      "note": "對應已建連橋；以三維來源或已記錄的原模型推估為準。",
+      "source": "https://www.openstreetmap.org/way/437402402",
+      "checked": "2026-12-07"
+    },
+    {
+      "id": "osm-545777844",
+      "section": "bridge2d",
+      "name": "香港中文大學醫院附近橋線",
+      "code": "E10",
+      "place": "E10",
+      "status": "平面已知／高程待核",
+      "note": "OSM 線位已存；尚未建立可信的門點／樓層／高程配對。既有示意橋線不算實測模型。",
+      "source": "https://www.openstreetmap.org/way/545777844",
+      "checked": "2026-12-07"
+    },
+    {
+      "id": "osm-750993065",
+      "section": "bridge2d",
+      "name": "香港中文大學醫院附近橋線",
+      "code": "E10",
+      "place": "E10",
+      "status": "道路橋",
+      "note": "道路橋，與樓宇入口連橋分開；保留道路層示意。",
+      "source": "https://www.openstreetmap.org/way/750993065",
+      "checked": "2026-12-07"
+    },
+    {
+      "id": "osm-755344362",
+      "section": "bridge2d",
+      "name": "香港凱悅酒店—沙田附近橋線",
+      "code": "E9",
+      "place": "E9",
+      "status": "道路橋",
+      "note": "道路橋，與樓宇入口連橋分開；保留道路層示意。",
+      "source": "https://www.openstreetmap.org/way/755344362",
+      "checked": "2026-12-07"
+    },
+    {
+      "id": "osm-804319411",
+      "section": "bridge2d",
+      "name": "香港凱悅酒店—沙田附近橋線",
+      "code": "E9",
+      "place": "E9",
+      "status": "平面已知／高程待核",
+      "note": "OSM 線位已存；尚未建立可信的門點／樓層／高程配對。既有示意橋線不算實測模型。",
+      "source": "https://www.openstreetmap.org/way/804319411",
+      "checked": "2026-12-07"
+    },
+    {
+      "id": "osm-804319412",
+      "section": "bridge2d",
+      "name": "香港凱悅酒店—沙田附近橋線",
+      "code": "E9",
+      "place": "E9",
+      "status": "平面已知／高程待核",
+      "note": "OSM 線位已存；尚未建立可信的門點／樓層／高程配對。既有示意橋線不算實測模型。",
+      "source": "https://www.openstreetmap.org/way/804319412",
+      "checked": "2026-12-07"
+    },
+    {
+      "id": "osm-923320397",
+      "section": "bridge2d",
+      "name": "牟路思怡圖書館附近橋線",
+      "code": "C11",
+      "place": "C11",
+      "status": "平面已知／高程待核",
+      "note": "OSM 線位已存；尚未建立可信的門點／樓層／高程配對。既有示意橋線不算實測模型。",
+      "source": "https://www.openstreetmap.org/way/923320397",
+      "checked": "2026-12-07"
+    },
+    {
+      "id": "osm-923320401",
+      "section": "bridge2d",
+      "name": "龐萬倫學生中心附近橋線",
+      "code": "C38",
+      "place": "C38",
+      "status": "平面已知／高程待核",
+      "note": "OSM 線位已存；尚未建立可信的門點／樓層／高程配對。既有示意橋線不算實測模型。",
+      "source": "https://www.openstreetmap.org/way/923320401",
+      "checked": "2026-12-07"
+    },
+    {
+      "id": "osm-948693808",
+      "section": "bridge2d",
+      "name": "拱橋 Arched Bridge",
+      "code": "C11",
+      "place": "C11",
+      "status": "已有湖橋",
+      "note": "沿用未圓湖獨立原型；水位及橋高仍含估計。",
+      "source": "https://www.openstreetmap.org/way/948693808",
+      "checked": "2026-12-07"
+    },
+    {
+      "id": "osm-962843117",
+      "section": "bridge2d",
+      "name": "李兆基建築學大樓附近橋線",
+      "code": "C39C",
+      "place": "C39C",
+      "status": "平面已知／高程待核",
+      "note": "OSM 線位已存；尚未建立可信的門點／樓層／高程配對。既有示意橋線不算實測模型。",
+      "source": "https://www.openstreetmap.org/way/962843117",
+      "checked": "2026-12-07"
+    },
+    {
+      "id": "osm-962846558",
+      "section": "bridge2d",
+      "name": "二號橋 No. 2 Bridge",
+      "code": "H46",
+      "place": "H46",
+      "status": "平面已知／高程待核",
+      "note": "OSM 線位已存；尚未建立可信的門點／樓層／高程配對。既有示意橋線不算實測模型。",
+      "source": "https://www.openstreetmap.org/way/962846558",
+      "checked": "2026-12-07"
+    },
+    {
+      "id": "osm-1116933332",
+      "section": "bridge2d",
+      "name": "崇基雙層天橋",
+      "code": "C41B",
+      "place": "CCLINK",
+      "status": "已配對",
+      "note": "對應已建連橋；以三維來源或已記錄的原模型推估為準。",
+      "source": "https://www.openstreetmap.org/way/1116933332",
+      "checked": "2026-12-07"
+    },
+    {
+      "id": "osm-1228641970",
+      "section": "bridge2d",
+      "name": "香港中文大學醫院附近橋線",
+      "code": "E10",
+      "place": "E10",
+      "status": "平面已知／高程待核",
+      "note": "OSM 線位已存；尚未建立可信的門點／樓層／高程配對。既有示意橋線不算實測模型。",
+      "source": "https://www.openstreetmap.org/way/1228641970",
+      "checked": "2026-12-07"
+    },
+    {
+      "id": "osm-1349568930",
+      "section": "bridge2d",
+      "name": "蒙民偉工程學大樓 · 下層接橋",
+      "code": "H32",
+      "place": "ERBLOW",
+      "status": "已配對",
+      "note": "對應已建連橋；以三維來源或已記錄的原模型推估為準。",
+      "source": "https://www.openstreetmap.org/way/1349568930",
+      "checked": "2026-12-07"
+    },
+    {
+      "id": "osm-1349568931",
+      "section": "bridge2d",
+      "name": "苗圃徑 Nursery Path",
+      "code": "C41A",
+      "place": "C41A",
+      "status": "平面已知／高程待核",
+      "note": "OSM 線位已存；尚未建立可信的門點／樓層／高程配對。既有示意橋線不算實測模型。",
+      "source": "https://www.openstreetmap.org/way/1349568931",
+      "checked": "2026-12-07"
+    },
+    {
+      "id": "osm-1426728929",
+      "section": "bridge2d",
+      "name": "應林堂附近橋線",
+      "code": "C22",
+      "place": "C22",
+      "status": "平面已知／高程待核",
+      "note": "OSM 線位已存；尚未建立可信的門點／樓層／高程配對。既有示意橋線不算實測模型。",
+      "source": "https://www.openstreetmap.org/way/1426728929",
+      "checked": "2026-12-07"
+    },
+    {
+      "id": "osm-1442185695",
+      "section": "bridge2d",
+      "name": "五旬節會樓（高座）附近橋線",
+      "code": "C34A",
+      "place": "C34A",
+      "status": "平面已知／高程待核",
+      "note": "OSM 線位已存；尚未建立可信的門點／樓層／高程配對。既有示意橋線不算實測模型。",
+      "source": "https://www.openstreetmap.org/way/1442185695",
+      "checked": "2026-12-07"
+    },
+    {
+      "id": "osm-1564129438",
+      "section": "bridge2d",
+      "name": "何添樓附近橋線",
+      "code": "C8",
+      "place": "C8",
+      "status": "平面已知／高程待核",
+      "note": "OSM 線位已存；尚未建立可信的門點／樓層／高程配對。既有示意橋線不算實測模型。",
+      "source": "https://www.openstreetmap.org/way/1564129438",
+      "checked": "2026-12-07"
+    },
+    {
+      "id": "osm-1564302982",
+      "section": "bridge2d",
+      "name": "禤永明樓附近橋線",
+      "code": "S4A",
+      "place": "S4A",
+      "status": "平面已知／高程待核",
+      "note": "OSM 線位已存；尚未建立可信的門點／樓層／高程配對。既有示意橋線不算實測模型。",
+      "source": "https://www.openstreetmap.org/way/1564302982",
+      "checked": "2026-12-07"
+    },
+    {
+      "id": "entry-H24",
+      "section": "entrances",
+      "name": "邵逸夫夫人樓",
+      "code": "H24",
+      "place": "MMWNORTH",
+      "status": "部分通道已建／其餘門點待核",
+      "note": "LG1/F、G/F、R/F。文件為 2014 年版本，不能證明所有入口目前開放。 不按通用層高推算門點；未證實的下層空間不填土。",
+      "source": "https://wacc.osa.cuhk.edu.hk/wp-content/uploads/SENS/accessibility-accessible-entrance-central.pdf",
+      "osmDoorPoints": [
+        {
+          "osm": 1502845932,
+          "point": [
+            833.1220399999381,
+            1099.537074999975
+          ],
+          "tags": {
+            "entrance": "secondary",
+            "exit": "yes",
+            "wheelchair": "yes"
+          },
+          "near": [
+            1.5699680112081948,
+            "H24"
+          ]
+        }
+      ],
+      "checked": "2026-12-07"
+    },
+    {
+      "id": "entry-H23A",
+      "section": "entrances",
+      "name": "李兆基樓",
+      "code": "H23A",
+      "place": "LSKLINK",
+      "status": "部分通道已建／其餘門點待核",
+      "note": "LG/F、3/F。文件為 2014 年版本，不能證明所有入口目前開放。 不按通用層高推算門點；未證實的下層空間不填土。",
+      "source": "https://wacc.osa.cuhk.edu.hk/wp-content/uploads/SENS/accessibility-accessible-entrance-central.pdf",
+      "osmDoorPoints": [
+        {
+          "osm": 14188651462,
+          "point": [
+            480.17880000019204,
+            1019.6863250001255
+          ],
+          "tags": {
+            "entrance": "main"
+          },
+          "near": [
+            0.0,
+            "H23A"
+          ]
+        }
+      ],
+      "checked": "2026-12-07"
+    },
+    {
+      "id": "entry-H23",
+      "section": "entrances",
+      "name": "李達三樓",
+      "code": "H23",
+      "place": "H23",
+      "status": "樓層有據／門點待核",
+      "note": "G/F；經李兆基樓 2/F／3/F。文件為 2014 年版本，不能證明所有入口目前開放。 不按通用層高推算門點；未證實的下層空間不填土。",
+      "source": "https://wacc.osa.cuhk.edu.hk/wp-content/uploads/SENS/accessibility-accessible-entrance-central.pdf",
+      "osmDoorPoints": [],
+      "checked": "2026-12-07"
+    },
+    {
+      "id": "entry-H32",
+      "section": "entrances",
+      "name": "蒙民偉工程學大樓",
+      "code": "H32",
+      "place": "ERBLOW",
+      "status": "部分通道已建／其餘門點待核",
+      "note": "G/F、9/F。文件為 2014 年版本，不能證明所有入口目前開放。 不按通用層高推算門點；未證實的下層空間不填土。",
+      "source": "https://wacc.osa.cuhk.edu.hk/wp-content/uploads/SENS/accessibility-accessible-entrance-central.pdf",
+      "osmDoorPoints": [
+        {
+          "osm": 1502845935,
+          "point": [
+            893.3525600003861,
+            1158.2678000001083
+          ],
+          "tags": {
+            "entrance": "main",
+            "exit": "yes",
+            "level": "9",
+            "wheelchair": "yes"
+          },
+          "near": [
+            0.0,
+            "H32"
+          ]
+        }
+      ],
+      "checked": "2026-12-07"
+    },
+    {
+      "id": "entry-H30",
+      "section": "entrances",
+      "name": "蒙民偉樓",
+      "code": "H30",
+      "place": "H30",
+      "status": "樓層有據／門點待核",
+      "note": "G/F；另校方指引確認 7/F 往新亞。文件為 2014 年版本，不能證明所有入口目前開放。 7/F 往新亞參照 https://www.na.cuhk.edu.hk/access-to-new-asia/?lang=zh-hant 。 不按通用層高推算門點；未證實的下層空間不填土。",
+      "source": "https://wacc.osa.cuhk.edu.hk/wp-content/uploads/SENS/accessibility-accessible-entrance-central.pdf",
+      "osmDoorPoints": [],
+      "checked": "2026-12-07"
+    },
+    {
+      "id": "entry-N2",
+      "section": "entrances",
+      "name": "人文館",
+      "code": "N2",
+      "place": "N2",
+      "status": "樓層有據／門點待核",
+      "note": "2/F 側入口。文件為 2014 年版本，不能證明所有入口目前開放。 不按通用層高推算門點；未證實的下層空間不填土。",
+      "source": "https://wacc.osa.cuhk.edu.hk/wp-content/uploads/SENS/accessibility-accessible-entrance-upper.pdf",
+      "osmDoorPoints": [],
+      "checked": "2026-12-07"
+    },
+    {
+      "id": "entry-N3",
+      "section": "entrances",
+      "name": "錢穆圖書館",
+      "code": "N3",
+      "place": "N3",
+      "status": "樓層有據／門點待核",
+      "note": "G/F、LG/F 升降機。文件為 2014 年版本，不能證明所有入口目前開放。 不按通用層高推算門點；未證實的下層空間不填土。",
+      "source": "https://wacc.osa.cuhk.edu.hk/wp-content/uploads/SENS/accessibility-accessible-entrance-upper.pdf",
+      "osmDoorPoints": [],
+      "checked": "2026-12-07"
+    },
+    {
+      "id": "entry-U11",
+      "section": "entrances",
+      "name": "陳震夏宿舍",
+      "code": "U11",
+      "place": "CHAN",
+      "status": "部分通道已建／其餘門點待核",
+      "note": "G/F、10/F。文件為 2014 年版本，不能證明所有入口目前開放。 不按通用層高推算門點；未證實的下層空間不填土。",
+      "source": "https://wacc.osa.cuhk.edu.hk/wp-content/uploads/SENS/accessibility-accessible-entrance-upper.pdf",
+      "osmDoorPoints": [],
+      "checked": "2026-12-07"
+    },
+    {
+      "id": "entry-N8",
+      "section": "entrances",
+      "name": "志文樓",
+      "code": "N8",
+      "place": "NALINK",
+      "status": "部分通道已建／其餘門點待核",
+      "note": "4/F。文件為 2014 年版本，不能證明所有入口目前開放。 不按通用層高推算門點；未證實的下層空間不填土。",
+      "source": "https://wacc.osa.cuhk.edu.hk/wp-content/uploads/SENS/accessibility-accessible-entrance-upper.pdf",
+      "osmDoorPoints": [],
+      "checked": "2026-12-07"
+    },
+    {
+      "id": "entry-S8",
+      "section": "entrances",
+      "name": "逸夫書院第二學生宿舍（低座）",
+      "code": "S8",
+      "place": "S8",
+      "status": "樓層有據／門點待核",
+      "note": "6/F。文件為 2014 年版本，不能證明所有入口目前開放。 不按通用層高推算門點；未證實的下層空間不填土。",
+      "source": "https://wacc.osa.cuhk.edu.hk/wp-content/uploads/SENS/accessibility-accessible-entrance-upper.pdf",
+      "osmDoorPoints": [],
+      "checked": "2026-12-07"
+    },
+    {
+      "id": "entry-S3",
+      "section": "entrances",
+      "name": "文瀾堂",
+      "code": "S3",
+      "place": "S3",
+      "status": "樓層有據／門點待核",
+      "note": "1/F。文件為 2014 年版本，不能證明所有入口目前開放。 不按通用層高推算門點；未證實的下層空間不填土。",
+      "source": "https://wacc.osa.cuhk.edu.hk/wp-content/uploads/SENS/accessibility-accessible-entrance-upper.pdf",
+      "osmDoorPoints": [],
+      "checked": "2026-12-07"
+    },
+    {
+      "id": "entry-C2",
+      "section": "entrances",
+      "name": "崇基學院行政樓",
+      "code": "C2",
+      "place": "C2",
+      "status": "樓層有據／門點待核",
+      "note": "G/F、LG/F。文件為 2018 年版本，不能證明所有入口目前開放。 不按通用層高推算門點；未證實的下層空間不填土。",
+      "source": "https://wacc.osa.cuhk.edu.hk/wp-content/uploads/SENS/accessibility-accessible-entrance-lower.pdf",
+      "osmDoorPoints": [],
+      "checked": "2026-12-07"
+    },
+    {
+      "id": "entry-C12",
+      "section": "entrances",
+      "name": "眾志堂",
+      "code": "C12",
+      "place": "CCPATH",
+      "status": "部分通道已建／其餘門點待核",
+      "note": "G/F、1/F。文件為 2018 年版本，不能證明所有入口目前開放。 不按通用層高推算門點；未證實的下層空間不填土。",
+      "source": "https://wacc.osa.cuhk.edu.hk/wp-content/uploads/SENS/accessibility-accessible-entrance-lower.pdf",
+      "osmDoorPoints": [],
+      "checked": "2026-12-07"
+    },
+    {
+      "id": "entry-C1",
+      "section": "entrances",
+      "name": "利黃瑤璧樓",
+      "code": "C1",
+      "place": "C1",
+      "status": "樓層有據／門點待核",
+      "note": "LG/F、G/F。文件為 2018 年版本，不能證明所有入口目前開放。 不按通用層高推算門點；未證實的下層空間不填土。",
+      "source": "https://wacc.osa.cuhk.edu.hk/wp-content/uploads/SENS/accessibility-accessible-entrance-lower.pdf",
+      "osmDoorPoints": [
+        {
+          "osm": 1484572797,
+          "point": [
+            953.932600000536,
+            1587.8116749999983
+          ],
+          "tags": {
+            "door": "automatic",
+            "entrance": "main",
+            "level": "0"
+          },
+          "near": [
+            4.253022345065263,
+            "C1"
+          ]
+        }
+      ],
+      "checked": "2026-12-07"
+    },
+    {
+      "id": "entry-C3A",
+      "section": "entrances",
+      "name": "許讓成樓",
+      "code": "C3A",
+      "place": "C3A",
+      "status": "樓層有據／門點待核",
+      "note": "LG/F、G/F。文件為 2018 年版本，不能證明所有入口目前開放。 不按通用層高推算門點；未證實的下層空間不填土。",
+      "source": "https://wacc.osa.cuhk.edu.hk/wp-content/uploads/SENS/accessibility-accessible-entrance-lower.pdf",
+      "osmDoorPoints": [],
+      "checked": "2026-12-07"
+    },
+    {
+      "id": "entry-C3",
+      "section": "entrances",
+      "name": "李慧珍樓",
+      "code": "C3",
+      "place": "C3",
+      "status": "樓層有據／門點待核",
+      "note": "G/F、1/F（經信和樓 3/F）。文件為 2018 年版本，不能證明所有入口目前開放。 不按通用層高推算門點；未證實的下層空間不填土。",
+      "source": "https://wacc.osa.cuhk.edu.hk/wp-content/uploads/SENS/accessibility-accessible-entrance-lower.pdf",
+      "osmDoorPoints": [],
+      "checked": "2026-12-07"
+    },
+    {
+      "id": "entry-C38",
+      "section": "entrances",
+      "name": "龐萬倫學生中心",
+      "code": "C38",
+      "place": "C38",
+      "status": "樓層有據／門點待核",
+      "note": "G/F、4/F。文件為 2018 年版本，不能證明所有入口目前開放。 不按通用層高推算門點；未證實的下層空間不填土。",
+      "source": "https://wacc.osa.cuhk.edu.hk/wp-content/uploads/SENS/accessibility-accessible-entrance-lower.pdf",
+      "osmDoorPoints": [
+        {
+          "osm": 13096567655,
+          "point": [
+            985.780040000185,
+            1271.9637500000456
+          ],
+          "tags": {
+            "entrance": "yes"
+          },
+          "near": [
+            0.0,
+            "C38"
+          ]
+        },
+        {
+          "osm": 13096567668,
+          "point": [
+            1015.0985999994987,
+            1298.4440749998419
+          ],
+          "tags": {
+            "entrance": "yes"
+          },
+          "near": [
+            10.562495443835383,
+            "C38"
+          ]
+        },
+        {
+          "osm": 13096567675,
+          "point": [
+            1020.8553999995729,
+            1295.741775000133
+          ],
+          "tags": {
+            "entrance": "main"
+          },
+          "near": [
+            12.671969396747034,
+            "C38"
+          ]
+        }
+      ],
+      "checked": "2026-12-07"
+    },
+    {
+      "id": "entry-C3D",
+      "section": "entrances",
+      "name": "信和樓",
+      "code": "C3D",
+      "place": "C3D",
+      "status": "樓層有據／門點待核",
+      "note": "LG/F 停車場、1/F。文件為 2018 年版本，不能證明所有入口目前開放。 不按通用層高推算門點；未證實的下層空間不填土。",
+      "source": "https://wacc.osa.cuhk.edu.hk/wp-content/uploads/SENS/accessibility-accessible-entrance-lower.pdf",
+      "osmDoorPoints": [],
+      "checked": "2026-12-07"
+    },
+    {
+      "id": "entry-C3B",
+      "section": "entrances",
+      "name": "王福元樓",
+      "code": "C3B",
+      "place": "C3B",
+      "status": "樓層有據／門點待核",
+      "note": "LG/F 停車場、1/F。文件為 2018 年版本，不能證明所有入口目前開放。 不按通用層高推算門點；未證實的下層空間不填土。",
+      "source": "https://wacc.osa.cuhk.edu.hk/wp-content/uploads/SENS/accessibility-accessible-entrance-lower.pdf",
+      "osmDoorPoints": [],
+      "checked": "2026-12-07"
+    },
+    {
+      "id": "entry-C39B",
+      "section": "entrances",
+      "name": "伍何曼原樓",
+      "code": "C39B",
+      "place": "WMYACCESS",
+      "status": "部分通道已建／其餘門點待核",
+      "note": "1/F、5/F。文件為 2018 年版本，不能證明所有入口目前開放。 不按通用層高推算門點；未證實的下層空間不填土。",
+      "source": "https://wacc.osa.cuhk.edu.hk/wp-content/uploads/SENS/accessibility-accessible-entrance-lower.pdf",
+      "osmDoorPoints": [
+        {
+          "osm": 8571189379,
+          "point": [
+            1301.9619999998326,
+            1293.6264499998078
+          ],
+          "tags": {
+            "entrance": "yes"
+          },
+          "near": [
+            0.16298906553076015,
+            "C39B"
+          ]
+        },
+        {
+          "osm": 8571189380,
+          "point": [
+            1283.7252800000044,
+            1340.617675000071
+          ],
+          "tags": {
+            "entrance": "yes"
+          },
+          "near": [
+            0.0,
+            "C39B"
+          ]
+        },
+        {
+          "osm": 8571189381,
+          "point": [
+            1274.8433599999316,
+            1323.971949999918
+          ],
+          "tags": {
+            "entrance": "yes"
+          },
+          "near": [
+            0.787555810616493,
+            "C39B"
+          ]
+        },
+        {
+          "osm": 8571189383,
+          "point": [
+            1283.9617200005762,
+            1310.8591500001312
+          ],
+          "tags": {
+            "entrance": "yes"
+          },
+          "near": [
+            1.2285261955369693,
+            "C39B"
+          ]
+        },
+        {
+          "osm": 13114550137,
+          "point": [
+            1269.6005600000206,
+            1339.986399999776
+          ],
+          "tags": {
+            "entrance": "yes"
+          },
+          "near": [
+            0.0,
+            "C39B"
+          ]
+        }
+      ],
+      "checked": "2026-12-07"
+    },
+    {
+      "id": "entry-C3C",
+      "section": "entrances",
+      "name": "陳國本樓",
+      "code": "C3C",
+      "place": "C3C",
+      "status": "樓層有據／門點待核",
+      "note": "經馮景禧樓／信和樓 LG/F 至 UG/F。文件為 2018 年版本，不能證明所有入口目前開放。 不按通用層高推算門點；未證實的下層空間不填土。",
+      "source": "https://wacc.osa.cuhk.edu.hk/wp-content/uploads/SENS/accessibility-accessible-entrance-lower.pdf",
+      "osmDoorPoints": [],
+      "checked": "2026-12-07"
+    },
+    {
+      "id": "entry-SH1",
+      "section": "entrances",
+      "name": "何添堂",
+      "code": "SH1",
+      "place": "SH1",
+      "status": "樓層有據／門點待核",
+      "note": "G/F、1/F。文件為 2018 年版本，不能證明所有入口目前開放。 不按通用層高推算門點；未證實的下層空間不填土。",
+      "source": "https://wacc.osa.cuhk.edu.hk/wp-content/uploads/SENS/accessibility-accessible-entrance-lower.pdf",
+      "osmDoorPoints": [],
+      "checked": "2026-12-07"
+    },
+    {
+      "id": "entry-SH2",
+      "section": "entrances",
+      "name": "利國偉堂",
+      "code": "SH2",
+      "place": "SH2",
+      "status": "樓層有據／門點待核",
+      "note": "G/F、1/F。文件為 2018 年版本，不能證明所有入口目前開放。 不按通用層高推算門點；未證實的下層空間不填土。",
+      "source": "https://wacc.osa.cuhk.edu.hk/wp-content/uploads/SENS/accessibility-accessible-entrance-lower.pdf",
+      "osmDoorPoints": [],
+      "checked": "2026-12-07"
+    },
+    {
+      "id": "entry-C34B",
+      "section": "entrances",
+      "name": "五旬節會樓低座",
+      "code": "C34B",
+      "place": "PMHLINK",
+      "status": "4/F 接橋已建／地面門點待核",
+      "note": "校方明確說明低座升降機到四樓，接行人天橋及樓梯往診所道。採三維路網橋高，未將低座下層填平。",
+      "source": "https://www.morningside.cuhk.edu.hk/tc/student-life/sports-and-wellness",
+      "checked": "2026-12-07"
+    },
+    {
+      "id": "contact-science",
+      "section": "contacts",
+      "name": "科學館連廊原模型水平面",
+      "code": "H34",
+      "place": "SCILINK",
+      "status": "層位待核",
+      "note": "橋位路網 101.10 mPD，鄰近原模型水平邊約 102.36 mPD；三個外側探點差 1.48 m。該子模型沒有被判作貼地基礎，保留原模型與低層通道，不回填至上層水平面。",
+      "source": "https://portal.csdi.gov.hk/server/rest/services/common/landsd_rcd_1637222018065_52265/FeatureServer/0"
+    },
+    {
+      "id": "contact-C12",
+      "section": "contacts",
+      "name": "眾志堂側平台與下層步道",
+      "code": "C12",
+      "place": "CCPATH",
+      "status": "層位待核",
+      "note": "原模型局部水平邊 13.69 mPD，下層橋位約 10.90 mPD；三個外側探點差 2.98 m。真正貼地的 784 個基礎探點仍無超過 0.2 m 懸空，不能把上層邊當屋底填土。",
+      "source": "https://portal.csdi.gov.hk/server/rest/services/common/landsd_rcd_1637222018065_52265/FeatureServer/0"
+    }
+  ]
+}

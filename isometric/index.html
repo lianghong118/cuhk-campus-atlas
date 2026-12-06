@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="zh-Hant-HK"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="data:,"><meta name="theme-color" content="#f7f7ef"><title>中大校園等距圖 · 中大山城圖誌</title><link rel="stylesheet" href="map.css"></head>
+<body><main>
+<nav class="mast" aria-label="圖誌"><div class="brand"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>中大山城圖誌<span class="english">Campus Atlas</span></div><button class="quiet" id="source-open">資料與圖幅 ↗</button></nav>
+<header class="heading"><div><h1>中大校園等距圖</h1><p>香港中文大學沙田校園<span> / </span>從西南望向東北</p></div><div class="stat"><b id="model-count">—</b><span>紋理模型</span></div></header>
+<div class="layout">
+<section class="atlas" aria-label="校園地圖">
+<div class="tools"><a id="orbit-link" class="orbit-link" href="orbit.html">↻ 旋轉地圖</a><div class="mode" role="group" aria-label="底圖模式"><button data-mode="color" aria-pressed="true">實景紋理</button><button data-mode="bare" aria-pressed="false">隱藏樹木</button><button data-mode="relief" aria-pressed="false">地形白模</button></div>
+<div class="switches"><label><input id="labels" type="checkbox" checked>標註</label><label><input id="seams" type="checkbox">拼接線</label></div></div>
+<div class="mapframe"><canvas id="map" tabindex="0" aria-label="等距校園地圖。拖動平移，滾輪縮放。方向鍵平移，Home 回到全圖。"></canvas>
+<noscript>請開啟 JavaScript 使用地圖。<a href="overview-color.jpg">查看全校底圖</a></noscript>
+<div class="compass" aria-hidden="true"><b>N</b><svg viewBox="0 0 34 27" width="31" height="24"><path d="M4 5 23 10 17 13 17 20Z" fill="#466253"/><path d="m4 5 13 8-1 5Z" fill="#8b9b84"/></svg></div>
+<div id="map-status" role="status"></div></div>
+<div class="bar"><div class="scale"><i id="scale-line"></i><span id="scale-text">100 m</span></div><div class="zoom"><button id="out" aria-label="縮小">−</button><output id="percent">100%</output><button id="in" aria-label="放大">＋</button><button id="home">全圖</button><button id="expand" title="放大地圖工作區" aria-label="放大地圖工作區">⛶</button></div></div>
+</section>
+<aside class="index"><div class="panel-head"><h2>校園索引</h2><span id="index-count"></span></div>
+<div class="searchwrap"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 20 20"><circle cx="8" cy="8" r="5.4" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m12 12 4.5 4.5" stroke="currentColor" stroke-width="1.8"/></svg><input id="search" placeholder="搜尋樓名、編號或英文" type="search" aria-label="搜尋設施" autocomplete="off"></div>
+<div id="selection" hidden><div id="sel-code"></div><h3 id="sel-name"></h3><div id="sel-en"></div><p id="sel-info"></p><a class="ref-link" id="ref-link" href="review.html">實物圖與標高 ↗</a><button id="compare" hidden>查看 H3 獨立模型 ↗</button></div>
+<div class="list-head"><button id="back" hidden>‹ 全部分區</button><span id="section-name">書院與分區</span></div><div class="results" id="results"></div>
+</aside></div>
+<div class="caption"><span id="caption">點選地名可定位，拖動地圖可平移。</span><span>© 地政總署 · © OpenStreetMap contributors</span></div>
+<dialog id="sources"><div class="dialoghead"><h2>資料與圖幅</h2><button data-close="sources" aria-label="關閉資料">×</button></div>
+<p id="coverage"></p><p>建築沿用地政總署單體模型的坐標、高程與紋理。H3 與田家炳樓在校園圖內使用自帶 HK1980 坐標的原始模型，單體對照採用相同原模型，田家炳樓外牆依參考照片示意更新。模型與館冊編號可直接對應、同址待核、輪廓體量及僅有位置的設施，均在索引中標明。政府模型更新日期與學校館冊年份可能不同。五處景點另依 OSM 和校方照片簡化建模。</p>
+<p>坡面取自地政總署 5 米 DTM 經 Atlas 平滑重採樣的 151 × 163 網格，垂直比例 1:1。建築保留模型原始位置及標高，顯示地形貼合可辨的牆腳、低層基座及有閉合支承邊線的範圍，再漸接坡面。牆腳之間和周邊的坡面銜接為插值示意，分層入口與平台待實測。樓內顯示土層按原模型底面及支承線裁切，架空與上下層接點另列；32 米厚切面是取景邊界，西側小段超出網格後沿用邊緣高程。湖岸按 OSM 輪廓接入，未圓湖水平水面估算為 6.86 mPD。橋高、路寬及入口平台仍待現場核對。</p>
+<p id="ground-note"></p><p id="tree-note"></p><p id="tile-note"></p>
+<div class="source-links"><a href="review.html?tab=walls">11 處牆腳逐點核對 ↗</a><a href="review.html">逐棟實物參考 ↗</a><a href="manifest.json">圖幅、模型與核對記錄 ↗</a><a href="https://data.gov.hk/en-data/dataset/hk-landsd-openmap-3d-visualisation-map-individualised-models">地政總署建築模型 ↗</a><a href="https://data.gov.hk/en-data/dataset/hk-landsd-openmap-5m-grid-dtm">地政總署地形 ↗</a><a href="https://www.openstreetmap.org/relation/7802779">OSM 校園範圍 ↗</a></div></dialog>
+<dialog id="h3dialog"><div class="dialoghead"><div><p><span id="dialog-code">H3</span> · 獨立模型對照</p><h2 id="dialog-building">大學圖書館</h2></div><button data-close="h3dialog" aria-label="關閉模型">×</button></div><img src="detail/H3-color.png" id="h3img" alt="大學圖書館建築群的西南等距模型"><div class="h3foot"><span>與校園底圖共用觀察角度</span><button id="h3mode">切換幾何白模</button></div></dialog>
+</main><script src="map-data.js"></script><script src="viewer.js?v=buildings-bridges-2"></script></body></html>

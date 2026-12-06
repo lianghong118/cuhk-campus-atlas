@@ -1,0 +1,12 @@
+{
+  "checked": "2026-12-07",
+  "nativeModels": 310,
+  "sourceImages": 542,
+  "identicalNativeXYZ": true,
+  "identicalUV": true,
+  "sourceCRCAndSHA256": true,
+  "maxImageDimension": 8192,
+  "imagesAbove768": 206,
+  "nativeTriangles": 181727,
+  "note": "All source model positions and UVs are bit-identical at float32 precision. Display terrain and original scene geometry are unchanged in this release."
+}
