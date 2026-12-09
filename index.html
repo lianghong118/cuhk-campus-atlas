@@ -143,6 +143,7 @@ html.terrain-frame, .terrain-frame body, .terrain-frame main, .terrain-frame .at
           <p class="eyebrow">地標紀錄</p><h3 id="building-name"></h3><span class="tag" id="building-tag"></span>
           <p class="hint" id="building-note"></p>
           <div class="small-actions"><button type="button" id="library-focus" hidden>近看圖書館實景模型</button></div>
+          <div id="building-story" class="story" hidden></div>
           <ul id="building-events" class="evidence-list"></ul>
           <div class="links"><a id="building-source" target="_blank" rel="noopener">查看依據 ↗</a><a id="street-view" target="_blank" rel="noopener">附近街景 ↗</a><a id="google-map" target="_blank" rel="noopener">Google 地圖 ↗</a></div>
         </div>
@@ -241,6 +242,8 @@ html.terrain-frame, .terrain-frame body, .terrain-frame main, .terrain-frame .at
 <script src="shortcut-data.js?v=lee-3f"></script>
 <script src="translations.js?v=walk-3d-2"></script>
 <script src="library-exterior.js?v=20261202-model"></script>
+<script src="building-stories.js?v=story-1"></script>
+<script src="building-story.js?v=story-1"></script>
 <script src="campus-photo.js"></script>
 <script src="isometric/hd-view.js?v=walk-3d-1"></script>
 <script src="atlas-3d-layer.js?v=walk-3d-3"></script>
@@ -865,6 +868,7 @@ function updatePicker() {
 }
 function updateBuilding() {
   const b=byId.get(chosen);
+  window.renderBuildingStory?.(b,{t,language,year:snapshots[active].year});
   if(exteriorReturn && (b!==library || active!==latest))leaveExterior();
   $('library-focus').hidden=b!==library || active!==latest;
   $('focus-building').disabled=!b?.point;
@@ -1182,7 +1186,7 @@ function pickBuilding(x,y) {
       const [ax,ay]=points[j], [bx,by]=points[k];
       if((ay>y)!==(by>y) && x<(bx-ax)*(y-ay)/(by-ay)+ax)inside=!inside;
     }
-    if(inside){if(pointMode){selectPlannerBuilding(item.b);return;}showBuilding(item.b);return;}
+    if(inside){if(mode!=='history')window.showBuildingStoryCard?.(item.b,{t,language});if(pointMode){selectPlannerBuilding(item.b);return;}showBuilding(item.b);return;}
   }
   if(pointMode)selectPlannerRoad(x,y);
 }
