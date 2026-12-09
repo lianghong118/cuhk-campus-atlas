@@ -87,9 +87,12 @@
   // Called by draw() after buildings and before lift markers, route lines and labels, which stay readable.
   function shade(ctx,w,h,project,scale){
     const {time}=resolved(),l=light[time];
+    // 實景立面打開時，2D 畫布在模型處是透明的；改用 #facade-tint 以 multiply 混合覆蓋 WebGL 模型。
+    const facadeOn=map.dataset.facade==='on',tintEl=document.getElementById('facade-tint');
+    if(tintEl){tintEl.style.background=l.tint||'transparent';tintEl.style.opacity=facadeOn&&l.tint?l.alpha:0;}
     if(!l.tint)return;
     ctx.save();
-    ctx.globalCompositeOperation='multiply';ctx.globalAlpha=l.alpha;ctx.fillStyle=l.tint;ctx.fillRect(0,0,w,h);
+    if(!facadeOn){ctx.globalCompositeOperation='multiply';ctx.globalAlpha=l.alpha;ctx.fillStyle=l.tint;ctx.fillRect(0,0,w,h);}
     if(l.glow){
       ctx.globalCompositeOperation='lighter';
       const r=Math.max(3,Math.min(14,scale*7));

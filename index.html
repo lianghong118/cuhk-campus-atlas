@@ -68,7 +68,7 @@ html.terrain-frame, .terrain-frame body, .terrain-frame main, .terrain-frame .at
 #traveller.lifting{width:19px;height:19px;border-radius:3px;background:#067166;box-shadow:0 0 0 3px #0a595b66,0 1px 8px #0005}
 #playback-map-control{position:absolute;left:13px;bottom:77px;border:1px solid #7a9783;border-radius:5px;padding:6px 10px;background:#fffff4ed;color:#1f4937;font-weight:650}
 #playback-panel{margin:8px 0}#playback-status{display:block;font-size:12px;color:#345644;margin:4px 0}
-#scene-3d{pointer-events:none;touch-action:none}#scene-3d[hidden]{display:none}
+#scene-3d{pointer-events:none;touch-action:none}#facade-tint{position:absolute;inset:0;pointer-events:none;mix-blend-mode:multiply;opacity:0}#scene-3d[hidden]{display:none}
 .facade-panel{position:absolute;right:12px;top:140px;width:166px;display:grid;gap:6px;padding:8px 9px;background:#fcfaf3ee;border:1px solid #bac2b3;border-radius:6px;font-size:12px;color:#29402f}
 .facade-panel label{display:flex;align-items:center;gap:6px;font-weight:650}.facade-panel input[type=range]{width:100%;accent-color:var(--green)}
 .facade-panel button{border:1px solid #bac2b3;border-radius:5px;background:#fff;padding:4px 6px;font-weight:650}.facade-panel button:hover{background:#e8eddf}
@@ -96,6 +96,7 @@ html.terrain-frame, .terrain-frame body, .terrain-frame main, .terrain-frame .at
   <section class="atlas" aria-label="中大互動校園地圖">
     <div class="map" id="map">
       <canvas id="scene-3d" hidden aria-hidden="true"></canvas>
+      <div id="facade-tint" aria-hidden="true"></div>
       <canvas id="scene" tabindex="0" aria-label="校園立體模型。左右鍵旋轉，上下鍵調整俯角，可用右側清單選取建築。"></canvas>
       <i id="traveller" hidden aria-hidden="true"></i><button type="button" id="playback-map-control" hidden></button>
       <div id="photo-scene" class="photo-scene" role="region" aria-label="中大航拍三維模型" hidden></div>
@@ -1241,7 +1242,13 @@ for(const button of languageButtons)button.addEventListener('click',()=>{
 <script src="walk-search.js?v=20261202-lee-bridge"></script>
 <script src="walk-guidance.js?v=20261202-yia-newasia"></script>
 <script src="route-playback.js?v=20261202-yia-newasia"></script>
-<script src="atmosphere.js?v=20261210-seasons"></script>
+<script src="atmosphere.js?v=20261210-seasons-2"></script>
+<script>
+// 季節時間面板與實景立面面板同在右上角：實景面板排在其下方（窄屏時實景面板在左側，不需調整）。
+(()=>{const panel=$('facade-panel'),atmo=document.querySelector('.atmosphere');if(!atmo)return;
+  const place=()=>{panel.style.top=matchMedia('(max-width:640px)').matches?'':(atmo.offsetTop+atmo.offsetHeight+6)+'px';};
+  addEventListener('resize',place);new ResizeObserver(place).observe(atmo);place();})();
+</script>
 <script>
 // Resize and texture callbacks can fire while the walking scripts are still downloading.
 mapReady = true;
