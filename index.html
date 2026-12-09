@@ -698,6 +698,7 @@ function draw(time) {
     dot(p,r,selected?'#214839':fill);
     hitFaces.push({b,points:[[x-r-1,y-r-1],[x+r+1,y-r-1],[x+r+1,y+r+1],[x-r-1,y+r+1]]});
   }
+  if(window.campusAtmosphere)campusAtmosphere.shade(ctx,width,height,project,scale);
   if(currentYear===2026){
     for(const [code,link] of Object.entries(collegeLinks))drawLiftMarker(project,scale,code,link.shaft,collegeDeckZ(link),link.floor.replace('F','/F'));
     drawLiftMarker(project,scale,'H32',engineeringLift,engineeringDeckZ(),'9/F');
@@ -1143,6 +1144,7 @@ for(const button of languageButtons)button.addEventListener('click',()=>{
 <script src="walk-search.js?v=20261202-lee-bridge"></script>
 <script src="walk-guidance.js?v=20261202-yia-newasia"></script>
 <script src="route-playback.js?v=20261202-yia-newasia"></script>
+<script src="atmosphere.js?v=20261210-seasons"></script>
 <script>
 // Resize and texture callbacks can fire while the walking scripts are still downloading.
 mapReady = true;
