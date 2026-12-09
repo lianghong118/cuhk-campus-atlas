@@ -1093,6 +1093,8 @@ function setMode(next) {
   leaveExterior();
   resetRoutePlayback();
   mode=next;pointMode=next==='route';
+  // 進入立體地圖時預設打開實景立面，除非用戶曾手動關閉。
+  if(next==='route'&&!facadeWanted){let pref=null;try{pref=localStorage.getItem('cuhk-atlas-facade');}catch{}if(pref!=='off')setFacade(true);}
   stop();
   const history=mode==='history',route=mode==='route',photo=mode==='photo';
   for(const [button,selected] of [['history-mode',history],['route-mode',route],['photo-mode',photo]]){
@@ -1136,7 +1138,7 @@ function setFacade(on){
   if(on)facadeLayer.ensure();else facadeLayer.release();
   updateFacadeUi(facadeActive());redraw();
 }
-$('facade-toggle').addEventListener('change',event=>setFacade(event.target.checked));
+$('facade-toggle').addEventListener('change',event=>{try{localStorage.setItem('cuhk-atlas-facade',event.target.checked?'on':'off');}catch{}setFacade(event.target.checked);});
 $('facade-ai').addEventListener('change',event=>{facadeLayer.setLook({beautify:event.target.checked});$('facade-strength').disabled=!event.target.checked;});
 $('facade-strength').addEventListener('input',event=>facadeLayer.setLook({strength:Number(event.target.value)/100}));
 // 與 isometric/orbit.html 預設相機一致：orbit yaw 135° = 主地圖 angle −45°；pitch 35.264° = tilt。
