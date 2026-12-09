@@ -235,6 +235,7 @@ html.terrain-frame, .terrain-frame body, .terrain-frame main, .terrain-frame .at
   <p class="project-credit" lang="en">Thank you, Nga Shun and Linfei, for the support.</p>
 </footer>
 <script src="atlas-data.js"></script>
+<script src="building-names.js?v=20261210-names"></script>
 <script src="terrain-dtm.js?v=landsd-1"></script>
 <script src="osm-context.js?v=2f7b17b0"></script>
 <script src="shortcut-data.js?v=lee-3f"></script>
@@ -257,6 +258,7 @@ const t=(value,...args)=>{
   const translated=atlasTranslations[language]?.[value]??value;
   return args.length?translated.replace(/\{(\d+)\}/g,(_,i)=>args[i]):translated;
 };
+registerBuildingNames(atlasTranslations);
 const zhHans=value=>atlasTranslations['zh-Hans'][value]??value;
 const staticText=[];
 const textWalker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
