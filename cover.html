@@ -56,7 +56,7 @@ h1{font-size:clamp(43px,9.6vw,61px);line-height:1.1}.folio{display:none}
       <h1 id="headline"><span id="line1">明明就在對面，</span><em id="line2">怎麼走上去？</em></h1>
       <p class="lead" id="lead">下一堂課在山上。眼前是樓梯，旁邊有部升降機。要按幾樓，才接得上那條天橋？</p>
       <a href="./?atlas=1" class="cta"><span id="enter">打開山城地圖</span><b aria-hidden="true">→</b></a>
-      <a class="view3d" href="isometric/orbit.html" id="view3d">探索立體校園 · 高清建築 ↗</a>
+      <a class="view3d" href="./?walk=points&amp;layer=3d" id="view3d">探索立體地圖 · 高清建築 →</a>
     </div>
     <p class="folio" lang="en">The Chinese University of Hong Kong &nbsp;·&nbsp; Sha Tin</p>
   </section>
@@ -73,7 +73,7 @@ try{
    document.documentElement.lang=lang;
    ['brand','line1','line2','lead','enter'].forEach((id,i)=>document.getElementById(id).textContent=copy[lang][i]);
    document.title=copy[lang][2]+' · CUHK Campus Atlas';
-   document.getElementById('view3d').textContent=lang==='en'?'Explore 3D campus · detailed buildings ↗':'探索立体校园 · 高清建筑 ↗';
+   document.getElementById('view3d').textContent=lang==='en'?'Explore the 3D map · detailed buildings →':'探索立体地图 · 高清建筑 →';
  }
 }catch{}
 </script>

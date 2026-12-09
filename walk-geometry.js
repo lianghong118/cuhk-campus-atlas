@@ -262,11 +262,21 @@ function drawWalkLines(project,paths,visibleEdge) {
       const a=path[i-1], b=path[i], start=levels[i-1][1], end=levels[i][0];
       if(visibleEdge && !visibleEdge(a,b))continue;
       const type=edgeType(a,b);
-      const projected=walkEdgeSamples(a,b,start,end,type).map(project);
-      line(projected,'#fffbed',5);
+      const samples=walkEdgeSamples(a,b,start,end,type);
       const colour={walk:'#a74c13',stairs:'#92517a',bridge:'#176b83',escalator:'#514894'}[type]||'#a74c13';
-      line(projected,colour,2.8,part?[5,4]:[]);
-      if(type==='stairs')line(projected,'#fff1d0',1,[1,4]);
+      // 實景立面：被模型擋住（樓內或樓後）的部分改用虛線透視，不改動路線本身。
+      const runs=typeof facadeRuns==='function'?facadeRuns(samples,project):null;
+      for(const run of runs||[{hidden:false,points:samples.map(project)}]){
+        const projected=run.points;
+        if(run.hidden){
+          line(projected,'#fffbedb3',3.6,[4,3]);
+          line(projected,colour+'b3',2,[4,3]);
+          continue;
+        }
+        line(projected,'#fffbed',5);
+        line(projected,colour,2.8,part?[5,4]:[]);
+        if(type==='stairs')line(projected,'#fff1d0',1,[1,4]);
+      }
     }
   });
 }

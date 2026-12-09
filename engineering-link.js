@@ -13,6 +13,7 @@ const engineeringLabel='蒙民偉工程學大樓 9/F ↔ 何善衡工程學大�
 // the H32 Nursery Path entrance (~54 mPD): consistent with an express lift G/F → 9/F.
 const engineeringPodium={x:839.1628048000448,y:1080.0035493472315};
 function engineeringDeckZ(){
+  const model=typeof facadeDeck==='function'?facadeDeck('engineering'):null;if(model!=null)return model;
   const mong=walkOwners.get('H32').figureShapes[0],ho=walkOwners.get('H25').figureShapes[0];
   const terrain=ground(engineeringPodium.x,engineeringPodium.y)+.7;
   return Math.min(mong.z+mong.h-2,ho.z+ho.h-2,typeof landsdTerrain!=='undefined'?terrain:Math.max(mong.z+mong.h*.75,ho.z+ho.h*.32));
@@ -42,7 +43,7 @@ function alignEngineeringLink(path){
 // Lee Shau Kee north lift and walkway: OSM node 13674323073, way 1492178660.
 // Footbridge way 188010214 meets United Road way 33412236 at a shared node.
 const leeLift={x:499.17,y:981.53},leeExit={x:499.02,y:972.95},unitedRoad={x:498.15,y:931.31};
-const leeDeckZ=()=>ground(unitedRoad.x,unitedRoad.y)+.7;
+const leeDeckZ=()=>(typeof facadeDeck==='function'?facadeDeck('lee'):null)??ground(unitedRoad.x,unitedRoad.y)+.7;
 function alignLeeLink(path){
   const i=path.findIndex(p=>isTransfer(p)&&p.code==='H23A');
   if(i<0||path[i].leeRevision||path.length+2>12000)return path;
@@ -77,8 +78,32 @@ function addFootbridge(items,project,depth,a,b,z){
 }
 // Round 2: a lift is drawn as a solid shaft (about 3 m square) with a tick at each floor,
 // so it reads as a vertical structure rather than a thin line. Used by both maps and the route views.
-function drawLiftShaft(project,x,y,low,high,{fill='#1f7a66',edge='#0d4a3e',active=false}={}){
+function drawLiftShaft(project,x,y,low,high,style={}){
+  // 實景立面：電梯井在模型樓內的部分以半透明虛線透視顯示，露出樓外的部分照常實色。
+  const count=Math.max(2,Math.ceil((high-low)/2)+1),steps=count-1;
+  const runs=typeof facadeRuns==='function'&&high>low?facadeRuns(Array.from({length:count},(_,i)=>[x,y,low+(high-low)*i/steps]),project):null;
+  if(!runs)return drawShaftPiece(project,x,y,low,high,style,false,true);
+  let top;
+  runs.forEach((run,i)=>{
+    const end=i+1<runs.length?runs[i+1].from:steps;
+    const lo=low+(high-low)*run.from/steps,hi=low+(high-low)*end/steps;
+    top=drawShaftPiece(project,x,y,lo,hi,style,run.hidden,i===runs.length-1);
+  });
+  return top;
+}
+function drawShaftPiece(project,x,y,low,high,{fill='#1f7a66',edge='#0d4a3e',active=false}={},ghost=false,cap=true){
   const r=2.2,ring=[[x-r,y-r],[x+r,y-r],[x+r,y+r],[x-r,y+r]];
+  if(ghost){
+    const bottom=ring.map(([a,b])=>project([a,b,low])),top=ring.map(([a,b])=>project([a,b,high]));
+    ctx.save();ctx.globalAlpha=.55;
+    ring.forEach((_,i)=>{const j=(i+1)%4;polygon([bottom[i],bottom[j],top[j],top[i]],fill+'40');});
+    ctx.setLineDash([4,3]);
+    for(let i=0;i<4;i++)line([bottom[i],top[i]],'#e9fff4',1.6,[4,3]);
+    for(let i=0;i<4;i++)line([bottom[i],top[i]],edge,1,[4,3]);
+    if(cap)polygon(top,'#e9f5ee99','#0d4a3e',.8);
+    ctx.restore();
+    return top;
+  }
   const bottom=ring.map(([a,b])=>project([a,b,low])),top=ring.map(([a,b])=>project([a,b,high]));
   const sides=ring.map((_,i)=>{const j=(i+1)%4;return [bottom[i],bottom[j],top[j],top[i]];})
     .sort((a,b)=>(a[0][1]+a[1][1])-(b[0][1]+b[1][1]));
@@ -134,6 +159,7 @@ const collegeLinks={
     lowLabel:'大學道側 G/F 入口',highLabel:'4/F 天橋出口',url:'https://srsdo.cuhk.edu.hk/en-gb/walk-for-green/how-it-works/'}
 };
 function collegeDeckZ(link){
+  const model=typeof facadeDeck==='function'?facadeDeck(Object.keys(collegeLinks).find(k=>collegeLinks[k]===link)):null;if(model!=null)return model;
   const end=link.bridgeEnd||link.exit;
   return ground(end.x,end.y)+.7;
 }

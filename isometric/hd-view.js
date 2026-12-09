@@ -1,21 +1,21 @@
 'use strict';
 /* Native HD overlays reuse exact source XYZ/UV. Only visible close-up models load. */
-async function createAtlasHD(gl,requestDraw,status){
- const response=await fetch('orbit-assets/hd-index.json');if(!response.ok)throw Error('HD index '+response.status);
+async function createAtlasHD(gl,requestDraw,status,base='orbit-assets/'){
+ const response=await fetch(base+'hd-index.json');if(!response.ok)throw Error('HD index '+response.status);
  const meta=await response.json(),cache=new Map(),failed=new Set();let wanted=[],loading=0,timer=0,version=0;
  const limit=192*1024*1024,modelLimit=5,maxTexture=Math.min(4096,gl.getParameter(gl.MAX_TEXTURE_SIZE));
  for(const record of meta.models){const unique=new Map(record.parts.map(p=>[p.texture.file,p.texture]));record.gpuBytes=[...unique.values()].reduce((s,t)=>{const scale=Math.min(1,maxTexture/Math.max(t.width,t.height));return s+Math.round(t.width*scale)*Math.round(t.height*scale)*4*4/3},0);}
  function release(item){for(const p of item.parts){gl.deleteBuffer(p.vbo);gl.deleteBuffer(p.ibo);gl.deleteVertexArray(p.vao)}for(const t of item.textures)gl.deleteTexture(t);cache.delete(item.id)}
  function evict(needed=0){let used=[...cache.values()].reduce((s,x)=>s+x.gpuBytes,0);for(const item of [...cache.values()].sort((a,b)=>a.time-b.time)){if(used+needed<=limit)break;if(wanted.includes(item.id))continue;used-=item.gpuBytes;release(item)}}
  async function load(record){
-  const res=await fetch('orbit-assets/'+record.file);if(!res.ok)throw Error(res.status);
+  const res=await fetch(base+record.file);if(!res.ok)throw Error(res.status);
   const packed=await res.arrayBuffer();const data=await new Response(new Blob([packed]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
   if(data.byteLength!==record.bytes)throw Error('Incomplete native geometry');
   const textures=[],unique=new Map(),parts=[],item={id:record.id,parts,textures,gpuBytes:record.gpuBytes,time:performance.now()};
   try{
    for(const part of record.parts){
     const file=part.texture.file;let t=unique.get(file);
-    if(!t){const img=new Image();img.src='orbit-assets/'+file;await img.decode();t=gl.createTexture();textures.push(t);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,t);let upload=img;if(Math.max(img.width,img.height)>maxTexture){const scale=maxTexture/Math.max(img.width,img.height);upload=await createImageBitmap(img,{resizeWidth:Math.round(img.width*scale),resizeHeight:Math.round(img.height*scale),resizeQuality:'high'})}gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,upload);if(upload!==img)upload.close();gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);const anis=gl.getExtension('EXT_texture_filter_anisotropic');if(anis)gl.texParameterf(gl.TEXTURE_2D,anis.TEXTURE_MAX_ANISOTROPY_EXT,Math.min(8,gl.getParameter(anis.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));unique.set(file,t)}
+    if(!t){const img=new Image();img.src=base+file;await img.decode();t=gl.createTexture();textures.push(t);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,t);let upload=img;if(Math.max(img.width,img.height)>maxTexture){const scale=maxTexture/Math.max(img.width,img.height);upload=await createImageBitmap(img,{resizeWidth:Math.round(img.width*scale),resizeHeight:Math.round(img.height*scale),resizeQuality:'high'})}gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,upload);if(upload!==img)upload.close();gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);const anis=gl.getExtension('EXT_texture_filter_anisotropic');if(anis)gl.texParameterf(gl.TEXTURE_2D,anis.TEXTURE_MAX_ANISOTROPY_EXT,Math.min(8,gl.getParameter(anis.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));unique.set(file,t)}
     const vao=gl.createVertexArray();gl.bindVertexArray(vao);const vbo=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,vbo);gl.bufferData(gl.ARRAY_BUFFER,new Uint8Array(data,part.offset,part.vertices*24),gl.STATIC_DRAW);
     [[3,gl.FLOAT,false,0],[2,gl.FLOAT,false,12],[3,gl.UNSIGNED_BYTE,true,20],[1,gl.UNSIGNED_BYTE,false,23]].forEach(([n,type,norm,off],i)=>{gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,n,type,norm,24,off)});
     const ibo=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ibo);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint32Array(data,part.offset+part.vertices*24,part.indices),gl.STATIC_DRAW);parts.push({vao,vbo,ibo,indices:part.indices,texture:t});
@@ -43,5 +43,6 @@ async function createAtlasHD(gl,requestDraw,status){
   for(const id of wanted){const item=cache.get(id);if(!item)continue;for(const p of item.parts){gl.bindTexture(gl.TEXTURE_2D,p.texture);gl.bindVertexArray(p.vao);gl.drawElements(gl.TRIANGLES,p.indices,gl.UNSIGNED_INT,0)}}
   gl.disable(gl.POLYGON_OFFSET_FILL);gl.depthFunc(gl.LESS);
  }
- return {select,draw};
+ function releaseAll(){wanted=[];clearTimeout(timer);for(const item of [...cache.values()])release(item);updateStatus()}
+ return {select,draw,releaseAll};
 }

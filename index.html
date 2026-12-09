@@ -68,12 +68,19 @@ html.terrain-frame, .terrain-frame body, .terrain-frame main, .terrain-frame .at
 #traveller.lifting{width:19px;height:19px;border-radius:3px;background:#067166;box-shadow:0 0 0 3px #0a595b66,0 1px 8px #0005}
 #playback-map-control{position:absolute;left:13px;bottom:77px;border:1px solid #7a9783;border-radius:5px;padding:6px 10px;background:#fffff4ed;color:#1f4937;font-weight:650}
 #playback-panel{margin:8px 0}#playback-status{display:block;font-size:12px;color:#345644;margin:4px 0}
+#scene-3d{pointer-events:none;touch-action:none}#scene-3d[hidden]{display:none}
+.facade-panel{position:absolute;right:12px;top:140px;width:166px;display:grid;gap:6px;padding:8px 9px;background:#fcfaf3ee;border:1px solid #bac2b3;border-radius:6px;font-size:12px;color:#29402f}
+.facade-panel label{display:flex;align-items:center;gap:6px;font-weight:650}.facade-panel input[type=range]{width:100%;accent-color:var(--green)}
+.facade-panel button{border:1px solid #bac2b3;border-radius:5px;background:#fff;padding:4px 6px;font-weight:650}.facade-panel button:hover{background:#e8eddf}
+#facade-status{margin:0;font-size:11px;line-height:1.35;color:#556257}#facade-status:empty{display:none}
+#facade-key{display:block!important;pointer-events:auto}#facade-key[hidden]{display:none!important}
+@media (max-width:640px){.facade-panel{top:108px;left:10px;right:auto;width:128px;padding:5px 7px;gap:3px;font-size:11px}.facade-panel button{padding:2px 4px}#facade-status[data-kind=hd]{display:none}}
 </style>
 </head>
 <body>
 <header>
   <div class="folio">
-    <span>CUHK CAMPUS ATLAS · <a href="isometric/orbit.html" style="color:inherit;text-underline-offset:3px">立體校園 / 3D campus ↗</a></span><span>DSPS3803 · <span>DAPO 2026/27 · 校園圖誌</span></span>
+    <span>CUHK CAMPUS ATLAS</span><span>DSPS3803 · <span>DAPO 2026/27 · 校園圖誌</span></span>
     <div class="language-picker" role="group" aria-label="語言">
       <button type="button" data-language="zh-Hans" lang="zh-Hans" aria-pressed="false">简体中文</button>
       <button type="button" data-language="zh-Hant" lang="zh-Hant" aria-pressed="true">繁體中文</button>
@@ -82,12 +89,13 @@ html.terrain-frame, .terrain-frame body, .terrain-frame main, .terrain-frame .at
   </div>
   <div class="intro">
     <div><p class="eyebrow">馬料水 · 香港中文大學</p><h1>中大山城圖誌</h1><p>從舊校圖到現況，逐棟追查校舍變遷。</p></div>
-    <nav class="modes" aria-label="地圖模式"><button id="history-mode" aria-pressed="true">校園圖層</button><button id="route-mode" aria-pressed="false">步行捷徑</button><button id="photo-mode" aria-pressed="false">航拍實景</button></nav>
+    <nav class="modes" aria-label="地圖模式"><button id="history-mode" aria-pressed="true">校園圖層</button><button id="route-mode" aria-pressed="false">立體地圖</button><button id="photo-mode" aria-pressed="false">航拍實景</button></nav>
   </div>
 </header>
 <main>
   <section class="atlas" aria-label="中大互動校園地圖">
     <div class="map" id="map">
+      <canvas id="scene-3d" hidden aria-hidden="true"></canvas>
       <canvas id="scene" tabindex="0" aria-label="校園立體模型。左右鍵旋轉，上下鍵調整俯角，可用右側清單選取建築。"></canvas>
       <i id="traveller" hidden aria-hidden="true"></i><button type="button" id="playback-map-control" hidden></button>
       <div id="photo-scene" class="photo-scene" role="region" aria-label="中大航拍三維模型" hidden></div>
@@ -99,6 +107,15 @@ html.terrain-frame, .terrain-frame body, .terrain-frame main, .terrain-frame .at
         <button type="button" data-action="in" aria-label="放大" title="放大">＋</button><button type="button" data-action="out" aria-label="縮小" title="縮小">−</button>
         <button type="button" data-action="top" aria-label="俯視" title="俯視">▤</button><button type="button" data-action="reset" aria-label="重置視角" title="重置視角">⌂</button>
       </div>
+      <div class="facade-panel" id="facade-panel">
+        <label><input type="checkbox" id="facade-toggle"><span>實景立面</span></label>
+        <div id="facade-options" hidden>
+          <label><input type="checkbox" id="facade-ai" checked><span>AI 材質</span></label>
+          <input type="range" id="facade-strength" min="0" max="100" value="85" aria-label="AI 材質強度" title="AI 材質強度">
+        </div>
+        <button type="button" id="facade-iso" title="切換到等距視角">等距視角</button>
+        <p id="facade-status" aria-live="polite"></p>
+      </div>
       <img id="library-poster" hidden alt="大學圖書館實景模型預覽"><div id="library-caption" hidden><strong>大學圖書館建築群</strong><span id="library-instructions">地政總署實景建築模型 · 拖動旋轉</span><a href="https://portal.csdi.gov.hk/csdi-webpage/dataset/landsd_rcd_1671676915450_88604" target="_blank" rel="noopener">地政總署單體化模型 ↗</a><button type="button" id="library-back">返回校園</button></div>
       <div class="compass" aria-hidden="true"><b id="north">▲</b>北</div>
       <div class="map-key">
@@ -106,6 +123,7 @@ html.terrain-frame, .terrain-frame body, .terrain-frame main, .terrain-frame .at
         <div id="college-key" hidden><span><i class="colour-swatch"></i>書院與分區</span><span><i style="background:#b17e98"></i>施工／規劃</span><span><i style="background:#6c867c;border-radius:100%"></i>位置點</span></div>
         <div id="history-key" hidden><span><i style="background:#d8cbb0"></i>已有記錄</span><span><i style="background:#d19346"></i>首見／完工／翻新</span><span><i style="background:#b17e98"></i>施工／規劃</span><span><i style="background:#6c867c;border-radius:100%"></i>位置點</span></div>
         <div id="route-key" hidden><span><i style="background:#c27226"></i>示意步行段</span><span><i style="background:#176558"></i>樓層轉換</span><span id="bridge-key" hidden><i style="background:#176b83"></i>天橋</span><span id="escalator-key" hidden><i style="background:#514894"></i>扶手電梯</span><span id="stairs-key" hidden><i style="background:#92517a"></i>樓梯</span><span id="branch-key" hidden>虛線 · 支路示意</span><span id="green-key" hidden><i style="background:#7a3d9a"></i>校方建議線</span><span id="gap-key" hidden><i style="background:#c0392b;border-radius:100%"></i>資料缺口</span></div>
+        <div id="facade-key" hidden><span>地政總署三維單體模型 · 高清原圖；AI 材質為示意配色，非實測立面</span> <a href="isometric/review.html" target="_blank" rel="noopener">模型來源與核對 ↗</a></div>
         <p>拖動旋轉 · Shift＋拖動平移 · 地政總署／CSDI · © OpenStreetMap</p>
       </div>
     </div>
@@ -130,7 +148,7 @@ html.terrain-frame, .terrain-frame body, .terrain-frame main, .terrain-frame .at
         </div>
       </section>
       <section id="route-panel" hidden>
-        <p class="eyebrow">02 / 樓層連通</p><h2>步行捷徑</h2>
+        <p class="eyebrow">02 / 樓層連通</p><h2>立體地圖</h2>
         <div class="small-actions"><button id="class-example" type="button">課堂示範：大學站 → 大學圖書館（四部升降機）</button></div>
         <div id="playback-panel"><button type="button" id="play-route" disabled>▶ 播放路線</button>
           <button type="button" id="walk-library-focus" hidden>近看終點圖書館</button>
@@ -220,9 +238,11 @@ html.terrain-frame, .terrain-frame body, .terrain-frame main, .terrain-frame .at
 <script src="terrain-dtm.js?v=landsd-1"></script>
 <script src="osm-context.js?v=2f7b17b0"></script>
 <script src="shortcut-data.js?v=lee-3f"></script>
-<script src="translations.js?v=20261202-yia-newasia"></script>
+<script src="translations.js?v=walk-3d-2"></script>
 <script src="library-exterior.js?v=20261202-model"></script>
 <script src="campus-photo.js"></script>
+<script src="isometric/hd-view.js?v=walk-3d-1"></script>
+<script src="atlas-3d-layer.js?v=walk-3d-3"></script>
 <script>
 const $ = id => document.getElementById(id);
 const languageButtons=[...document.querySelectorAll('[data-language]')];
@@ -339,6 +359,47 @@ for(const [id,group,name,segments,steps,related=[]] of communityShortcuts.routes
 }
 const canvas = $('scene');
 const ctx = canvas.getContext('2d');
+let facadeLoad={key:'idle'},facadeHd='';
+const facadeLayer=createAtlas3DLayer({canvas:$('scene-3d'),base:'isometric/',groundRef:(x,y)=>ground(x,y)/verticalExaggeration,
+  status:info=>{if(info.key==='hd')facadeHd=info.text;else facadeLoad=info;updateFacadeUi(facadeActive());},
+  onReady:()=>redraw()});
+let facadeFrame=null;
+// 實景立面時，天橋高程改用模型所依據的地政三維行人路網（只影響顯示，不改路線計算與原資料）。
+// 來源見 isometric/map-data.js connections：ENG 150007360 LevelSource=9；LSKLINK 125.40–127.72 mPD（取李兆基樓出口端）；CHAN 142.89 mPD（推斷，非實測）。
+const facadeDeckMpd={engineering:87.61,lee:125.40,U11:142.89};
+function facadeDeck(key){return facadeFrame&&facadeDeckMpd[key]!=null?facadeDeckMpd[key]*verticalExaggeration:null;}
+// 把一串主地圖坐標點分成「可見」與「在模型後方／樓內」兩類連續段；圖層未打開時返回 null。
+function facadeRuns(points,project){
+  if(!facadeFrame)return null;
+  const runs=[];
+  points.forEach((p,i)=>{
+    const screen=project(p),hidden=facadeLayer.hidden(facadeFrame.world(p),screen);
+    const last=runs.at(-1);
+    if(last&&last.hidden===hidden)last.points.push(screen);
+    else{const run={hidden,points:last?[last.points.at(-1),screen]:[screen],from:i};runs.push(run);}
+  });
+  return runs;
+}
+function hdStatusText(text){
+  const count=/^近景高清 · (\d+) 個建築模型$/.exec(text||'');
+  return count?t('近景高清 · {0} 個建築模型',count[1]):text?t(text):'';
+}
+function updateFacadeUi(facade){
+  $('facade-options').hidden=!facadeWanted;
+  $('facade-key').hidden=!facade;
+  let message='';
+  if(facadeWanted){
+    if(facadeLayer.error==='no-webgl2')message=t('此瀏覽器未提供 WebGL 2，維持平面地圖。');
+    else if(facadeLayer.error)message=t('實景模型未能載入，維持平面地圖。');
+    else if(!facadeLayer.ready)message=t('正在載入實景模型 {0}%',facadeLoad.percent??0);
+    else if(mode==='photo')message='';
+    else if(!facadeAllowed())message=t('實景模型只反映現況；請切回「現況」及「地形與樓宇」配色。');
+    else message=hdStatusText(facadeHd);
+  }
+  $('facade-status').dataset.kind=facade?'hd':'';
+  if($('facade-status').textContent!==message)$('facade-status').textContent=message;
+  $('map').dataset.facade=facade?'on':'';
+}
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const startView = {angle:-.25,tilt:.77,zoom:2.35,x:815,y:1010};
 const library=buildings.find(b=>b.code==='H3');
@@ -462,21 +523,34 @@ for(const b of buildings){
     return {ring,h:h??9,z,center,heights};
   });
 }
+// 實景立面：模型以 mPD 1:1 呈現；主地圖其餘圖形用 1.15 倍垂直比例，打開圖層時把疊加物的 z 換回 mPD。
+const verticalExaggeration=1.15;
+let facadeWanted=false;
+function facadeAllowed(){return mode==='route'||(mode==='history'&&active===latest&&$('map-colour').value==='terrain');}
+function facadeActive(){return facadeWanted&&facadeLayer.ready&&mode!=='photo'&&!exteriorReturn&&facadeAllowed();}
 function scenePointFactory() {
+  const vz=facadeActive()?1/verticalExaggeration:1;
   const c=Math.cos(view.angle),s=Math.sin(view.angle);
   const st=Math.sin(view.tilt),ct=Math.cos(view.tilt);
   const spanX=mapWidth*Math.abs(c)+mapHeight*Math.abs(s);
   const spanY=(mapWidth*Math.abs(s)+mapHeight*Math.abs(c))*st+220*ct;
   const scale=Math.min((width-28)/spanX,(height-63)/spanY)*view.zoom;
   const pivotX=view.x,pivotY=view.y;
-  const focusZ=exteriorReturn?library.figureShapes[0].z+18:view.zoom>1.2?ground(pivotX,pivotY)*.62:0;
-  function depth(x,y,z=0){return ((x-pivotX)*s+(y-pivotY)*c)*ct+z*st;}
+  const focusZ=(exteriorReturn?library.figureShapes[0].z+18:view.zoom>1.2?ground(pivotX,pivotY)*.62:0)*vz;
+  // 打開圖層時：z 換回 mPD；貼地（與 DTM 相差 3 m 內）的點再加上模型地面與 DTM 之差，使路線落在模型道路上。
+  // 橋面、樓層等明顯高於地面的點不作地面修正。
+  function lift(x,y,z){
+    if(vz===1)return z;
+    const m=z*vz,g=ground(x,y)*vz;
+    return Math.abs(m-g)<3?m+facadeLayer.groundDelta(x,y):m;
+  }
+  function depth(x,y,z=0){return ((x-pivotX)*s+(y-pivotY)*c)*ct+lift(x,y,z)*st;}
   function project([x,y,z]) {
     const along=(x-pivotX)*s+(y-pivotY)*c;
     return [width/2+((x-pivotX)*c-(y-pivotY)*s)*scale,
-      height*.54+(along*st-(z-focusZ)*ct)*scale];
+      height*.54+(along*st-(lift(x,y,z)-focusZ)*ct)*scale];
   }
-  return {project,depth,scale};
+  return {project,depth,scale,pivot:[pivotX,pivotY,focusZ],world:p=>[p[0],p[1],lift(p[0],p[1],p[2])]};
 }
 function path(points,close=false) {
   ctx.beginPath();
@@ -521,10 +595,14 @@ function label(p,text,busy,selected=false,colour) {
 }
 function draw(time) {
   frame=0;
-  if(mode==='photo'||!width||!height)return;
+  if(mode==='photo'||!width||!height){facadeLayer.render(null);return;}
   const collegeView = mode === 'history' && $('map-colour').value === 'college';
   const terrainView=mode==='route'||$('map-colour').value==='terrain';
-  const {project,depth,scale}=scenePointFactory();
+  const {project,depth,scale,pivot,world}=scenePointFactory();
+  const facade=facadeActive();
+  facadeFrame=facade?{world}:null;
+  facadeLayer.render(facade?{width,height,scale,angle:view.angle,tilt:view.tilt,pivot,centerY:height*.54}:null);
+  updateFacadeUi(facade);
   const elapsed=lastTime?Math.min(time-lastTime,60):17;
   lastTime=time;
   ctx.clearRect(0,0,width,height);
@@ -539,6 +617,8 @@ function draw(time) {
     $('north').style.transform='rotate('+(-view.angle)+'rad)';
     return;
   }
+  const currentYear=snapshots[mode==='route'?latest:active].year;
+  if(!facade){
   const corners=[[bounds.left,bounds.top],[bounds.right,bounds.top],[bounds.right,bounds.bottom],[bounds.left,bounds.bottom]];
   const base=corners.map(([x,y])=>project([x,y,-24]));
   ctx.save();ctx.shadowColor='#2e3e2b40';ctx.shadowBlur=22;ctx.shadowOffsetY=12;
@@ -569,7 +649,6 @@ function draw(time) {
     if(level%50 && scale<.42)continue;
     line([project(a),project(b)],level%50?'#3b60401c':'#3b604042',level%50?.55:.9);
   }
-  const currentYear=snapshots[mode==='route'?latest:active].year;
   if(currentYear>=1977)polygon(field.map(project),'#a1b98d','#edeee0',1);
   if(currentYear>=1998)polygon(lake.map(project),'#87b3ab','#e6ede2',1.2);
   for(const segment of railway)line(segment.map(project),'#52695e',Math.max(.8,scale*2.5));
@@ -583,7 +662,8 @@ function draw(time) {
     line(footpath,'#8a826b',Math.max(3,scale*4.5));
     line(footpath,'#f5e9cb',Math.max(1.5,scale*3));
   }
-  if(view.tilt<1.45){
+  }
+  if(view.tilt<1.45&&!facade){
     ctx.fillStyle='#293f3521';
     for(const b of buildings){
       if(!visible(b)||!['visible','registry'].includes(state(b,mode==='route'?latest:active)))continue;
@@ -595,15 +675,15 @@ function draw(time) {
   }
   if(mode==='route')drawPlannerGround(project,scale);
   const renderItems=[], labels=[];
-  const presentExterior=(mode==='route'||active===latest) && libraryExterior.available();
+  const presentExterior=!facade&&(mode==='route'||active===latest) && libraryExterior.available();
   const visibleAreas = new Set();
-  if(currentYear===2026){
+  if(currentYear===2026&&!facade){
     addFootbridge(renderItems,project,depth,engineeringDeck[1],engineeringDeck[2],engineeringDeckZ());
     addFootbridge(renderItems,project,depth,leeExit,unitedRoad,leeDeckZ());
     const chan=collegeLinks.U11;
     addFootbridge(renderItems,project,depth,chan.exit,chan.bridgeEnd,collegeDeckZ(chan));
   }
-  for(const tree of trees) {
+  if(!facade)for(const tree of trees) {
     const p=project([tree.x,tree.y,tree.z+tree.h]);
     renderItems.push({tree,p,order:depth(tree.x,tree.y,tree.z+tree.h*.4)});
   }
@@ -680,7 +760,7 @@ function draw(time) {
       ctx.fillStyle=item.tree.shade;
       ctx.beginPath();ctx.ellipse(item.p[0],item.p[1],r,r*.8,0,0,Math.PI*2);ctx.fill();
     }else{
-      if(!item.hitOnly){
+      if(!item.hitOnly&&!facade){
         polygon(item.points,item.fill,item.stroke,collegeView&&item.selected?1.4:.65);
         if(item.facade){
           // A subtle roof edge conveys volume without inventing windows or floor counts.
@@ -722,6 +802,7 @@ function draw(time) {
     }
   }
   $('north').style.transform='rotate('+(-view.angle)+'rad)';
+  facadeFrame=null;
   if(terrainFrame)window.dispatchEvent(new Event('terrainview'));
   if(animate)redraw();
 }
@@ -1041,6 +1122,16 @@ function controls(action) {
   }
   redraw();
 }
+function setFacade(on){
+  facadeWanted=on;$('facade-toggle').checked=on;
+  if(on)facadeLayer.ensure();else facadeLayer.release();
+  updateFacadeUi(facadeActive());redraw();
+}
+$('facade-toggle').addEventListener('change',event=>setFacade(event.target.checked));
+$('facade-ai').addEventListener('change',event=>{facadeLayer.setLook({beautify:event.target.checked});$('facade-strength').disabled=!event.target.checked;});
+$('facade-strength').addEventListener('input',event=>facadeLayer.setLook({strength:Number(event.target.value)/100}));
+// 與 isometric/orbit.html 預設相機一致：orbit yaw 135° = 主地圖 angle −45°；pitch 35.264° = tilt。
+$('facade-iso').addEventListener('click',()=>{if(exteriorReturn)return;view.angle=-Math.PI/4;view.tilt=Math.asin(1/Math.sqrt(3));redraw();});
 document.querySelectorAll('[data-action]').forEach(b=>b.addEventListener('click',()=>controls(b.dataset.action)));
 canvas.addEventListener('wheel',event=>{
   if(terrainFrame||mode==='photo')return;
@@ -1132,14 +1223,14 @@ for(const button of languageButtons)button.addEventListener('click',()=>{
   applyLanguage(next);
 });
 </script>
-<script src="engineering-link.js?v=20261202-fourlifts"></script>
-<script src="walk-geometry.js?v=20261202-yia-newasia"></script>
+<script src="engineering-link.js?v=walk-3d-2"></script>
+<script src="walk-geometry.js?v=walk-3d-1"></script>
 <script src="walk-network.js?v=20261202-fourlifts"></script>
 <script src="drawn-network.js?v=20261202-0709"></script>
 <script src="walk-for-green.js?v=20261202-fourlifts"></script>
 <script src="place-aliases.js?v=20261202-fourlifts"></script>
 <script src="yasumoto-passage.js?v=20261202-yia-newasia"></script>
-<script src="walk-planner.js?v=20261202-yia-newasia"></script>
+<script src="walk-planner.js?v=walk-3d-1"></script>
 <script src="walk-search.js?v=20261202-lee-bridge"></script>
 <script src="walk-guidance.js?v=20261202-yia-newasia"></script>
 <script src="route-playback.js?v=20261202-yia-newasia"></script>
@@ -1172,6 +1263,7 @@ else if(linkParams.get('building')==='H3'){
   showBuilding(library,true);
   requestAnimationFrame(inspectExterior);
 }
+if(linkParams.get('layer')==='3d')setFacade(true);
 const viewParam=(linkParams.get('view')||'').split(',').map(Number);
 if(viewParam.length===5&&viewParam.every(Number.isFinite)){const [x,y,zoom,angle,tilt]=viewParam;view={...view,x,y,zoom,angle,tilt};redraw();}
 </script>

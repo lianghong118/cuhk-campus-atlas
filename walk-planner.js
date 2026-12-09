@@ -592,7 +592,7 @@ function refreshPlanner(){
   $('walk-library-focus').hidden=picks[1]?.b?.code!=='H3'||!trip;
   if(!pointMode)return;
   syncPlaybackControls();
-  $('map-year').textContent=t('步行');$('map-caption').textContent=t(usingDrawn?'兩點選路 · 手繪路網':'兩點選路');
+  $('map-year').textContent=t('立體地圖');$('map-caption').textContent=t(usingDrawn?'兩點選路 · 手繪路網':'兩點選路');
   $('branch-key').hidden=true;
   const types=trip?.points.slice(1).map((b,i)=>edgeType(trip.points[i],b))||[];
   $('escalator-key').hidden=!types.includes('escalator');

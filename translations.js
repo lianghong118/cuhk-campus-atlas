@@ -1611,3 +1611,25 @@ for(const [source,hans,en] of [
 ]){
   atlasTranslations.en[source]=en;atlasTranslations['zh-Hans'][source]=hans;
 }
+// 實景立面圖層（2026-12-10）
+for(const [source,hans,en] of [
+  ['實景立面','实景立面','Real facades'],
+  ['AI 材質','AI 材质','AI materials'],
+  ['AI 材質強度','AI 材质强度','AI material strength'],
+  ['等距視角','等距视角','Isometric view'],
+  ['切換到等距視角','切换到等距视角','Switch to the isometric view'],
+  ['正在載入實景模型 {0}%','正在载入实景模型 {0}%','Loading the 3D models {0}%'],
+  ['此瀏覽器未提供 WebGL 2，維持平面地圖。','此浏览器未提供 WebGL 2，维持平面地图。','This browser has no WebGL 2, so the flat map stays on.'],
+  ['實景模型未能載入，維持平面地圖。','实景模型未能载入，维持平面地图。','The 3D models could not load, so the flat map stays on.'],
+  ['實景模型只反映現況；請切回「現況」及「地形與樓宇」配色。','实景模型只反映现况；请切回「现况」及「地形与楼宇」配色。','The 3D models show the campus today only. Switch back to “Present day” and the “Terrain and buildings” colours.'],
+  ['正在補入原始高清紋理…','正在补入原始高清纹理…','Loading original HD textures…'],
+  ['近景高清 · {0} 個建築模型','近景高清 · {0} 个建筑模型','Close-up HD · {0} building models'],
+  ['放大或選擇建築，載入原始高清紋理','放大或选择建筑，载入原始高清纹理','Zoom in or pick a building to load original HD textures'],
+  ['地政總署三維單體模型 · 高清原圖；AI 材質為示意配色，非實測立面','地政总署三维单体模型 · 高清原图；AI 材质为示意配色，非实测立面','Lands Department 3D building models · original HD images; AI materials are an illustrative palette, not surveyed facades'],
+  ['模型來源與核對 ↗','模型来源与核对 ↗','Model sources and checks ↗']
+]){
+  atlasTranslations.en[source]=en;atlasTranslations['zh-Hans'][source]=hans;
+}
+for(const [source,hans,en] of [['立體地圖','立体地图','3D map']]){
+  atlasTranslations.en[source]=en;atlasTranslations['zh-Hans'][source]=hans;
+}
