@@ -38,9 +38,14 @@ void main(){
   // Stronger common palette, with restrained original hue retained for landmarks.
   float cleanLum=mix(lum,smoothstep(.06,.92,lum),.7*strength);
   material*=cleanLum/max(luma(material),.01);
-  vec3 clean=mix(source,material,.79*strength);
-  clean=mix(clean,vec3(cleanLum),.08*strength);
-  outRgb=clamp(clean*vrgb,0.,1.);
+  // 主地圖版：保留更多原圖色相、提高飽和並略為暖調，減少整體偏灰；不加任何窗格或細部。
+  vec3 clean=mix(source,material,.5*strength);
+  clean=mix(vec3(luma(clean)),clean,1.+.85*strength);
+  // 日光分級：受光面偏暖、背光面偏冷，加強明暗對比，取代原來一片灰白。
+  float sun=smoothstep(.45,.95,luma(vrgb));
+  vec3 grade=mix(vec3(.9,.95,1.06),vec3(1.08,1.02,.9),sun);
+  vec3 light=pow(vrgb,vec3(1.+.25*strength));
+  outRgb=clamp(clean*light*mix(vec3(1.),grade,strength)*(1.+.04*strength),0.,1.);
  }
  if(relief)outRgb=vec3(.85,.86,.81)*(.40+.65*max(max(vrgb.r,vrgb.g),vrgb.b));outColor=vec4(outRgb,1.);
 }`;

@@ -247,7 +247,7 @@ html.terrain-frame, .terrain-frame body, .terrain-frame main, .terrain-frame .at
 <script src="building-story.js?v=story-1"></script>
 <script src="campus-photo.js"></script>
 <script src="isometric/hd-view.js?v=walk-3d-1"></script>
-<script src="atlas-3d-layer.js?v=walk-3d-3"></script>
+<script src="atlas-3d-layer.js?v=walk-3d-5"></script>
 <script>
 const $ = id => document.getElementById(id);
 const languageButtons=[...document.querySelectorAll('[data-language]')];
@@ -316,11 +316,12 @@ const collegeColours = {
   12: ['#43a6be', '#25849c', '#155d71'],
   13: ['#9a9a91', '#74746a', '#595951'],
 };
+// 2026-12-10：飽和度提高約 35%，讓樓宇不再偏灰（明度不變）。
 const terrainMaterials={
-  1:['#efe8d3','#cebea1','#aca48e'],2:['#ebc998','#c9a97d','#aa8c69'],
-  3:['#d9b8ab','#b89587','#9b8074'],4:['#c0cfb5','#a0b198','#899b84'],
-  5:['#c8c9dc','#a5a7bd','#8e91a5'],7:['#c8d5d8','#a0b9bb','#8b9fa1'],
-  8:['#cbd0ad','#a9b38c','#929779'],9:['#cbd2dc','#a7b4c6','#8a99ae']
+  1:['#f4eace','#d6c099','#b1a689'],2:['#facc89','#d6ab70','#b58d5e'],
+  3:['#e1b4a3','#c1917e','#a27d6d'],4:['#bfd4b0','#9eb594','#879f80'],
+  5:['#c4c6e0','#a1a3c1','#8a8ea9'],7:['#c5d7db','#9bbdc0','#87a2a5'],
+  8:['#cfd6a7','#acba85','#959c74'],9:['#c8d1df','#a2b3cb','#8498b4']
 };
 const terrainLandmarks=new Set(['H23A','H24','H3','H32','H1','H30','U4','C39A','N3','XUCWT','C4','S7']);
 const collegeLabels = new Map(atlasData.areaLabels);
