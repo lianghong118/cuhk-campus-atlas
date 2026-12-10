@@ -28,7 +28,8 @@
     const summerness=(1-Math.cos((month-0.5)/12*2*Math.PI))/2;
     const sunrise=6.7-summerness, sunset=17.75+summerness*1.4;
     const time=hour<sunrise-.6||hour>=sunset+.7?'night':hour<sunrise+1?'dawn':hour>=sunset-.8?'dusk':'day';
-    return {season,time};
+    const start=Date.UTC(new Date().getUTCFullYear(),0,0),day=Math.floor((Date.now()+8*3600e3-start)/864e5);
+    return {season,time,hour,day};
   }
 
   let saved={};
@@ -36,7 +37,8 @@
   // Summer by day is the map's original look, so it stays the default.
   const choice={season:['now','spring','summer','autumn','winter'].includes(saved.season)?saved.season:'summer',
     time:['now','dawn','day','dusk','night'].includes(saved.time)?saved.time:'day'};
-  const resolved=()=>{const now=hongKongNow();return {season:choice.season==='now'?now.season:choice.season,time:choice.time==='now'?now.time:choice.time};};
+  const resolved=()=>{const now=hongKongNow();return {season:choice.season==='now'?now.season:choice.season,time:choice.time==='now'?now.time:choice.time,
+    hour:choice.time==='now'?now.hour:null,day:choice.season==='now'?now.day:null};};
 
   // --- Vegetation and slopes -------------------------------------------------------------
   const hslPattern=/^hsl\(([\d.]+) ([\d.]+)% ([\d.]+)%\)$/;
@@ -89,7 +91,9 @@
     const {time}=resolved(),l=light[time];
     // 實景立面打開時，2D 畫布在模型處是透明的；改用 #facade-tint 以 multiply 混合覆蓋 WebGL 模型。
     const facadeOn=map.dataset.facade==='on',tintEl=document.getElementById('facade-tint');
-    if(tintEl){tintEl.style.background=l.tint||'transparent';tintEl.style.opacity=facadeOn&&l.tint?l.alpha:0;}
+    // 立體模型已有真實日照（WebGL 天空與陽光）時，不再疊加整片色調。
+    const glLit=typeof facadeLayer!=='undefined'&&facadeLayer.nature;
+    if(tintEl){tintEl.style.background=l.tint||'transparent';tintEl.style.opacity=facadeOn&&l.tint&&!glLit?l.alpha:0;}
     if(!l.tint)return;
     ctx.save();
     if(!facadeOn){ctx.globalCompositeOperation='multiply';ctx.globalAlpha=l.alpha;ctx.fillStyle=l.tint;ctx.fillRect(0,0,w,h);}
@@ -151,6 +155,7 @@
   function update(){
     const {season,time}=resolved();
     applySeason(season);
+    if(typeof facadeLayer!=='undefined')facadeLayer.setEnvironment(resolved());
     map.style.background=light[time].sky;
     map.classList.toggle('atmosphere-dark',time==='night');
     if(typeof redraw==='function')redraw();

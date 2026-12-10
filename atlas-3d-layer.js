@@ -3,13 +3,20 @@
    isometric/orbit-assets 的地政總署原生模型。頂點、UV、紋理均原樣使用，
    著色器與 isometric/orbit.js 相同（含 AI 材質美化）。 */
 function createAtlas3DLayer({canvas,base='isometric/',status,onReady,groundRef}){
-  const vertex=`#version 300 es
+  const orthoVertex=`#version 300 es
 layout(location=0) in vec3 position;layout(location=1) in vec2 uv;layout(location=2) in vec3 rgb;layout(location=3) in float cell;
 uniform mat3 axes;uniform vec3 target,scale;out vec2 vuv;out vec3 vrgb;out vec3 world;flat out int slot;
 void main(){vec3 p=axes*(position-target);gl_Position=vec4(p*scale,1.);vuv=uv;vrgb=rgb;world=position;slot=int(cell+.5);}`;
+  // 主程序改用 4×4 矩陣：等距視角時為正交矩陣，穿梭時為透視矩陣。
+  const vertex=`#version 300 es
+layout(location=0) in vec3 position;layout(location=1) in vec2 uv;layout(location=2) in vec3 rgb;layout(location=3) in float cell;
+uniform mat4 viewProj;out vec2 vuv;out vec3 vrgb;out vec3 world;flat out int slot;
+void main(){gl_Position=viewProj*vec4(position,1.);vuv=uv;vrgb=rgb;world=position;slot=int(cell+.5);}`;
   const fragment=`#version 300 es
 precision highp float;in vec2 vuv;in vec3 vrgb;in vec3 world;flat in int slot;
 uniform sampler2D tex,aiTex;uniform bool relief,building,beautify;uniform float atlasSlot,atlasGrid,strength;out vec4 outColor;
+uniform bool ground,lightOn;uniform int outMode;uniform vec3 seasonTint;
+${NATURE_GLSL}
 float luma(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
 void main(){
  vec4 c=vec4(1.);vec2 p=fract(vuv),factor=vec2(1.);
@@ -18,6 +25,8 @@ void main(){
   c=textureGrad(tex,p,dFdx(vuv)*factor,dFdy(vuv)*factor);if(c.a<.39)discard;
  }
  vec3 source=c.rgb;
+ if(outMode==1){outColor=building?vec4(1,0,1,1):vec4(source*vrgb,1.);return;}
+ if(outMode==2){float d=clamp((world.z+50.)/600.,0.,1.)*16777215.;outColor=vec4(floor(d/65536.)/255.,mod(floor(d/256.),256.)/255.,mod(d,256.)/255.,1.);return;}
  if(building&&beautify&&!relief&&slot!=255){
   // Local detail enhancement follows the existing UV pixels, never adds windows.
   vec2 texel=1./vec2(textureSize(tex,0));vec2 uvMin=vec2(0.),uvMax=vec2(1.);
@@ -47,9 +56,33 @@ void main(){
   vec3 light=pow(vrgb,vec3(1.+.25*strength));
   outRgb=clamp(clean*light*mix(vec3(1.),grade,strength)*(1.+.04*strength),0.,1.);
  }
- if(relief)outRgb=vec3(.85,.86,.81)*(.40+.65*max(max(vrgb.r,vrgb.g),vrgb.b));outColor=vec4(outRgb,1.);
+ if(relief)outRgb=vec3(.85,.86,.81)*(.40+.65*max(max(vrgb.r,vrgb.g),vrgb.b));
+ else if(lightOn){
+  // 日照：太陽方向、陰影貼圖、雲影；地面綠地隨季節轉色；湖面反映天空。
+  vec3 n=normalize(cross(dFdx(world),dFdy(world)));vec3 v=toEye(world);if(dot(n,v)<0.)n=-n;
+  vec3 alb=outRgb;float wm=0.;
+  if(ground){
+   // 綠地：由淡綠的地圖色改為隨季節變化的草木地面，帶自然的深淺斑駁。
+   float gm=smoothstep(.01,.06,alb.g-max(alb.r,alb.b));
+   vec3 grass=seasonTint*(.72+.5*noise2(world.xy*.045))*(.88+.24*noise2(world.xy*.6));
+   alb=mix(alb,grass,gm*.9);
+   wm=smoothstep(.03,.1,source.b-source.r)*smoothstep(-.03,.02,source.b-source.g)*step(abs(n.z),2.)*smoothstep(.9,.98,n.z);
+  }
+  alb=mix(alb,vec3(.07,.19,.24),wm*.65);
+  vec3 lit=lightSurface(alb,world,n,1.);
+  if(wm>0.){
+   vec3 wn=normalize(vec3((noise2(world.xy*.35+time*.5)-.5)*.14,(noise2(world.yx*.31-time*.4)-.5)*.14,1.));
+   vec3 r=reflect(-v,wn);vec3 sky=skyBase(normalize(vec3(r.xy,abs(r.z)+.02)));
+   float fr=.04+.96*pow(1.-max(dot(v,wn),0.),5.);
+   vec3 spec=sunCol*pow(max(dot(r,sunDir),0.),260.)*5.*sunShadow(world,n);
+   lit=mix(lit,sky*exposure,clamp(fr*.85+.18,0.,1.)*wm)+spec*wm;
+  }
+  outRgb=applyFog(lit,world);
+ }
+ outColor=vec4(outRgb,1.);
 }`;
   let gl=null,engine=null,loading=null,error='',frame=null,pending=false,hd=null;
+  let hdPicked=0,modelTrees=[],nature=null,pendingEnv=null,shadowProgram=null,shadowScene=null,drawGeometry=null,fly=null,clock0=performance.now();
   let depthProgram=null,depthTarget=null,depthMap=null,depthFrame=null,paintCount=0,groundGrid=null;
   const depthFragment=`#version 300 es
 precision highp float;out vec4 outColor;
@@ -66,6 +99,18 @@ void main(){float d=gl_FragCoord.z*16777215.;outColor=vec4(floor(d/65536.)/255.,
     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
     const anis=gl.getExtension('EXT_texture_filter_anisotropic');if(anis)gl.texParameterf(gl.TEXTURE_2D,anis.TEXTURE_MAX_ANISOTROPY_EXT,Math.min(8,gl.getParameter(anis.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
     return t;
+  }
+  // 地政總署模型中的樹（family 2）：以三角形連通分量分出每棵樹，取其位置、底部高程與高度。
+  function extractTrees(floats,index){
+    const n=floats.length/6,parent=new Int32Array(n);for(let i=0;i<n;i++)parent[i]=i;
+    const find=a=>{while(parent[a]!==a){parent[a]=parent[parent[a]];a=parent[a]}return a};
+    for(let t=0;t<index.length;t+=3){const a=find(index[t]),b=find(index[t+1]),c=find(index[t+2]);parent[b]=a;parent[c]=a;parent[find(index[t+2])]=a}
+    const box=new Map();
+    for(let i=0;i<n;i++){const r=find(i),x=floats[i*6],y=floats[i*6+1],z=floats[i*6+2];let b=box.get(r);
+      if(!b)box.set(r,b=[x,y,z,x,y,z]);else{b[0]=Math.min(b[0],x);b[1]=Math.min(b[1],y);b[2]=Math.min(b[2],z);b[3]=Math.max(b[3],x);b[4]=Math.max(b[4],y);b[5]=Math.max(b[5],z)}}
+    const out=[];
+    for(const b of box.values()){const h=b[5]-b[2],w=Math.max(b[3]-b[0],b[4]-b[1]);if(h<1.5||h>45||w>40)continue;out.push([(b[0]+b[3])/2,(b[1]+b[4])/2,b[2],h,w])}
+    return out;
   }
   async function init(){
     gl=canvas.getContext('webgl2',{alpha:true,premultipliedAlpha:true,antialias:true,stencil:true});
@@ -98,16 +143,35 @@ void main(){float d=gl_FragCoord.z*16777215.;outColor=vec4(floor(d/65536.)/255.,
       [[3,gl.FLOAT,false,0],[2,gl.FLOAT,false,12],[3,gl.UNSIGNED_BYTE,true,20],[1,gl.UNSIGNED_BYTE,false,23]].forEach(([num,type,norm,off],i)=>{gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,num,type,norm,24,off)});
       const idx=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,idx);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint32Array(data,offset+vertices*24,indices),gl.STATIC_DRAW);
       batches.push({...batch,vao});
+      if(batch.family===2)modelTrees=extractTrees(new Float32Array(data,offset,vertices*6),new Uint32Array(data,offset+vertices*24,indices));
       if(batch.family===0&&groundRef)collectGround(new Float32Array(data,offset,vertices*6),new Uint32Array(data,offset+vertices*24,indices));
     }
     finishGround();
-    depthProgram=gl.createProgram();gl.attachShader(depthProgram,shader(gl.VERTEX_SHADER,vertex));gl.attachShader(depthProgram,shader(gl.FRAGMENT_SHADER,depthFragment));gl.linkProgram(depthProgram);
+    depthProgram=gl.createProgram();gl.attachShader(depthProgram,shader(gl.VERTEX_SHADER,orthoVertex));gl.attachShader(depthProgram,shader(gl.FRAGMENT_SHADER,depthFragment));gl.linkProgram(depthProgram);
     if(!gl.getProgramParameter(depthProgram,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(depthProgram));
     gl.useProgram(prog);
-    engine={prog,du:Object.fromEntries(['axes','target','scale'].map(n=>[n,gl.getUniformLocation(depthProgram,n)])),batches,textures,u:Object.fromEntries(['axes','target','scale','relief','building','beautify','strength','atlasSlot','atlasGrid','tex','aiTex'].map(n=>[n,gl.getUniformLocation(prog,n)]))};
-    gl.uniform1i(engine.u.tex,0);gl.uniform1i(engine.u.aiTex,1);gl.uniform1f(engine.u.atlasSlot,meta.atlasSlot||256);gl.uniform1f(engine.u.atlasGrid,meta.atlasGrid||8);
+    engine={prog,du:Object.fromEntries(['axes','target','scale'].map(n=>[n,gl.getUniformLocation(depthProgram,n)])),batches,textures,u:Object.fromEntries(['viewProj','relief','building','beautify','strength','atlasSlot','atlasGrid','tex','aiTex','ground','lightOn','outMode','seasonTint'].map(n=>[n,gl.getUniformLocation(prog,n)]))};
+    gl.uniform1i(engine.u.tex,0);gl.uniform1i(engine.u.aiTex,1);gl.uniform1i(gl.getUniformLocation(prog,'shadowMap'),2);gl.uniform1f(engine.u.atlasSlot,meta.atlasSlot||256);gl.uniform1f(engine.u.atlasGrid,meta.atlasGrid||8);
     gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,aiTexture);gl.activeTexture(gl.TEXTURE0);
     gl.enable(gl.DEPTH_TEST);gl.enable(gl.STENCIL_TEST);gl.clearColor(0,0,0,0);
+    if(typeof createAtlasNature==='function'){
+      try{
+        nature=createAtlasNature(gl);if(pendingEnv)nature.environment(pendingEnv);
+        shadowProgram=gl.createProgram();gl.attachShader(shadowProgram,shader(gl.VERTEX_SHADER,vertex));
+        gl.attachShader(shadowProgram,shader(gl.FRAGMENT_SHADER,`#version 300 es
+precision highp float;out vec4 o;void main(){o=vec4(1.);}`));gl.linkProgram(shadowProgram);
+        const sp=gl.getUniformLocation(shadowProgram,'viewProj');
+        drawGeometry=(m,skip2=true)=>{for(const b of engine.batches){if(skip2&&b.family===2)continue;gl.bindVertexArray(b.vao);gl.drawElements(gl.TRIANGLES,b.indices,gl.UNSIGNED_INT,0)}};
+        shadowScene=m=>{gl.useProgram(shadowProgram);gl.uniformMatrix4fv(sp,false,m);drawGeometry(m)};
+        // 樹木位置：俯視讀取模型地面顏色與高程。
+        nature.plantTrees(modelTrees,(m,mode)=>{
+          gl.useProgram(prog);gl.uniformMatrix4fv(engine.u.viewProj,false,m);gl.uniform1i(engine.u.outMode,mode);gl.disable(gl.STENCIL_TEST);
+          for(const b of engine.batches){if(b.family===2)continue;gl.uniform1i(engine.u.building,!!b.building||b.family===1);gl.bindTexture(gl.TEXTURE_2D,engine.textures[Math.max(0,b.page)]);gl.bindVertexArray(b.vao);gl.drawElements(gl.TRIANGLES,b.indices,gl.UNSIGNED_INT,0)}
+          gl.uniform1i(engine.u.outMode,0);gl.enable(gl.STENCIL_TEST);
+        });
+        gl.useProgram(prog);
+      }catch(e){console.warn('天空與樹木未能啟用',e);nature=null}
+    }
     report({key:'ready'});
     if(zip&&typeof createAtlasHD==='function'){
       createAtlasHD(gl,schedule,{set textContent(text){report({key:'hd',text})},dataset:{}},base+'orbit-assets/')
@@ -185,7 +249,7 @@ void main(){float d=gl_FragCoord.z*16777215.;outColor=vec4(floor(d/65536.)/255.,
   }
   function schedule(){if(!pending){pending=true;requestAnimationFrame(()=>{pending=false;paint()})}}
   // frame: {width,height,scale,angle,tilt,pivot:[x,y,zMpd],centerY}，與主地圖 project() 同一投影。
-  function render(next){frame=next;canvas.hidden=!next;if(next)paint()}
+  function render(next){if(fly&&!next)return;frame=next;canvas.hidden=!next;if(next)paint()}
   function axesFor(f){
     const c=Math.cos(f.angle),s=Math.sin(f.angle),st=Math.sin(f.tilt),ct=Math.cos(f.tilt);
     return [[c,-s,0],[s*st,c*st,-ct],[s*ct,c*ct,st]];
@@ -196,27 +260,73 @@ void main(){float d=gl_FragCoord.z*16777215.;outColor=vec4(floor(d/65536.)/255.,
     const shift=(f.centerY-f.height/2)/f.scale,target=f.pivot.map((v,i)=>v-a[1][i]*shift);
     return {a,target};
   }
+  function mat4Ortho(a,target,S){
+    const m=new Float32Array(16);
+    for(let r=0;r<3;r++){for(let c=0;c<3;c++)m[c*4+r]=S[r]*a[r][c];m[12+r]=-S[r]*(a[r][0]*target[0]+a[r][1]*target[1]+a[r][2]*target[2])}
+    m[15]=1;return m;
+  }
+  const seasonTints={spring:[.42,.56,.24],summer:[.33,.5,.2],autumn:[.45,.5,.23],winter:[.47,.47,.29]};
   function paint(){
     if(!engine||!frame)return;
     paintCount++;
-    const f=frame,dpr=Math.min(devicePixelRatio||1,2),w=f.width,h=f.height;
+    // 穿梭時每秒重畫多次，降低解像度換取流暢。
+    const f=frame,dpr=Math.min(devicePixelRatio||1,fly?1.25:2),w=f.width,h=f.height;
     if(canvas.width!==Math.round(w*dpr)||canvas.height!==Math.round(h*dpr)){canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr)}
-    const {a,target}=cameraFor(f),u=engine.u;
+    const {a,target}=cameraFor(f),u=engine.u,time=(performance.now()-clock0)/1000;
+    let viewProj,cam,skyInv,skyEye;
+    if(fly&&nature){
+      const cp=Math.cos(fly.pitch),fwd=[Math.cos(fly.yaw)*cp,Math.sin(fly.yaw)*cp,Math.sin(fly.pitch)];
+      viewProj=nature.perspective(fly.fov||1.05,w/h,.6,9000,fly.pos,fwd);skyInv=nature.invert(viewProj);skyEye=fly.pos;
+      cam={persp:true,eye:fly.pos,fwd,time,treeCenter:fly.pos,treeRadius:150};
+    }else{
+      viewProj=mat4Ortho(a,target,[2*f.scale/w,-2*f.scale/h,-1/4500]);
+      const fwd=a[2].map(v=>-v),span=w/f.scale;
+      // 等距視角的天空背景：用同一方位、略為仰視的虛擬透視相機繪製。
+      const hz=Math.hypot(fwd[0],fwd[1])||1,yaw=Math.atan2(fwd[1]/hz,fwd[0]/hz),pitch=.32;
+      const skyFwd=[Math.cos(yaw)*Math.cos(pitch),Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch)];
+      skyEye=[target[0],target[1],260];skyInv=nature?nature.invert(nature.perspective(.95,w/h,1,9000,skyEye,skyFwd)):null;
+      cam={persp:false,eye:target.map((v,i)=>v-fwd[i]*3000),fwd,time,treeCenter:target,treeRadius:span<1100?span*.55:0};
+    }
     gl.viewport(0,0,canvas.width,canvas.height);gl.stencilMask(255);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT|gl.STENCIL_BUFFER_BIT);
-    gl.uniformMatrix3fv(u.axes,false,[a[0][0],a[1][0],a[2][0],a[0][1],a[1][1],a[2][1],a[0][2],a[1][2],a[2][2]]);
-    gl.uniform3fv(u.target,target);gl.uniform3f(u.scale,2*f.scale/w,-2*f.scale/h,-1/4500);
+    const lightOn=!!nature&&look.environment!==false&&!window.__nd?.noLight;
+    if(lightOn){
+      nature.updateShadow(shadowScene);
+      gl.viewport(0,0,canvas.width,canvas.height);
+      nature.drawSky(skyInv,skyEye,cam);
+      nature.setEnv(engine.prog,cam);
+    }
+    gl.useProgram(engine.prog);
+    gl.uniformMatrix4fv(u.viewProj,false,viewProj);gl.uniform1i(u.lightOn,lightOn);gl.uniform1i(u.outMode,0);
+    gl.uniform3fv(u.seasonTint,seasonTints[nature?.env?.season]||[1,1,1]);
     gl.uniform1i(u.relief,false);gl.uniform1i(u.beautify,look.beautify);gl.uniform1f(u.strength,look.strength);
     canvas.dataset.appearance=look.beautify?'ai-material':'original';
-    let hdDrawn=false;if(hd)hd.select({target,scale:f.scale},a,w,h);
+    let hdDrawn=false;
+    if(hd){
+      if(fly&&cam.persp){if(performance.now()-hdPicked>1500){hdPicked=performance.now();
+        // 穿梭時以鏡頭前方 90 m 處為中心挑選高清紋理的模型。
+        const right=[Math.sin(fly.yaw),-Math.cos(fly.yaw),0],up=[-Math.cos(fly.yaw)*Math.sin(fly.pitch),-Math.sin(fly.yaw)*Math.sin(fly.pitch),Math.cos(fly.pitch)].map(v=>-v);
+        const center=fly.pos.map((v,i)=>v+cam.fwd[i]*90);
+        hd.select({target:center,scale:w/240},[right,up,cam.fwd.map(v=>-v)],w,h);
+      }}else hd.select({target,scale:f.scale},a,w,h);
+    }
+    gl.activeTexture(gl.TEXTURE0);
     for(const b of engine.batches){
       if(b.family===2&&!hdDrawn){hd?.draw(u);hdDrawn=true}
+      // 開啟日照與真實感樹木時，以新樹取代模型原有的簡化樹。
+      if(b.family===2&&lightOn&&nature.treeCount)continue;
       gl.stencilFunc(b.family===2?gl.EQUAL:gl.ALWAYS,b.family===1?1:0,255);gl.stencilMask(b.family===1?255:0);gl.stencilOp(gl.KEEP,gl.KEEP,b.family===1?gl.REPLACE:gl.KEEP);
+      gl.uniform1i(u.ground,b.family===0);
       gl.uniform1i(u.building,!!b.building);gl.bindTexture(gl.TEXTURE_2D,engine.textures[Math.max(0,b.page)]);gl.bindVertexArray(b.vao);gl.drawElements(gl.TRIANGLES,b.indices,gl.UNSIGNED_INT,0);
     }
     if(!hdDrawn)hd?.draw(u);
+    gl.uniform1i(u.ground,false);
+    if(lightOn)nature.drawTrees(viewProj,cam);
+    gl.useProgram(engine.prog);
     canvas.dataset.ready='true';
   }
+  function setEnvironment(next){pendingEnv=next;if(nature){nature.environment(next);schedule()}}
+  function setFly(next){fly=next;if(fly)canvas.hidden=false;schedule()}
   function setLook(next){Object.assign(look,next);schedule()}
   function release(){if(hd?.releaseAll)hd.releaseAll()}
-  return {ensure,render,setLook,release,hidden,groundDelta,get ready(){return Boolean(engine)},get error(){return error},get look(){return {...look}}};
+  return {ensure,render,setLook,release,hidden,groundDelta,setEnvironment,setFly,paintNow(){paint()},get nature(){return nature},get ready(){return Boolean(engine)},get error(){return error},get look(){return {...look}}};
 }
