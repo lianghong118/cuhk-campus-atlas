@@ -1,0 +1,236 @@
+'use strict';
+(()=>{
+  if(terrainFrame)return;
+  const tr=(tc,sc,en)=>language==='en'?en:language==='zh-Hans'?sc:tc;
+  const bar=document.createElement('div');bar.id='atlas-tools';
+  bar.innerHTML=`<div class="dimension"><button id="flat-view">2D</button><button id="solid-view">3D</button></div>
+    <span id="layer-state"></span><div class="destinations">
+    <button id="archive-open"></button><select id="camera-select"></select><button id="film-open"></button>
+    <button id="settings-open" aria-expanded="false" aria-controls="facade-panel"></button></div>`;
+  document.querySelector('.atlas').before(bar);
+  const dialog=(id,body)=>{
+    const d=document.createElement('dialog');d.className='atlas-dialog';d.id=id;
+    d.setAttribute('aria-labelledby',id+'-title');
+    d.innerHTML='<div class="dialog-top"><h2 id="'+id+'-title"></h2><button type="button">×</button></div>'+body;
+    document.body.append(d);d.querySelector('button').onclick=()=>d.close();
+    d.onclick=e=>{
+      const r=d.getBoundingClientRect();
+      if(e.target===d&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom))d.close();
+    };
+    d.onkeydown=e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();d.close()}};
+    return d;
+  };
+  const film=dialog('film','<video id="campus-video" controls playsinline preload="none"></video><p class="hint" id="film-note"></p>');
+  const video=$('campus-video');
+  $('film-open').onclick=()=>{
+    if(window.campusFly?.active)campusFly.close();window.rehearsal?.stop();stop();
+    if(!video.getAttribute('src'))video.src='blender/campus-film.mp4';
+    film.showModal();video.play().catch(()=>{});
+  };
+  film.onclose=()=>video.pause();
+  const archive=dialog('archive',`<p class="hint" id="archive-note"></p><div class="archive-inputs"><input type="search" id="archive-query">
+  <select id="archive-filter"></select></div><div id="archive-count"></div><div id="archive-list"></div>`);
+  const phases=()=>({
+    start:tr('動工','动工','Groundbreaking'),construction:tr('施工','施工','Construction'),
+    done:tr('竣工','竣工','Completion'),open:tr('啟用','启用','Opening'),
+    works:tr('擴建／翻新','扩建／翻新','Alterations'),map:tr('校圖首見','校图首见','First map')
+  });
+  function phaseList(id,year=Infinity){
+    const info=window.buildingEvidence?.records[id];
+    if(!info)return null;
+    const list=document.createElement('dl');list.className='phase-list';
+    for(const [key,label] of Object.entries(phases())){
+      const values=info.phases[key]||[],dates=Array.isArray(values)?values:[values];
+      const cell=document.createElement('div'),term=document.createElement('dt'),value=document.createElement('dd');
+      term.textContent=label;
+      value.textContent=(key==='map'?dates.slice(0,1):dates).join(' · ')||tr('待查','待查','Unknown');
+      if(!dates.length||dates.every(y=>+y>year))cell.className='pending';
+      cell.append(term,value);list.append(cell);
+    }
+    return list;
+  }
+  function directory(){
+    const query=$('archive-query').value.trim().toLowerCase(),filter=$('archive-filter').value;
+    const list=$('archive-list');list.replaceChildren();
+    const records=window.buildingEvidence?.records||{};
+    for(const b of ordered){
+      const info=records[b.id],ph=info?.phases||{};
+      if(query&&![b.code,b.name,zhHans(b.name),b.en,...b.aliases||[]].join(' ').toLowerCase().includes(query))continue;
+      if(filter==='unknown'?ph.done?.length:filter&&!ph[filter]?.length)continue;
+      const button=section('button','','archive-row'),name=section('span',labelFor(b));
+      button.append(name,phaseList(b.id)||section('small','—'));
+      button.onclick=()=>{
+        archive.close();stop();if(mode!=='history')setMode('history');
+        if(!state(b)){
+          const i=snapshots.findLastIndex((_,i)=>state(b,i));
+          if(i>=0)setYear(i);
+        }
+        showBuilding(b,Boolean(b.point),true);
+        $('building-story').scrollIntoView({block:'nearest'});
+      };
+      list.append(button);
+    }
+    $('archive-count').textContent=list.childElementCount+' / '+buildings.length+'  ·  '+tr('選取樓宇查看地圖及原始出處','选择楼宇查看地图及原始出处','Select a building for location and sources');
+    list.scrollTop=0;
+  }
+  $('archive-open').onclick=()=>{if(window.campusFly?.active)campusFly.close();window.rehearsal?.stop();stop();directory();archive.showModal();$('archive-query').focus()};
+  $('archive-query').oninput=directory;$('archive-filter').onchange=directory;
+  const info=document.createElement('a');info.href='https://github.com/lianghong118/cuhk-campus-atlas/blob/main/blender/README.md';info.target='_blank';info.rel='noopener';
+  const sources=document.querySelector('details.about');
+  const details=document.createElement('p');
+  if(sources)sources.querySelector('summary').after(details);
+  const select=$('camera-select'),settings=$('settings-open'),map=$('map');
+  function configure(on){
+    map.classList.toggle('show-settings',on);settings.setAttribute('aria-expanded',String(on));
+  }
+  function sync(){
+    const photo=mode==='photo';
+    if(mode==='route'){
+      const label=flatMap?tr('步行地圖','步行地图','Walking map'):tr('三維校園','三维校园','3D campus');
+      if($('map-year').textContent!==label)$('map-year').textContent=label;
+    }
+    map.classList.toggle('walk-mode',mode==='route');
+    const help=flatMap?'© OpenStreetMap · Lands Department / CSDI':t('拖動旋轉 · Shift＋拖動平移 · 地政總署／CSDI · © OpenStreetMap');
+    if($('map-help').textContent!==help)$('map-help').textContent=help;
+    bar.hidden=photo||!!exteriorReturn;
+    if(bar.hidden)return;
+    const current=mode==='route'||active===latest;
+    const literal=facadeWanted&&facadeAllowed(),labels=$('layer-state');
+    $('flat-view').setAttribute('aria-pressed',flatMap);
+    $('solid-view').setAttribute('aria-pressed',!flatMap);
+    document.documentElement.classList.toggle('flat-map',flatMap);
+    settings.hidden=flatMap;
+    if(flatMap)configure(false);
+    const ids=facadeLayer.blender?.ids||[];
+    let note=flatMap?tr('正北向上 · 拖動平移','正北向上 · 拖动平移','North up · Drag to pan')
+      :!current?tr('歷史體量示意','历史体量示意','Period massing')
+      :!literal?tr('體量示意 · 拖動旋轉','体量示意 · 拖动旋转','Massing · Drag to orbit')
+      :facadeLayer.error?tr('實景未載入 · 體量示意','实景未载入 · 体量示意','Models unavailable · Massing')
+      :!facadeLayer.ready?tr('載入三維校園','载入三维校园','Loading 3D')+' '+(facadeLoad.percent||0)+'%'
+      :ids.length===4?tr('Blender 地標 · 拖動旋轉','Blender 地标 · 拖动旋转','Blender landmarks · Drag to orbit')
+      :tr('部分模型未載入','部分模型未载入','Some models unavailable');
+    if(labels.textContent!==note)labels.textContent=note;
+  }
+  const here=document.createElement('button');here.id='walk-here';$('library-focus').after(here);
+  here.onclick=()=>{
+    const goal=plannerPlaces.find(p=>p.id===chosen);
+    if(!goal)return;
+    setMode('route');picks=[null,null];pickSlot=0;
+    selectPlannerBuilding(plannerPlaces.find(p=>p.code==='XMTRN'));
+    selectPlannerBuilding(goal);fitPlannerView();map.scrollIntoView({block:'nearest'});
+  };
+  function localize(){
+    details.textContent=tr(
+      'Blender 地標與山海於 2026 年 12 月 13 日由同一工程匯出。未圓湖 6.86 mPD 與合一亭池面 141.75 mPD 屬估算。樹位、橋高、立面與雕塑細節為示意。試走時隱藏沿線遮擋視線的示意樹。',
+      'Blender 地标与山海于 2026 年 12 月 13 日由同一工程导出。未圆湖 6.86 mPD 与合一亭池面 141.75 mPD 属估算。树位、桥高、立面与雕塑细节为示意。试走时隐藏沿线挡住视线的示意树。',
+      'The Blender landmarks and regional mesh were exported together on 13 December 2026. Lake and pool levels of 6.86 and 141.75 mPD are estimates. Trees, bridge heights, facades and sculpture details are illustrative. Trees obscuring the path are hidden during rehearsal.');
+    info.textContent=tr('地標模型說明 ↗','地标模型说明 ↗','Landmark model notes ↗');
+    details.append(' ',info);
+    here.textContent=tr('由大學站步行至此','由大学站步行至此','Walk here from University Station');
+    $('history-mode').textContent=tr('校園變遷','校园变迁','Campus history');
+    $('route-mode').textContent=tr('步行找路','步行找路','Walking');
+    document.querySelector('#route-panel h2').textContent=tr('規劃步行路線','规划步行路线','Plan your walk');
+    $('class-example').textContent=tr('新生路線 · 大學站 → 圖書館（四梯）','新生路线 · 大学站 → 图书馆（四梯）','University Station → Library · 4 lifts');
+    $('flat-view').title=tr('平面地圖','平面地图','Plan view');
+    $('solid-view').title=tr('立體地圖','立体地图','3D view');
+    $('archive-open').textContent=tr('校舍年表','校舍年表','Buildings');
+    $('archive-title').textContent=tr('校舍興建與變遷','校舍兴建与变迁','Building histories');
+    $('archive-note').textContent=tr('校圖首見只表示已收錄圖版中最早可辨的年份。待查表示現有資料不足。','校图首见只表示已收录图版中最早可辨的年份。待查表示现有资料不足。','First map means the earliest identifiable appearance in the collected maps. Unknown dates need further evidence.');
+    $('archive-query').value='';
+    $('archive-query').placeholder=tr('樓宇編號、中英文名稱','楼宇编号、中英文名称','Building code or name');
+    $('archive-query').setAttribute('aria-label',$('archive-query').placeholder);
+    $('archive-filter').replaceChildren(new Option(tr('全部紀錄','全部记录','All records'),''),...Object.entries(phases()).map(([k,v])=>new Option(v,k)),new Option(tr('竣工年待查','竣工年待查','Completion unknown'),'unknown'));
+    $('archive-filter').setAttribute('aria-label',tr('按年代資料篩選','按年代资料筛选','Filter by evidence'));
+    $('film-title').textContent=tr('山城漫遊','山城漫游','Around the campus')+'  /  Blender';
+    $('film-open').textContent='▶ '+tr('漫遊','漫游','Film')+' 30s';
+    $('film-note').textContent=tr('Blender 場景 · Metal 渲染 · 網頁版 1080p。即時地圖採用簡化模型與材質。','Blender 场景 · Metal 渲染 · 网页版 1080p。实时地图采用简化模型与材质。','Blender scene · Metal render · 1080p web edition. The live map uses lighter meshes and materials.');
+    for(const x of document.querySelectorAll('.dialog-top button'))x.setAttribute('aria-label',t('關閉'));
+    settings.textContent=tr('光影與圖層','光影与图层','Layers');
+    const names=[tr('現況機位','现况机位','Views today'),tr('山城鳥瞰','山城鸟瞰','Campus from above'),tr('未圓湖 · 曲橋','未圆湖 · 曲桥','Lake Ad Excellentiam'),tr('未圓湖 · 獅子亭','未圆湖 · 狮子亭','Lions Pavilion'),tr('仲門','仲门','The Gate of Wisdom'),tr('百萬大道','百万大道','The University Mall'),tr('天人合一','天人合一','Pavilion of Harmony'),tr('自由穿梭','自由穿梭','Free flight')];
+    select.replaceChildren(...names.map((x,i)=>new Option(x,i-1)));
+    select.setAttribute('aria-label',names[0]);
+    const desc=document.querySelector('.intro h1+p');
+    if(desc)desc.textContent=tr('試走山城的步道與天橋，逐棟追查校舍變遷。','试走山城的步道与天桥，逐栋追查校舍变迁。','Rehearse a walk across campus or trace a building through time.');
+    window.rehearsal?.localize();sync();
+  }
+  function dimension(flat){
+    if(window.campusFly?.active)campusFly.close();
+    const resume=window.rehearsal?.snapshot;
+    window.rehearsal?.stop();leaveExterior();
+    if(flat!==flatMap){
+      if(flat)sessionAngle=[view.angle,view.tilt];
+      else [view.angle,view.tilt]=sessionAngle;
+    }
+    flatMap=flat;
+    if(!flat&&mode==='history'&&active===latest&&$('map-colour').value!=='terrain'){
+      $('map-colour').value='terrain';updateMapColour();
+    }
+    setFacade(!flat&&facadeAllowed());sync();if(mode==='route')routeNotice();
+    if(resume)rehearsal.start(resume);
+  }
+  let sessionAngle=[startView.angle,startView.tilt];
+  $('flat-view').onclick=()=>dimension(true);
+  $('solid-view').onclick=()=>dimension(false);
+  settings.onclick=()=>configure(!map.classList.contains('show-settings'));
+  function visit(i){
+    if(i<0||i>6)return;
+    stop();resetRoutePlayback();configure(false);
+    if(mode==='history'&&active!==latest)setYear(latest);
+    if(mode==='photo')setMode('route');
+    if(!window.campusFly?.active)dimension(false);
+    const card=$('building-story-card');if(card)card.hidden=true;
+    campusFly.open(i);map.scrollIntoView({block:'nearest'});
+  }
+  select.onchange=()=>{const i=+select.value;select.selectedIndex=0;visit(i)};
+  const routeFoot=document.createElement('p');routeFoot.id='route-foot';routeFoot.className='hint';$('pick-status').after(routeFoot);
+  function endpointDistance(i){
+    if(!trip||!picks[i]?.b||!picks[i].point)return 0;
+    return Math.round(distance(picks[i].point,trip.points.at(i?-1:0)));
+  }
+  function arrival(){
+    const gap=endpointDistance(1);
+    return gap>8?tr('到達步道終點','到达步道终点','End of path')+' · '+tr('距定位點','距定位点','Map pin')+' '+gap+' m':'';
+  }
+  function routeNotice(){
+    routeFoot.replaceChildren();
+    const codes=picks.map(p=>p?.b?.code);
+    const pair=codes.includes('XMTRN')&&codes.some(c=>c==='S7'||c==='H1A');
+    // A separate OSM calculation is available for two outlying destinations.
+    // Never join graphs by distance or equate a nearby point with a door.
+    if((!trip&&pair&&netMode==='proposed')||netMode==='osm'){
+      const osm=netMode==='osm',url=new URL(location.href);
+      url.search='';url.hash='';url.searchParams.set('walk','points');
+      url.searchParams.set('layer',flatMap?'2d':'3d');
+      if(!osm)url.searchParams.set('net','osm');
+      if(codes.every(Boolean)){url.searchParams.set('from',codes[0]);url.searchParams.set('to',codes[1])}
+      if(osm)routeFoot.append('OpenStreetMap · ');
+      const a=section('a',osm?tr('返回手繪路網','返回手绘路网','Back to drawn paths'):tr('查看 OSM 附近步道','查看 OSM 附近步道','Try nearby OSM paths'));
+      a.href=url.href;routeFoot.append(a);
+    }
+    if(trip){
+      const offsets=[0,1].filter(i=>endpointDistance(i)>8).map(i=>t(i?'終點':'起點')+' '+endpointDistance(i)+' m');
+      if(offsets.length)routeFoot.append(section('span',tr('路端與定位點相距','路端与定位点相距','Path to pin')+' · '+offsets.join(' / ')+tr('。入口待核。','。入口待核。','. Entrance unconfirmed.')));
+    }
+    routeFoot.hidden=!routeFoot.childNodes.length;
+  }
+  window.atlasTools={sync,localize,phaseList,dimension,visit,tr,routeNotice,arrival};
+  if(mode==='route')refreshPlanner();
+  localize();updateBuilding();redraw();
+  // The cover opens the current main map. Avoid downloading 3D assets on a
+  // narrow screen or a metered connection unless a 3D layer was requested.
+  if(linkParams.has('atlas')&&!linkParams.has('layer')&&!linkParams.has('year')&&mode==='history'){
+    let lite=matchMedia('(max-width:700px)').matches||navigator.connection?.saveData;
+    try{lite=lite||localStorage.getItem('cuhk-atlas-facade')==='off'}catch{}
+    dimension(!!lite);
+  }
+  if(mode==='history'&&linkParams.has('year')){
+    const y=snapshots.findIndex(s=>s.year===Number(linkParams.get('year')));
+    if(y>=0)setYear(y);
+  }
+  if(mode==='history'&&linkParams.has('record')){
+    const b=byId.get(linkParams.get('record'));
+    if(b&&state(b))showBuilding(b,!!b.point,true);
+  }
+  if(linkParams.has('camera'))visit(+linkParams.get('camera'));
+  if(linkParams.has('archive'))$('archive-open').click();
+})();

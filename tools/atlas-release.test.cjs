@@ -1,0 +1,49 @@
+// Offline integrity test for the production geometry, chronology and script order.
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
+const vm=require('node:vm'),{gunzipSync}=require('node:zlib'),{createHash}=require('node:crypto');
+const read=f=>fs.readFileSync(path.join(__dirname,'..',f)),text=f=>read(f).toString();
+const html=text('index.html'),files=[...html.matchAll(/<script src="([^"?]+)/g)].map(m=>m[1]);
+for(const name of files)new vm.Script(text(name),{filename:name});
+for(const m of html.matchAll(/<script>([\s\S]*?)<\/script>/g))new vm.Script(m[1]);
+for(const [a,b] of [['atlas-blender','atlas-3d-layer'],['building-evidence','building-story'],['route-playback','walk-rehearsal']]){
+  assert(files.indexOf(a+'.js')>=0&&files.indexOf(a+'.js')<files.indexOf(b+'.js'));
+}
+const data={window:{}};
+vm.runInNewContext(['atlas-data.js','building-stories.js','building-evidence.js'].map(text).join('\n')+'\nthis.buildings=atlasData.buildings;this.stories=buildingStories.records',data);
+const {records,meta}=data.window.buildingEvidence;
+assert.equal(Object.keys(records).length,data.buildings.length);
+let verifiedDates=0,events=0;
+for(const {id} of data.buildings){
+  const record=records[id];
+  assert(record&&record===data.stories[id],id);
+  assert(record.sources.length,id);
+  for(const u of [...record.sources,...(record.events||[]).map(e=>e[3])]){
+    const url=new URL(u);
+    assert(['http:','https:'].includes(url.protocol)&&!url.username&&!url.password,id);
+  }
+  for(const key of ['start','construction','done','open','works','map']){
+    const years=record.phases[key];
+    assert(years.every(y=>Number.isInteger(y)&&y>1800&&y<=2026),id);
+    assert.equal(record.gaps.includes(key),years.length===0,id);
+  }
+  if(record.aliasOf)continue;
+  if(record.phases.done.length)verifiedDates++;
+  events+=(record.events||[]).length;
+}
+assert.equal(events,meta.events);
+assert(records.b32.phases.done.includes(2008)&&records.b32.phases.open.includes(2009));
+assert(records.b173.phases.done.includes(2018)&&records.b173.phases.ceremony.includes(2019));
+assert(!records.b78.phases.done.includes(1972));
+console.log(meta.ids,'entries,',meta.units,'units,',events,'events,',verifiedDates,'with a documented completion');
+const manifest=JSON.parse(text('blender/manifest.json')),region=JSON.parse(text('blender/region.json'));
+assert.equal(region.cameras.length,6);
+assert.equal(region.trees.length,5000);
+for(const c of region.cameras)assert([...c.eye,...c.target,c.fovRad].every(Number.isFinite)&&c.fovRad>0);
+for(const m of [...manifest.groups,region.mesh]){
+  const gz=read('blender/'+m.file),raw=gunzipSync(gz);
+  assert.equal(gz.length,m.compressedBytes);assert.equal(raw.length,m.bytes);
+  assert.equal(raw.length,m.vertices*20);assert.equal(m.vertices,m.triangles*3);
+  assert.equal(createHash('sha256').update(gz).digest('hex'),m.sha256);
+  for(let i=0;i<raw.length;i+=20)for(let j=0;j<12;j+=4)assert(Number.isFinite(raw.readFloatLE(i+j)));
+  console.log(m.id,m.triangles,'triangles');
+}

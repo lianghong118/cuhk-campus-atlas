@@ -71,7 +71,7 @@
   }
 
   const cam={pos:[0,0,0],yaw:0,pitch:-.25,fov:1.1};
-  let active=false,tour=null,last=0,raf=0;
+  let pinned=false,session=0,active=false,tour=null,last=0,raf=0;
   const keys=new Set(),held=new Set(),vel=[0,0,0];
 
   // ---- 自動巡航路線：沿地標的平滑閉合曲線 ----------------------------------------------
@@ -115,18 +115,28 @@
       const timer=setInterval(()=>{if(facadeLayer.ready){clearInterval(timer);resolve(true)}else if(facadeLayer.error){clearInterval(timer);resolve(false)}},250);
     });
   }
-  async function open(){
-    if(active)return;
+  function position(which){
+    const pose=facadeLayer.blender?.region?.cameras?.[which];
+    pinned=!!pose;vel.fill(0);tour=null;
+    if(!pinned){cam.fov=1.1;startCamera();return}
+    const [x,y,z]=pose.target.map((n,i)=>n-pose.eye[i]);
+    cam.pos=pose.eye.slice();cam.fov=pose.fovRad;cam.yaw=Math.atan2(y,x);cam.pitch=Math.atan2(z,Math.hypot(x,y));
+  }
+  async function open(which){
+    if(active){if(facadeLayer.ready)position(which);return}
+    const id=++session;
+    window.rehearsal?.stop();
+    if(typeof resetRoutePlayback==='function')resetRoutePlayback();
     if(typeof setFacade==='function'&&!facadeWanted)setFacade(true);
     if(typeof facadeAllowed==='function'&&!facadeAllowed()){alert(tr('穿梭需要實景立面；請切回「現況」及「地形與樓宇」配色。'));return}
     active=true;map.classList.add('flying');hud.hidden=false;localize();
     if(!(await waitReady())){close();return}
-    if(!active)return;
-    localize();startCamera();facadeLayer.setFly(cam);
+    if(!active||id!==session||!facadeLayer.nature){if(active&&id===session)close();return}
+    localize();position(which);facadeLayer.setFly(cam);
     hud.focus?.();last=performance.now();raf=requestAnimationFrame(step);
   }
   function close(){
-    active=false;tour=null;cancelAnimationFrame(raf);keys.clear();held.clear();vel.fill(0);
+    session++;active=false;tour=null;cancelAnimationFrame(raf);keys.clear();held.clear();vel.fill(0);
     map.classList.remove('flying');hud.hidden=true;facadeLayer.setFly(null);
     if(document.fullscreenElement===map)document.exitFullscreen?.();
     if(typeof redraw==='function')redraw();
@@ -138,7 +148,7 @@
     if(!active)return;
     const dt=Math.min(.05,(now-last)/1000);last=now;
     if(tour){
-      tour.s+=dt*(keys.has('shift')?40:20);
+      pinned=false;tour.s+=dt*(keys.has('shift')?40:20);
       const p=tourPoint(tour,tour.s),ahead=tourPoint(tour,tour.s+55);
       cam.pos=p;
       const yaw=Math.atan2(ahead[1]-p[1],ahead[0]-p[0]),pitch=Math.atan2(ahead[2]-p[2]-14,Math.hypot(ahead[0]-p[0],ahead[1]-p[1]));
@@ -151,7 +161,7 @@
       const r=(on('d')||on('arrowright')?1:0)-(on('a')||on('arrowleft')?1:0)+h('mr')-h('ml');
       const u=(on('e')||on(' ')?1:0)-(on('q')||on('c')?1:0)+h('mu')-h('md');
       const cy=Math.cos(cam.yaw),sy=Math.sin(cam.yaw),cp=Math.cos(cam.pitch),sp=Math.sin(cam.pitch);
-      const want=[(cy*cp*f+sy*r)*speed,(sy*cp*f-cy*r)*speed,(sp*f+u)*speed];
+      const want=[(cy*cp*f-sy*r)*speed,(sy*cp*f+cy*r)*speed,(sp*f+u)*speed];
       for(let i=0;i<3;i++)vel[i]+=(want[i]-vel[i])*Math.min(1,dt*5);
       // 不穿牆：新位置若低於該處屋頂／地面，緩坡就抬高鏡頭，遇牆則沿牆滑開或停下。
       const p=cam.pos,q=p.map((v,i)=>v+vel[i]*dt);
@@ -163,7 +173,8 @@
         else if(fits(p[0],q[1],q[2])){x=p[0];vel[0]=0}
         else{x=p[0];y=p[1];vel[0]=vel[1]=0}
       }
-      cam.pos=[x,y,Math.max(topAt(x,y,1.5)+pad,q[2])];
+      if(f||r||u||Math.hypot(...vel)>.05)pinned=false;
+      if(!pinned)cam.pos=[x,y,Math.max(topAt(x,y,1.5)+pad,q[2])];
     }
     facadeLayer.paintNow();
     raf=requestAnimationFrame(step);
@@ -178,7 +189,7 @@
   hud.addEventListener('pointermove',e=>{
     if(!drag||e.pointerId!==drag.id)return;
     const k=coarse?.006:.0042;
-    cam.yaw-=(e.clientX-drag.x)*k;cam.pitch=Math.max(-1.45,Math.min(1.2,cam.pitch-(e.clientY-drag.y)*k));
+    cam.yaw+=(e.clientX-drag.x)*k;cam.pitch=Math.max(-1.45,Math.min(1.2,cam.pitch-(e.clientY-drag.y)*k));
     drag.x=e.clientX;drag.y=e.clientY;
     if(tour){tour=null;localize()}
   });

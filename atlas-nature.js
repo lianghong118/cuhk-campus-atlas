@@ -89,7 +89,7 @@ void main(){vec2 p=vec2(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.);gl_Position
 precision highp float;in vec3 ray;out vec4 outColor;uniform vec3 skyEye;
 ${NATURE_GLSL}
 void main(){
- vec3 d=normalize(ray);vec3 c=skyWithHills(d);float mu=dot(d,sunDir);
+ vec3 d=normalize(ray);vec3 c=persp?skyBase(d):skyWithHills(d);float mu=dot(d,sunDir);
  c+=sunCol*smoothstep(.99975,.9999,mu)*3.*(1.-night);
  if(night>.01){vec3 g=floor(d*420.);float s=hash13(g);c+=vec3(.9,.92,1.)*step(.9975,s)*night*smoothstep(.0,.15,d.z)*(.5+.5*sin(time*2.+s*90.));
   c+=vec3(.85,.88,1.)*smoothstep(.9993,.9996,dot(d,normalize(vec3(-.4,.5,.75))))*night;}
@@ -188,7 +188,7 @@ precision highp float;out vec4 o;void main(){o=vec4(1.);}`);
   let trees=new Float32Array(0),lastSplit=null;
 
   // 樹木分佈：俯視渲染模型地面一次（2 m 一像素），取綠色且無建築覆蓋的位置。
-  function plantTrees(modelTrees,drawMask,bounds=[2000,2200]){
+  function plantTrees(modelTrees,drawMask,bounds=[2000,2200],fromScene=false){
     const res=1,W=Math.round(bounds[0]*res),H=Math.round(bounds[1]*res);
     const fb=gl.createFramebuffer(),tex=gl.createTexture(),rb=gl.createRenderbuffer();
     gl.bindTexture(gl.TEXTURE_2D,tex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,W,H,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
@@ -224,13 +224,13 @@ precision highp float;out vec4 o;void main(){o=vec4(1.);}`);
     for(const [x,y,z,h,w] of modelTrees){
       // 模型樹很密（灌木也算一棵）：低於 3 m 的略去，每 4 m 格只留一棵。
       const key=Math.floor(x/7)+'_'+Math.floor(y/7),gc=Math.floor(y*res/g4)*gw+Math.floor(x*res/g4);
-      if(h<3||dense.has(key)||nearB[gc])continue;dense.add(key);kept++;
+      if(!fromScene&&(h<3||dense.has(key)||nearB[gc]))continue;dense.add(key);kept++;
       const r=rand(),species=r<.45?0:r<.75?1:r<.87?2:3;
-      list.push(x,y,z-.2,Math.min(12,Math.max(4,h*.95)),rand()*6.283,Math.min(1.6,Math.max(.7,w/(h*.6))),species,rand());
+      list.push(x,y,fromScene?z:z-.2,fromScene?h:Math.min(12,Math.max(4,h*.95)),rand()*6.283,Math.min(1.6,Math.max(.7,w/(h*.6))),species,rand());
       const gi=Math.floor(x*res/g4),gj=Math.floor(y*res/g4);if(gi>=0&&gj>=0&&gi<gw&&gj<gh)taken[gj*gw+gi]=1;
     }
 
-    for(let y=step/2;y<bounds[1];y+=step)for(let x=step/2;x<bounds[0];x+=step){
+    if(!fromScene)for(let y=step/2;y<bounds[1];y+=step)for(let x=step/2;x<bounds[0];x+=step){
       const px=x+(rand()-.5)*step*.9,py=y+(rand()-.5)*step*.9,i=Math.floor(px*res),j=Math.floor(py*res);
       if(i<1||j<1||i>=W-1||j>=H-1){rand();rand();rand();rand();continue}
       // 周邊 7×7 米都須是綠地；草地球場等顏色均勻的地方（紋理變化小）不種樹。
@@ -256,11 +256,11 @@ precision highp float;out vec4 o;void main(){o=vec4(1.);}`);
     return trees.length/8;
   }
   // 近處用細緻模型、遠處用簡化模型；鏡頭移動超過 25 m 才重新分組。
-  function splitTrees(center,radius,fwd,persp){
+  function splitTrees(center,radius,fwd,persp,exclude){
     const yaw=persp?Math.atan2(fwd[1],fwd[0]):0;
-    if(lastSplit&&Math.hypot(center[0]-lastSplit[0],center[1]-lastSplit[1])<20&&Math.abs(radius-lastSplit[2])<radius*.2&&lastSplit[3]===persp&&
+    if(lastSplit&&lastSplit[5]===exclude&&Math.hypot(center[0]-lastSplit[0],center[1]-lastSplit[1])<20&&Math.abs(radius-lastSplit[2])<radius*.2&&lastSplit[3]===persp&&
       (!persp||Math.abs(Math.atan2(Math.sin(yaw-lastSplit[4]),Math.cos(yaw-lastSplit[4])))<.15))return;
-    lastSplit=[center[0],center[1],radius,persp,yaw];
+    lastSplit=[center[0],center[1],radius,persp,yaw,exclude];
     const r2=radius*radius,fx=Math.cos(yaw),fy=Math.sin(yaw);
     const a=new Float32Array(trees.length),b=new Float32Array(trees.length);let na=0,nb=0;
     for(let i=0;i<trees.length;i+=8){
@@ -269,7 +269,7 @@ precision highp float;out vec4 o;void main(){o=vec4(1.);}`);
         // 只畫鏡頭前方（水平視角約 ±75°）及 2 km 內的樹。
         const d=Math.sqrt(d2),along=dx*fx+dy*fy;
         if(d>30&&along<d*.26-20)continue;
-        if(d2>4e6)continue;
+        if(d2>4e6||exclude?.has(i/8))continue;
       }
       if(d2<r2){a.set(trees.subarray(i,i+8),na);na+=8}else{b.set(trees.subarray(i,i+8),nb);nb+=8}
     }
@@ -324,7 +324,7 @@ precision highp float;out vec4 o;void main(){o=vec4(1.);}`);
     gl.useProgram(p);const e=env;
     gl.uniform3fv(loc(p,'sunDir'),e.sunDir);gl.uniform3fv(loc(p,'sunCol'),e.sunCol);gl.uniform3fv(loc(p,'ambCol'),e.ambCol);
     gl.uniform3fv(loc(p,'zenithCol'),e.zenithCol);gl.uniform3fv(loc(p,'horizonCol'),e.horizonCol);gl.uniform3fv(loc(p,'fogCol'),e.fogCol);
-    gl.uniform1f(loc(p,'time'),cam.time);gl.uniform1f(loc(p,'cloudCover'),e.cloudCover);gl.uniform1f(loc(p,'fogDen'),cam.persp?.00028:0);
+    gl.uniform1f(loc(p,'time'),cam.time);gl.uniform1f(loc(p,'cloudCover'),e.cloudCover);gl.uniform1f(loc(p,'fogDen'),cam.persp?.00017:0);
     gl.uniform1f(loc(p,'exposure'),e.exposure);gl.uniform1f(loc(p,'night'),e.night);gl.uniform1f(loc(p,'golden'),e.golden);
     gl.uniform1i(loc(p,'persp'),cam.persp);gl.uniform3fv(loc(p,'eye'),cam.eye);gl.uniform3fv(loc(p,'camFwd'),cam.fwd);
     gl.uniform1i(loc(p,'shadowOn'),!!shadow.ready);gl.uniformMatrix4fv(loc(p,'shadowMat'),false,shadow.mat);
@@ -382,7 +382,7 @@ precision highp float;out vec4 o;void main(){o=vec4(1.);}`);
   function perspective(fovy,aspect,nearZ,farZ,eye,fwd){
     const f=1/Math.tan(fovy/2),nf=1/(nearZ-farZ);
     const P=new Float32Array([f/aspect,0,0,0, 0,f,0,0, 0,0,(farZ+nearZ)*nf,-1, 0,0,2*farZ*nearZ*nf,0]);
-    const z=norm(fwd.map(v=>-v)),x=norm(cross([0,0,1],z)),y=cross(z,x);
+    const z=norm(fwd.map(v=>-v)),x=norm(cross(z,[0,0,1])),y=cross(x,z);
     const V=new Float32Array([x[0],y[0],z[0],0, x[1],y[1],z[1],0, x[2],y[2],z[2],0, -dot(x,eye),-dot(y,eye),-dot(z,eye),1]);
     return mul(P,V);
   }
@@ -397,7 +397,7 @@ precision highp float;out vec4 o;void main(){o=vec4(1.);}`);
   }
   function drawTrees(viewProj,cam){
     if(!trees.length||window.__nd?.noTrees)return;
-    splitTrees(cam.treeCenter,cam.treeRadius,cam.fwd,cam.persp);
+    splitTrees(cam.treeCenter,cam.treeRadius,cam.fwd,cam.persp,cam.excludeTrees);
     const p=programs.tree;setEnv(p,cam);
     gl.uniformMatrix4fv(loc(p,'viewProj'),false,viewProj);gl.uniform1i(loc(p,'sway'),cam.persp);
     gl.uniform3fv(loc(p,'leaf'),env.leaf.flat());gl.uniform4fv(loc(p,'bloom'),env.bloom.flat());gl.uniform1fv(loc(p,'sparse'),env.sparse);

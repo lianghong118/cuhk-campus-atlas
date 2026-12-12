@@ -1,5 +1,6 @@
 // Turn-by-turn text, route summary and network-gap diagnosis for planner trips.
 // Directions are derived from the same points the map draws and the dot plays back.
+const walkText=(tc,sc,en)=>typeof language==='undefined'?tc:language==='en'?en:language==='zh-Hans'?sc:tc;
 const compassNames=['北','東北','東','東南','南','西南','西','西北'];
 const bearing=(a,b)=>(Math.atan2(b.x-a.x,a.y-b.y)*180/Math.PI+360)%360;
 const compass=deg=>t(compassNames[Math.round(deg/45)%8]);
@@ -110,7 +111,8 @@ function runLegs(run){
     const leg=merged[i];
     if(leg.len>=8){i++;continue;}
     const next=merged[i+1],prev=merged[i-1];
-    if(next){next.from=leg.from;next.len+=leg.len;}else{prev.to=leg.to;prev.len+=leg.len;}
+    if(next)next.from=leg.from;else prev.to=leg.to;
+    for(const k of ['len','stairs','stairLen','bridgeLen','climb','descent'])(next||prev)[k]+=leg[k];
     merged.splice(i,1);
   }
   return merged.map(leg=>({...leg,heading:head(leg),bridge:isBridge(leg)}));
@@ -132,16 +134,20 @@ function runSteps(run,heading){
 }
 function liftSteps(p,before,after){
   const owner=walkOwners.get(p.code),guide=liftGuides[p.code],name=owner?buildingName(owner):p.name||t('升降機');
+  if(p.kind==='level')return [name+' · '+t('樓層轉換中')+' '+floorLabel(p)];
   if(guide&&!p.drawn)return (p.down?guide.down:guide.up).map(text=>t(text));
   // Drawn lifts with named ports: 「由北側入口（入1）進升降機，按 7 樓；出1 出門，往新亞。」
-  if(p.drawn&&(p.entry?.label||p.exit?.label)){
+  if(p.drawn&&p.entry&&p.exit&&(p.entry.label||p.exit.label)){
     const press=f=>{const m=String(f).match(/^(\d+)\/F$/i);return m?t('{0} 樓',m[1]):f;};
     const portLabel=(label,fallback)=>{
       const numbered=/^(出入口|入|出)(\d+)$/.exec(label||'');
       return numbered?t(numbered[1]+'{0}',numbered[2]):t(label||fallback);
     };
+    // A hand-drawn side note describes an exit. Do not tell a traveller
+    // entering on that side to head back to the same destination.
+    const entrySide=p.entry.side&&!/往|天橋/.test(p.entry.side)?p.entry.side:'';
     const door=portLabel(p.entry.label,'入口');
-    const entry=t('{0}（{1}）',p.entry.side?t('{0}（{1}）',t(p.entry.side),door):door,p.from||t('待核'));
+    const entry=t('{0}（{1}）',entrySide?t('{0}（{1}）',t(entrySide),door):door,p.from||t('待核'));
     return [t('在{0}：由{1}進升降機，按 {2}；由{3}出升降機{4}。',name,entry,press(p.to||'?'),portLabel(p.exit.label,'出口'),p.exit.side?t('，{0}',t(p.exit.side)):'')];
   }
   const exit=after?' '+t('出升降機後往{0}。',compass(bearing(p,after))):'';
@@ -157,6 +163,11 @@ function tripGuidance(trip){
   };
   for(let i=1;i<pts.length;i++){
     const p=pts[i];run.push(p);
+    if(p.deck==='mall-join'){
+      flush();
+      out.push(walkText('北橋與百萬大道之間有高差，轉層方式待核，請跟隨現場指示。','北桥与百万大道之间有高差，转层方式待核，请跟随现场指示。','There is a level change between the north bridge and the Mall. The transfer is unverified. Follow signs on site.'));
+      heading=null;run=[p];continue;
+    }
     if(p.yasumoto){
       flush();
       out.push(t(trip.yasumoto==='stairs'?'進入康本國際學術園，沿樓梯上行，接往上層步行通道。':'進入康本國際學術園，沿扶手電梯上行，接往上層步行通道。'));

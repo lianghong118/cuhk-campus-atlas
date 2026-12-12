@@ -8,19 +8,20 @@ function playbackPath(){
 function playbackSteps(path){
   const heights=routeHeights(path),steps=[];
   let walkLength=0;
-  function append(a,b,kind,transfer){
+  function append(a,b,kind,transfer,uncertain=false){
     const length=Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2]);
     if(length<.01)return;
     if(!transfer)walkLength+=length;
-    steps.push({a,b,kind,transfer,length});
+    steps.push({a,b,kind,transfer,length,uncertain});
   }
   path.forEach((p,i)=>{
     if(i){
       const a=path[i-1],type=edgeType(a,p);
       const samples=walkEdgeSamples(a,p,heights[i-1][1],heights[i][0],type);
-      for(let j=1;j<samples.length;j++)append(samples[j-1],samples[j],type);
+      const uncertain=a.deck==='mall-join'||p.deck==='mall-join'||!!p.viaProposed;
+      for(let j=1;j<samples.length;j++)append(samples[j-1],samples[j],type,null,uncertain);
     }
-    if(isTransfer(p))append([p.x,p.y,heights[i][0]],[p.x,p.y,heights[i][1]],p.kind,p);
+    if(isTransfer(p))append([p.x,p.y,heights[i][0],true],[p.x,p.y,heights[i][1],true],p.kind,p);
   });
   // Preview duration is scaled for readability and is independent of journey time.
   const walkingMs=clamp(walkLength*32,1400,24000);
@@ -36,6 +37,8 @@ function syncPlaybackControls(){
   const path=playbackPath(),panel=$('playback-panel'),button=$('play-route');
   panel.hidden=mode!=='route';
   button.disabled=!path.length||(!path.some(isTransfer)&&path.length<2);
+  if($('rehearse'))$('rehearse').disabled=button.disabled;
+  if($('quick-walk'))$('quick-walk').hidden=button.disabled||!!playback;
   const action=playback?.done?'重新播放':playback?.running?'Ⅱ 暫停':playback?'▶ 繼續':'▶ 播放路線';
   button.textContent=t(action);
   $('restart-route').hidden=!playback||playback.done;
@@ -43,6 +46,7 @@ function syncPlaybackControls(){
   $('playback-map-control').textContent=t(action);
 }
 function resetRoutePlayback(){
+  window.rehearsal?.stop();
   cancelAnimationFrame(playbackFrame);playbackFrame=0;playback=null;
   $('traveller').hidden=true;$('playback-map-control').hidden=true;
   $('restart-route').hidden=true;$('playback-status').textContent='';
@@ -68,7 +72,7 @@ function paintTraveller(){
   const {steps,elapsed}=playback;
   while(playback.index<steps.length-1&&elapsed>=steps[playback.index].end)playback.index++;
   const s=steps[playback.index],f=clamp((elapsed-s.start)/(s.end-s.start),0,1);
-  const pos=s.a.map((value,i)=>value+(s.b[i]-value)*f);
+  const pos=[...s.a.slice(0,3).map((value,i)=>value+(s.b[i]-value)*f),s.a[3]===true||s.b[3]===true];
   const [x,y]=scenePointFactory().project(pos),dot=$('traveller');
   dot.hidden=false;dot.style.transform='translate('+x+'px,'+y+'px) translate(-50%,-50%)';
   dot.classList.toggle('lifting',Boolean(s.transfer)&&!playback.done);
@@ -94,6 +98,7 @@ function advancePlayback(now){
   paintTraveller();
 }
 function startPlayback(){
+  if(window.campusFly?.active)campusFly.close();
   leaveExterior();
   resetRoutePlayback();
   const steps=playbackSteps(playbackPath());

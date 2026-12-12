@@ -2,6 +2,7 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect fill='%23214839' width='32' height='32' rx='6'/%3E%3Cpath d='M4,23L12,11L16,17L22,8L29,23Z' fill='%23f6f4ec'/%3E%3C/svg%3E">
 <script>
 if (window.top === window && !location.search && !location.hash) location.replace('cover.html');
 </script>
@@ -76,6 +77,7 @@ html.terrain-frame, .terrain-frame body, .terrain-frame main, .terrain-frame .at
 #facade-key{display:block!important;pointer-events:auto}#facade-key[hidden]{display:none!important}
 @media (max-width:640px){.facade-panel{top:108px;left:10px;right:auto;width:128px;padding:5px 7px;gap:3px;font-size:11px}.facade-panel button{padding:2px 4px}#facade-status[data-kind=hd]{display:none}}
 </style>
+<link rel="stylesheet" href="atlas-experience.css?v=1213">
 </head>
 <body>
 <header>
@@ -125,7 +127,7 @@ html.terrain-frame, .terrain-frame body, .terrain-frame main, .terrain-frame .at
         <div id="history-key" hidden><span><i style="background:#d8cbb0"></i>已有記錄</span><span><i style="background:#d19346"></i>首見／完工／翻新</span><span><i style="background:#b17e98"></i>施工／規劃</span><span><i style="background:#6c867c;border-radius:100%"></i>位置點</span></div>
         <div id="route-key" hidden><span><i style="background:#c27226"></i>示意步行段</span><span><i style="background:#176558"></i>樓層轉換</span><span id="bridge-key" hidden><i style="background:#176b83"></i>天橋</span><span id="escalator-key" hidden><i style="background:#514894"></i>扶手電梯</span><span id="stairs-key" hidden><i style="background:#92517a"></i>樓梯</span><span id="branch-key" hidden>虛線 · 支路示意</span><span id="green-key" hidden><i style="background:#7a3d9a"></i>校方建議線</span><span id="gap-key" hidden><i style="background:#c0392b;border-radius:100%"></i>資料缺口</span></div>
         <div id="facade-key" hidden><span>地政總署三維單體模型 · 高清原圖；AI 材質為示意配色，非實測立面</span> <a href="isometric/review.html" target="_blank" rel="noopener">模型來源與核對 ↗</a></div>
-        <p>拖動旋轉 · Shift＋拖動平移 · 地政總署／CSDI · © OpenStreetMap</p>
+        <p id="map-help">拖動旋轉 · Shift＋拖動平移 · 地政總署／CSDI · © OpenStreetMap</p>
       </div>
     </div>
     <aside>
@@ -240,15 +242,17 @@ html.terrain-frame, .terrain-frame body, .terrain-frame main, .terrain-frame .at
 <script src="building-names.js?v=20261210-names"></script>
 <script src="terrain-dtm.js?v=landsd-1"></script>
 <script src="osm-context.js?v=2f7b17b0"></script>
-<script src="shortcut-data.js?v=lee-3f"></script>
+<script src="shortcut-data.js?v=20261213-campus"></script>
 <script src="translations.js?v=walk-3d-2"></script>
 <script src="library-exterior.js?v=20261202-model"></script>
 <script src="building-stories.js?v=story-1"></script>
-<script src="building-story.js?v=story-1"></script>
+<script src="building-evidence.js?v=20261213"></script>
+<script src="building-story.js?v=20261213-campus"></script>
 <script src="campus-photo.js"></script>
 <script src="isometric/hd-view.js?v=walk-3d-1"></script>
-<script src="atlas-nature.js?v=sky-2"></script>
-<script src="atlas-3d-layer.js?v=sky-2"></script>
+<script src="atlas-nature.js?v=20261213-campus"></script>
+<script src="atlas-blender.js?v=1213"></script>
+<script src="atlas-3d-layer.js?v=20261213-campus"></script>
 <script>
 const $ = id => document.getElementById(id);
 const languageButtons=[...document.querySelectorAll('[data-language]')];
@@ -297,7 +301,30 @@ const terrainFrame=window.parent!==window && new URLSearchParams(location.search
 if(terrainFrame)document.documentElement.classList.add('terrain-frame');
 const buildings=atlasData.buildings;
 const byId=new Map(buildings.map(b=>[b.id,b]));
-const statusNames={visible:'圖版或文獻可見',construction:'施工有記錄',completed:'已有落成紀錄',planned:'設計／規劃',historic:'舊址 · 重建',legacy:'歷史校舍',removed:'已拆卸／舊址',registry:'名錄補錄 · 年代待核'};
+// Extend coverage from documented use, keeping distinct event types. Never
+// fill internal gaps, resurrect demolished sites, or backdate aliases.
+for(const b of buildings){
+  const r=window.buildingEvidence?.records[b.id];
+  if(!r||r.aliasOf)continue;
+  if(r.events?.length)b.evidence=[...r.events,...b.evidence.filter(e=>e[1]==='校圖可辨')].sort((a,b)=>a[0]-b[0]);
+  const earliest=Number(Object.keys(b.states)[0]);
+  if(!(earliest>0)||b.legacyPeriod)continue;
+  if(r.mapPredatesCompletion){
+    for(const year of Object.keys(b.states)){
+      if(year<r.phases.done[0]&&b.states[year]==='visible')b.states[year]='mapped';
+    }
+  }
+  const proof=Math.min(...r.phases.done,...r.phases.open,...(r.mapPredatesCompletion?[]:r.phases.map),
+    ...r.phases.record.filter(y=>r.events?.some(e=>e[0]===y&&/開幕|已投入使用|遷入|已建成|已開放|落成|宿舍啟用|已見紀錄|改建/.test(e[1]))));
+  for(const {year} of snapshots){
+    if(year>=earliest)break;
+    if(year>=proof)b.states[year]='visible';
+    else if(r.phases.start.some(y=>y<=year&&y<proof))b.states[year]='construction';
+  }
+}
+Object.assign(atlasTranslations.en,{'校圖可辨，尚未證實落成':'Mapped, completion unconfirmed'});
+Object.assign(atlasTranslations['zh-Hans'],{'校圖可辨，尚未證實落成':'校图可辨，尚未证实落成'});
+const statusNames={mapped:'校圖可辨，尚未證實落成',visible:'圖版或文獻可見',construction:'施工有記錄',completed:'已有落成紀錄',planned:'設計／規劃',historic:'舊址 · 重建',legacy:'歷史校舍',removed:'已拆卸／舊址',registry:'名錄補錄 · 年代待核'};
 const [mapWidth,mapHeight]=atlasData.bounds;
 const namedLabels=new Set(['H3','H9','H25','C39A','E10','H5','U9','N12','S7','XMTRW','A8','XLAKE']);
 // Roof, sunlit wall and shaded wall. College colours follow the Info Day map.
@@ -407,6 +434,7 @@ function updateFacadeUi(facade){
   $('facade-status').dataset.kind=facade?'hd':'';
   if($('facade-status').textContent!==message)$('facade-status').textContent=message;
   $('map').dataset.facade=facade?'on':'';
+  window.atlasTools?.sync();
 }
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const startView = {angle:-.25,tilt:.77,zoom:2.35,x:815,y:1010};
@@ -533,10 +561,11 @@ for(const b of buildings){
 }
 // 實景立面：模型以 mPD 1:1 呈現；主地圖其餘圖形用 1.15 倍垂直比例，打開圖層時把疊加物的 z 換回 mPD。
 const verticalExaggeration=1.15;
-let facadeWanted=false;
-function facadeAllowed(){return mode==='route'||(mode==='history'&&active===latest&&$('map-colour').value==='terrain');}
+let flatMap=new URLSearchParams(location.search).get('layer')==='2d',facadeWanted=false;
+function facadeAllowed(){return !flatMap&&(mode==='route'||(mode==='history'&&active===latest&&$('map-colour').value==='terrain'));}
 function facadeActive(){return facadeWanted&&facadeLayer.ready&&mode!=='photo'&&!exteriorReturn&&facadeAllowed();}
 function scenePointFactory() {
+  if(flatMap&&!exteriorReturn){view.angle=0;view.tilt=Math.PI/2}
   const vz=facadeActive()?1/verticalExaggeration:1;
   const c=Math.cos(view.angle),s=Math.sin(view.angle);
   const st=Math.sin(view.tilt),ct=Math.cos(view.tilt);
@@ -547,18 +576,18 @@ function scenePointFactory() {
   const focusZ=(exteriorReturn?library.figureShapes[0].z+18:view.zoom>1.2?ground(pivotX,pivotY)*.62:0)*vz;
   // 打開圖層時：z 換回 mPD；貼地（與 DTM 相差 3 m 內）的點再加上模型地面與 DTM 之差，使路線落在模型道路上。
   // 橋面、樓層等明顯高於地面的點不作地面修正。
-  function lift(x,y,z){
+  function lift(x,y,z,fixed){
     if(vz===1)return z;
     const m=z*vz,g=ground(x,y)*vz;
-    return Math.abs(m-g)<3?m+facadeLayer.groundDelta(x,y):m;
+    return fixed!==true&&Math.abs(m-g)<3?m+facadeLayer.groundDelta(x,y):m;
   }
   function depth(x,y,z=0){return ((x-pivotX)*s+(y-pivotY)*c)*ct+lift(x,y,z)*st;}
-  function project([x,y,z]) {
+  function project([x,y,z,fixed]) {
     const along=(x-pivotX)*s+(y-pivotY)*c;
     return [width/2+((x-pivotX)*c-(y-pivotY)*s)*scale,
-      height*.54+(along*st-(lift(x,y,z)-focusZ)*ct)*scale];
+      height*.54+(along*st-(lift(x,y,z,fixed)-focusZ)*ct)*scale];
   }
-  return {project,depth,scale,pivot:[pivotX,pivotY,focusZ],world:p=>[p[0],p[1],lift(p[0],p[1],p[2])]};
+  return {project,depth,scale,pivot:[pivotX,pivotY,focusZ],world:p=>[p[0],p[1],lift(p[0],p[1],p[2],p[3])]};
 }
 function path(points,close=false) {
   ctx.beginPath();
@@ -683,7 +712,7 @@ function draw(time) {
   }
   if(mode==='route')drawPlannerGround(project,scale);
   const renderItems=[], labels=[];
-  const presentExterior=!facade&&(mode==='route'||active===latest) && libraryExterior.available();
+  const presentExterior=!flatMap&&!facade&&(mode==='route'||active===latest) && libraryExterior.available();
   const visibleAreas = new Set();
   if(currentYear===2026&&!facade){
     addFootbridge(renderItems,project,depth,engineeringDeck[1],engineeringDeck[2],engineeringDeckZ());
@@ -691,7 +720,7 @@ function draw(time) {
     const chan=collegeLinks.U11;
     addFootbridge(renderItems,project,depth,chan.exit,chan.bridgeEnd,collegeDeckZ(chan));
   }
-  if(!facade)for(const tree of trees) {
+  if(!facade&&!flatMap)for(const tree of trees) {
     const p=project([tree.x,tree.y,tree.z+tree.h]);
     renderItems.push({tree,p,order:depth(tree.x,tree.y,tree.z+tree.h*.4)});
   }
@@ -718,7 +747,7 @@ function draw(time) {
       fresh?['#dfa858','#bd884f','#9a692f']:['#e9dcc1','#c1ad8b','#a99577'];
     const stroke=terrainView?'#79775f60':selected?'#214839':collegeView?'#fff4deab':'#64553f75';
     let topZ=ground(...b.point)+3;
-    if(!b.figureShapes.length||historic||st==='planned') {
+    if(!b.figureShapes.length||historic||st==='planned'||st==='mapped') {
       const p=project([...b.point,topZ]);
       if(osmContext.projectOutlines[b.code]&&projectSite) {
         const outline=onGround(osmContext.projectOutlines[b.code],3).map(project);
@@ -787,12 +816,13 @@ function draw(time) {
     hitFaces.push({b,points:[[x-r-1,y-r-1],[x+r+1,y-r-1],[x+r+1,y+r+1],[x-r-1,y+r+1]]});
   }
   if(window.campusAtmosphere)campusAtmosphere.shade(ctx,width,height,project,scale);
-  if(currentYear===2026){
+  if(currentYear===2026&&!flatMap){
     for(const [code,link] of Object.entries(collegeLinks))drawLiftMarker(project,scale,code,link.shaft,collegeDeckZ(link),link.floor.replace('F','/F'));
     drawLiftMarker(project,scale,'H32',engineeringLift,engineeringDeckZ(),'9/F');
     drawLiftMarker(project,scale,'H23A',leeLift,leeDeckZ(),'3/F');
   }
   if(mode==='route') {
+    if(flatMap&&trip)drawWalkLines(project,[trip.points]);
     drawPlannerOverlay(project);
     if(playback)paintTraveller();
   } else {
@@ -876,6 +906,7 @@ function updateBuilding() {
   if(exteriorReturn && (b!==library || active!==latest))leaveExterior();
   $('library-focus').hidden=b!==library || active!==latest;
   $('focus-building').disabled=!b?.point;
+  if($('walk-here'))$('walk-here').hidden=!b?.point||!state(b,latest)||!plannerPlaces.some(p=>p.id===b.id)||b.code==='XMTRN';
   $('building-events').replaceChildren();
   $('building-source').hidden=!b;
   $('street-view').hidden=!b?.point;
@@ -915,6 +946,7 @@ function updateBuilding() {
   redraw();
 }
 function inspectExterior(){
+  if(window.campusFly?.active)campusFly.close();
   resetRoutePlayback();
   if(!width||!height){requestAnimationFrame(inspectExterior);return;}
   if(!exteriorReturn)exteriorReturn={...view};
@@ -966,11 +998,11 @@ function renderChanges() {
     for(const [year,kind,note,url] of events)records.push({b,kind,year,note,url});
     if(!events.length&&st&&st!==old){
       const fromDirectory=st==='registry';
-      const kind=fromDirectory?'名錄補錄':st==='historic'?'舊址／重建':previous?'本期來源可辨':'基準圖版';
+      const kind=fromDirectory?'名錄補錄':st==='mapped'?statusNames.mapped:st==='historic'?'舊址／重建':previous?'本期來源可辨':'基準圖版';
       const note=fromDirectory?'官網或校園發展處名錄中可查，建成年代待核。':
         st==='historic'?'舊職員宿舍 E 座位於 Project E 重建地點。':
         b.legend.length&&now.year===2019?t('2019 圖例 {0}。',b.legend.map(mapNumber).join(language==='en'?', ':'、')):'本期圖版或校方文獻可辨。';
-      records.push({b,kind,note,url:fromDirectory?(b.source==='directory'?directory:officialMap):b.observations.find(([year])=>year===now.year)?.[1]||now.source});
+      records.push({b,kind,note,url:fromDirectory?(b.source==='directory'?directory:officialMap):b.observations.find(([year])=>year===now.year)?.[1]||(st==='mapped'?window.buildingEvidence?.records[b.id]?.map?.[1]:null)||now.source});
     }
   }
   const groups=new Map();
@@ -1045,6 +1077,7 @@ function updateHistory() {
   renderChanges();
 }
 function setYear(year) {
+  if(window.campusFly?.active)campusFly.close();
   if(mode!=='history')return;
   if(year===0) {
     const [x,y]=routeAnchors.get('C4');
@@ -1082,6 +1115,7 @@ function updateRoute(recenter=true) {
 }
 const photoView=createCampusPhotoView($,t);
 function updateMapColour() {
+  if(window.campusFly?.active)campusFly.close();
   const college = mode === 'history' && $('map-colour').value === 'college';
   $('map').dataset.colour = college ? 'college' : '';
   $('college-key').hidden = !college;
@@ -1091,11 +1125,12 @@ function updateMapColour() {
 }
 $('map-colour').addEventListener('change', updateMapColour);
 function setMode(next) {
+  if(window.campusFly?.active)campusFly.close();
   leaveExterior();
   resetRoutePlayback();
   mode=next;pointMode=next==='route';
   // 進入立體地圖時預設打開實景立面，除非用戶曾手動關閉。
-  if(next==='route'&&!facadeWanted){let pref=null;try{pref=localStorage.getItem('cuhk-atlas-facade');}catch{}if(pref!=='off')setFacade(true);}
+  if(!flatMap&&next==='route'&&!facadeWanted){let pref=null;try{pref=localStorage.getItem('cuhk-atlas-facade');}catch{}if(pref!=='off')setFacade(true);}
   stop();
   const history=mode==='history',route=mode==='route',photo=mode==='photo';
   for(const [button,selected] of [['history-mode',history],['route-mode',route],['photo-mode',photo]]){
@@ -1118,6 +1153,7 @@ function setMode(next) {
   $('map-type').textContent=t(history?'01 / 校園歷史':'02 / 樓層連通');
   if(history){view={...startView};updateHistory();}
   else if(route)updateRoute();
+  window.atlasTools?.sync();
 }
 $('history-mode').addEventListener('click',()=>setMode('history'));
 $('route-mode').addEventListener('click',()=>setMode('route'));
@@ -1163,7 +1199,7 @@ canvas.addEventListener('keydown',event=>{
 canvas.addEventListener('pointerdown',event=>{
   if(!event.isPrimary||event.button!==0)return;
   canvas.setPointerCapture(event.pointerId);
-  drag={pointer:event.pointerId,x:event.clientX,y:event.clientY,angle:view.angle,tilt:view.tilt,px:view.x,py:view.y,pan:terrainFrame?!event.shiftKey:event.shiftKey,moved:false};
+  drag={pointer:event.pointerId,x:event.clientX,y:event.clientY,angle:view.angle,tilt:view.tilt,px:view.x,py:view.y,pan:flatMap&&!exteriorReturn||(terrainFrame?!event.shiftKey:event.shiftKey),moved:false};
 });
 canvas.addEventListener('pointermove',event=>{
   if(!drag||event.pointerId!==drag.pointer)return;
@@ -1220,6 +1256,7 @@ new ResizeObserver(([entry])=>{
 }).observe($('map'));
 function applyLanguage(next) {
   language=next;
+  window.atlasTools?.localize();
   localizeStatic();
   localizePickers();
   $('map-type').textContent=t(mode==='history'?'01 / 校園歷史':'02 / 樓層連通');
@@ -1236,18 +1273,18 @@ for(const button of languageButtons)button.addEventListener('click',()=>{
 });
 </script>
 <script src="engineering-link.js?v=walk-3d-2"></script>
-<script src="walk-geometry.js?v=walk-3d-1"></script>
+<script src="walk-geometry.js?v=20261213-campus"></script>
 <script src="walk-network.js?v=20261202-fourlifts"></script>
 <script src="drawn-network.js?v=20261202-0709"></script>
 <script src="walk-for-green.js?v=20261202-fourlifts"></script>
 <script src="place-aliases.js?v=20261202-fourlifts"></script>
 <script src="yasumoto-passage.js?v=20261202-yia-newasia"></script>
-<script src="walk-planner.js?v=walk-3d-1"></script>
+<script src="walk-planner.js?v=20261213-campus"></script>
 <script src="walk-search.js?v=20261202-lee-bridge"></script>
-<script src="walk-guidance.js?v=20261202-yia-newasia"></script>
-<script src="route-playback.js?v=20261202-yia-newasia"></script>
+<script src="walk-guidance.js?v=20261213-campus"></script>
+<script src="route-playback.js?v=20261213-campus"></script>
 <script src="atmosphere.js?v=sky-2"></script>
-<script src="fly-mode.js?v=sky-2"></script>
+<script src="fly-mode.js?v=20261213-campus"></script>
 <script>
 // 季節時間面板與實景立面面板同在右上角：實景面板排在其下方（窄屏時實景面板在左側，不需調整）。
 (()=>{const panel=$('facade-panel'),atmo=document.querySelector('.atmosphere');if(!atmo)return;
@@ -1287,5 +1324,7 @@ if(linkParams.get('layer')==='3d')setFacade(true);
 const viewParam=(linkParams.get('view')||'').split(',').map(Number);
 if(viewParam.length===5&&viewParam.every(Number.isFinite)){const [x,y,zoom,angle,tilt]=viewParam;view={...view,x,y,zoom,angle,tilt};redraw();}
 </script>
+<script src="atlas-experience.js?v=1213"></script>
+<script src="walk-rehearsal.js?v=1213"></script>
 </body>
 </html>

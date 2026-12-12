@@ -10,8 +10,8 @@ const netMode=(()=>{
   return v==='raw'?'raw':'proposed';
 })();
 const usingDrawn=netMode!=='osm';
-const activeNetwork=usingDrawn?drawnNetwork[netMode]:footNetwork;
-const netPoints=activeNetwork.points.map(([x,y])=>({x,y,kind:'walk'}));
+const activeNetwork=netMode==='proposed'&&drawnNetwork.sha256==='a46b285ee2759e0e'?prepareWalkNetwork(drawnNetwork.proposed):usingDrawn?drawnNetwork[netMode]:footNetwork;
+const netPoints=activeNetwork.points.map(([x,y],i)=>({x,y,kind:'walk',...activeNetwork.heights?.[i]}));
 const adjacency=netPoints.map(()=>[]), links=[];
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 for(const [,direction,kind,nodes,origin] of activeNetwork.ways){
@@ -19,7 +19,7 @@ for(const [,direction,kind,nodes,origin] of activeNetwork.ways){
   for(let i=1;i<nodes.length;i++){
     const a=nodes[i-1],b=nodes[i],length=distance(netPoints[a],netPoints[b]);
     if(!length)continue;
-    const edge={a,b,length,kind,direction,proposed};links.push(edge);
+    const edge={a,b,length,kind,direction,proposed};if(length)links.push(edge);
     if(direction>=0)adjacency[a].push({to:b,length,kind,proposed});
     if(direction<=0)adjacency[b].push({to:a,length,kind,proposed});
   }
@@ -47,11 +47,12 @@ if(usingDrawn)for(const lift of activeNetwork.lifts){
   const shafts=stops.map(s=>{
     // At Lee Shau Kee the user attached the 3/F door to United Road on the
     // far side of the mapped footbridge. The shaft, door and road are distinct.
-    const door=lift.code==='H23A'&&Array.isArray(s.door)?{x:s.door[0],y:s.door[1]}:null;
+    const door=Array.isArray(s.door)?{x:s.door[0],y:s.door[1]}:null;
     const leeBridge=door&&rank(s.floor)===3&&!s.proposed&&distance(door,leeExit)<15&&distance(netPoints[s.point],unitedRoad)<15;
-    const z=leeBridge?leeDeckZ():lowZ+(rank(s.floor)-lowRank)*h;
-    if(!leeBridge&&rank(s.floor)>lowRank)netPoints[s.point].z=z;
-    netPoints.push({x:lift.x,y:lift.y,kind:'walk',drawnLift:lift.id,floor:s.floor,z,code:owner?lift.code:'',name:lift.name,proposedStop:Boolean(s.proposed),
+    const fixed=Number.isFinite(s.mpd);
+    const z=fixed?walkAtMpd(s.mpd):leeBridge?leeDeckZ():lowZ+(rank(s.floor)-lowRank)*h;
+    if(!fixed&&!leeBridge&&rank(s.floor)>lowRank)netPoints[s.point].z=z;
+    netPoints.push({x:lift.x,y:lift.y,kind:'walk',drawnLift:lift.id,floor:s.floor,z,absolute:fixed,code:owner?lift.code:'',name:lift.name,proposedStop:Boolean(s.proposed),
       portLabel:s.label||'',portSide:s.side||'',portRole:s.role||'both'});
     adjacency.push([]);const k=netPoints.length-1;
     // Join outward from the shaft. Only the door-to-bridgehead span is a
@@ -61,8 +62,8 @@ if(usingDrawn)for(const lift of activeNetwork.lifts){
       if(s.role!=='out')adjacency[outside].push({to:inside,length,kind,proposed});
       if(s.role!=='in')adjacency[inside].push({to:outside,length,kind,proposed});
     };
-    const waypoint=point=>{
-      const index=netPoints.push({...point,kind:'walk',z,deck:leeBridge?'lee':undefined})-1;
+    const waypoint=(point,elevation=z)=>{
+      const index=netPoints.push({...point,kind:'walk',z:elevation,absolute:fixed,deck:leeBridge?'lee':undefined})-1;
       adjacency.push([]);
       return index;
     };
@@ -71,7 +72,8 @@ if(usingDrawn)for(const lift of activeNetwork.lifts){
       landing=waypoint(door);
       join(k,landing,'walk');
       if(leeBridge){
-        const bridgehead=waypoint(unitedRoad);
+        const bridgehead=fixed?waypoint({x:498.703,y:934.234},walkAtMpd(127.719)):waypoint(unitedRoad);
+        if(activeNetwork.fixedAnchors)activeNetwork.fixedAnchors['1986352068']=landing;
         join(landing,bridgehead,'bridge');
         landing=bridgehead;
       }
@@ -79,7 +81,7 @@ if(usingDrawn)for(const lift of activeNetwork.lifts){
     join(landing,s.point,'walk');
     return k;
   });
-  for(const a of shafts)for(const b of shafts)if(a!==b&&netPoints[a].floor!==netPoints[b].floor)
+  for(const a of shafts)for(const b of shafts)if(a!==b&&netPoints[a].floor!==netPoints[b].floor&&netPoints[a].portRole!=='out'&&netPoints[b].portRole!=='in')
     adjacency[a].push({to:b,kind:'lift',length:Math.max(1,Math.abs(netPoints[a].z-netPoints[b].z)/1.15),
       centreAscent:studentCentreLift(lift.code)&&rank(netPoints[a].floor)<rank(netPoints[b].floor)});
 }
@@ -93,7 +95,7 @@ const anchors=usingDrawn?(()=>{
     activeNetwork.points.forEach(([px,py],k)=>{const d=Math.hypot(px-x,py-y);if(d<bd){bd=d;best=k;}});
     if(best>=0)out[id]=best;
   }
-  return out;
+  return {...out,...activeNetwork.fixedAnchors};
 })():footNetwork.anchors;
 const entryNodes={H23A:anchors['2389077300'],H32:anchors['10026093827'],H25:anchors['14080034298']};
 function addMappedLift(code,shaft,entry,exit,deck,bend,lowerBend){
@@ -126,6 +128,8 @@ for(const [code,link] of Object.entries(collegeLinks)){
 }
 // Test endpoints are defined by OSM node IDs. On the drawn network they snap to the nearest drawn line within 30 m.
 function anchorSnap(id){
+  const fixed=activeNetwork.fixedAnchors?.[id];
+  if(fixed!==undefined)return {edge:{a:fixed,b:fixed,direction:0,kind:'walk',length:0},f:0,point:netPoints[fixed]};
   if(!usingDrawn)return snapNode(anchors[id]);
   const i=footNetwork.anchors[id];if(i===undefined)return null;
   const [x,y]=footNetwork.points[i];return nearestLink({x,y},groundLinks,30);
@@ -139,6 +143,16 @@ function snapNode(index){
   const edge=links.find(e=>e.a===index||e.b===index);
   return edge?{edge,f:edge.a===index?0:1,point:netPoints[index]}:null;
 }
+function walkSnapPoint(edge,f){
+  const u=netPoints[edge.a],v=netPoints[edge.b];
+  if(f<=1e-7)return {...u};
+  if(f>=1-1e-7)return {...v};
+  const p={x:u.x+f*(v.x-u.x),y:u.y+f*(v.y-u.y),kind:'walk',deck:u.deck===v.deck?u.deck:undefined};
+  if(Number.isFinite(u.z)&&Number.isFinite(v.z)){
+    p.z=u.z+f*(v.z-u.z);p.absolute=Boolean(u.absolute&&v.absolute);
+  }
+  return p;
+}
 function nearestLink(target,positions,limit){
   let best=null;
   for(const edge of links){
@@ -147,8 +161,7 @@ function nearestLink(target,positions,limit){
     const diff=Math.hypot(target.x-a.x-f*dx,target.y-a.y-f*dy);
     if(diff>=limit)continue;
     limit=diff;
-    const u=netPoints[edge.a],v=netPoints[edge.b];
-    best={edge,f,point:{x:u.x+f*(v.x-u.x),y:u.y+f*(v.y-u.y),kind:'walk',deck:u.deck===v.deck?u.deck:undefined}};
+    best={edge,f,point:walkSnapPoint(edge,f)};
   }
   return best;
 }
@@ -205,7 +218,7 @@ function outdoorTrip(start,end,options={}){
         const ride=required[stage],entry=netPoints[at],exit=netPoints[to];
         if(!ride||entry.code!==ride.code||exit.code!==ride.code||entry.portRole==='out'||exit.portRole==='in')continue;
         if((ride.from&&!ride.from.includes(entry.floor))||(ride.to&&ride.to!==exit.floor))continue;
-        if(floorRank(exit.floor)<=floorRank(entry.floor))continue;
+        if(ride.down?floorRank(exit.floor)>=floorRank(entry.floor):floorRank(exit.floor)<=floorRank(entry.floor))continue;
         nextStage++;
       }
       const next=to+span*nextStage;
@@ -226,7 +239,7 @@ function outdoorTrip(start,end,options={}){
   for(const p of points.reverse()){
     if(p.incoming==='lift'&&p.drawnLift){
       const low=path.pop(),down=floorRank(p.floor)<floorRank(low.floor),lowZ=low.shaftZ??low.z;
-      path.push({x:p.x,y:p.y,kind:'lift',code:p.code,name:p.name,drawn:true,down,from:low.floor,to:p.floor,
+      path.push({x:p.x,y:p.y,kind:'lift',code:p.code,name:p.name,drawn:true,absolute:p.absolute&&low.absolute,down,from:low.floor,to:p.floor,
         rise:Math.max(1,Math.abs(p.z-lowZ)/1.15),z:[lowZ,p.z],incoming:low.incoming,proposed:p.proposedStop||low.proposedStop,
         entry:{label:low.portLabel,side:low.portSide},exit:{label:p.portLabel,side:p.portSide}});
     }else if(p.drawnLift)path.push({...p,kind:'walk'});
@@ -298,8 +311,7 @@ function nearestLinkOn(edge,target,limit){
   const dx=b.x-a.x,dy=b.y-a.y,f=clamp(((target.x-a.x)*dx+(target.y-a.y)*dy)/(dx*dx+dy*dy||1),0,1);
   const d=Math.hypot(target.x-a.x-f*dx,target.y-a.y-f*dy);
   if(d>=limit)return null;
-  const u=netPoints[edge.a],v=netPoints[edge.b];
-  return {edge,f,d,point:{x:u.x+f*(v.x-u.x),y:u.y+f*(v.y-u.y),kind:'walk',deck:u.deck===v.deck?u.deck:undefined}};
+  return {edge,f,d,point:walkSnapPoint(edge,f)};
 }
 function selectPlannerBuilding(b){
   const [x,y]=b.point,snap=snapNode(entryNodes[b.code])||buildingSnap(b);
@@ -309,7 +321,7 @@ function selectPlannerBuilding(b){
 const readerAnchors={4:'14080034298',5:'13674323070',6:'1986352068'};
 function readerPick(r){
   const id=readerAnchors[r.n];
-  const snap=id&&!usingDrawn?snapNode(anchors[id]):nearestLink(r,groundLinks,60);
+  const snap=(id&&anchorSnap(id))||nearestLink(r,groundLinks,60);
   return {reader:r,b:walkOwners.get(r.code)||null,snap,point:snap?.point||{x:r.x,y:r.y,kind:'walk'}};
 }
 let projectedNetwork=[],markerHits=[],greenRoute=null,tripGap=null,greenCheck=null;
@@ -370,8 +382,9 @@ const classRides=[
   {code:'C38',from:['G/F'],to:'4/F'},
   {code:'C41B',from:['LG5/F'],to:'LG1/F'},
   {code:'H32',from:['G/F'],to:'9/F'},
-  {code:'H24',from:['LG/F'],to:'R/F'}
+  {code:'H24',from:['LG/F','LG1/F'],to:'R/F'}
 ];
+const reverseClassRides=classRides.slice().reverse().map(r=>({code:r.code,from:[r.to],to:r.from[0],down:true}));
 const classRouteName='課堂示範 · 四部升降機';
 const pathKey=t=>t.points.map(p=>[p.x,p.y,p.kind,p.incoming,p.code,p.from,p.to].join(',')).join(';');
 function liftByCode(code){return usingDrawn?activeNetwork.lifts.find(l=>l.code===code):null;}
@@ -403,31 +416,41 @@ function viaYasumoto(a,b,stairs=false){
     for(const [x,y,elevation] of xyz){
       if(corridor.length&&corridor.at(-1).x===x&&corridor.at(-1).y===y)continue;
       const incoming=type===8?'escalator':type===12?'stairs':'walk';
-      corridor.push({x,y,z:elevation*1.15+.7,kind:'walk',incoming,yasumoto:true});
+      corridor.push({x,y,z:elevation*1.15+.7,kind:'walk',incoming,yasumoto:true,absolute:true});
     }
   }
   const lower=nearestLink(corridor[0],groundLinks,2),upper=nearestLink(corridor.at(-1),groundLinks,2);
   if(!lower||!upper||lower.edge.kind!=='walk'||upper.edge.kind!=='walk')return null;
   const approach=outdoorTrip(a.snap,lower,{noLift:true}),onward=outdoorTrip(upper,b.snap,{noLift:stairs});
   if(!approach||!onward)return null;
-  const points=[...approach.points,...corridor,...onward.points];
+  // Endpoints are two verified crossings. Keep the surveyed elevation here
+  // instead of replaying a second, near-zero-length vertical ground snap.
+  const points=[...approach.points.slice(0,-1),...corridor,...onward.points.slice(1)];
   const length=points.slice(1).reduce((sum,p,i)=>sum+distance(points[i],p),0);
   return {points,length,type:'outdoor',yasumoto:stairs?'stairs':'escalators',proposed:approach.proposed+onward.proposed};
 }
 function routeOptions(a,b,base){
   const options=[];
-  if(usingDrawn&&a.b?.code==='XMTRN'&&b.b?.code==='H3'&&!a.reader&&!b.reader){
-    const ride=outdoorTrip(a.snap,b.snap,{rides:classRides,drawnOnly:true})||
-      (netMode==='proposed'&&outdoorTrip(a.snap,b.snap,{rides:classRides}));
+  const reverseClass=a.b?.code==='H3'&&b.b?.code==='XMTRN';
+  if(usingDrawn&&(reverseClass||(a.b?.code==='XMTRN'&&b.b?.code==='H3'))&&!a.reader&&!b.reader){
+    const sequence=reverseClass?reverseClassRides:classRides;
+    const ride=outdoorTrip(a.snap,b.snap,{rides:sequence,drawnOnly:true})||
+      (netMode==='proposed'&&outdoorTrip(a.snap,b.snap,{rides:sequence}));
     if(ride){
-      ride.classDemo=true;
+      ride.classDemo=true;ride.downhillDemo=reverseClass;
       const join=ride.points.findIndex(p=>p.viaProposed),lastLift=ride.points.findLastIndex(isTransfer);
       if(ride.proposed===1&&join>lastLift){
         ride.shortLibraryJoin=Math.round(distance(ride.points[join-1],ride.points[join]))===1;
       }
       options.push({id:'class',name:classRouteName,trip:ride});
     }
-    else options.push({id:'class',name:classRouteName,missing:['經這些升降機的路段在手繪路網中未接通']});
+    else {
+      const inOnly=reverseClass&&liftByCode('H32')?.stops.some(s=>s.floor==='G/F'&&s.role==='in');
+      options.push({id:'class',name:classRouteName,missing:[inOnly?
+        walkText('手繪圖把蒙民偉工程學大樓 G/F 標為只入，未核實可由此出樓，請選其他下山路線。',
+          '手绘图把蒙民伟工程学大楼 G/F 标为只入，未核实可由此出楼，请选其他下山路线。',
+          'The drawing marks the G/F door of William M.W. Mong Engineering Building as entry only. Choose another downhill route.'):'經這些升降機的路段在手繪路網中未接通']});
+    }
   }
   // Station-side lift chains would send a library-to-United College walk
   // back down the hill. Show the local route and its walking alternative.
@@ -438,7 +461,7 @@ function routeOptions(a,b,base){
   const viaLee=libraryUnited&&usesLeeFootbridge(base);
   const rides=base.points.filter(isTransfer);
   const viaCentres=rides.some((ride,i)=>ride.code==='C38'&&!ride.down&&rides[i+1]?.code==='C41B'&&!rides[i+1].down);
-  const bestName=base.yasumoto?'推薦 · 經康本學園往新亞':viaLee?'推薦 · 李兆基樓升降機及 3/F 天橋':viaCentres?'推薦 · 龐萬倫及龔約翰學生中心升降機':'推薦（上山優先升降機）';
+  const bestName=reverseClass?walkText('推薦 · 下山路線','推荐 · 下山路线','Recommended downhill route'):base.yasumoto?'推薦 · 經康本學園往新亞':viaLee?'推薦 · 李兆基樓升降機及 3/F 天橋':viaCentres?'推薦 · 龐萬倫及龔約翰學生中心升降機':'推薦（上山優先升降機）';
   options.push({id:'best',name:bestName,trip:base});
   const foot=(stationToNewAsia&&viaYasumoto(a,b,true))||outdoorTrip(a.snap,b.snap,{noLift:true});
   if(foot)options.push({id:'foot',name:'全程步行（不乘升降機）',trip:foot});
@@ -530,7 +553,7 @@ function compareGreen(points,official){
 }
 function drawPlannerGround(project,scale){
   projectedNetwork=netPoints.map(p=>{
-    const [x,y]=project([p.x,p.y,landings(p)[0]]);return {x,y};
+    const [x,y]=project([p.x,p.y,landings(p)[0],p.absolute]);return {x,y};
   });
   ctx.beginPath();
   for(const e of links){
@@ -549,6 +572,8 @@ function drawPlannerGround(project,scale){
 function drawPlannerOverlay(project){
   if(trip?.yasumoto)drawYasumotoPassage(project,trip.points);
   const busy=[];markerHits=[];
+  const flat=typeof flatMap!=='undefined'&&flatMap;
+  if(flat&&trip)drawFlatTransfers(project,trip.points,busy);
   for(const code of plannerCodes){
     const b=plannerPlaces.find(b=>b.code===code);
     if(!b)continue;
@@ -570,15 +595,15 @@ function drawPlannerOverlay(project){
     for(const p of ends){ctx.beginPath();ctx.arc(p[0],p[1],9,0,Math.PI*2);ctx.strokeStyle='#c0392b';ctx.lineWidth=2.5;ctx.stroke();}
     label([(ends[0][0]+ends[1][0])/2,(ends[0][1]+ends[1][1])/2],t('資料缺口 約 {0} 米',Math.round(tripGap.length)),busy,false,'#a3311f');
   }
-  if(trip)for(const p of trip.points.filter(isTransfer)){
-    const [z1,z2]=landings(p),a=project([p.x,p.y,z1]),b=project([p.x,p.y,z2]);
+  if(trip&&!flat)for(const p of trip.points.filter(isTransfer)){
+    const [z1,z2]=landings(p),a=project([p.x,p.y,z1,p.absolute]),b=project([p.x,p.y,z2,p.absolute]);
     drawLiftShaft(project,p.x,p.y,Math.min(z1,z2),Math.max(z1,z2),{active:true});label(b,floorLabel(p),busy,false,'#176558');
   }
   picks.forEach((pick,i)=>{
     if(!pick)return;
     const p=trip?trip.points[i?trip.points.length-1:0]:pick.point;
-    const pos=project([p.x,p.y,landings(p)[i?1:0]]);
-    dot(pos,6,i?'#ac4c25':'#164d40');label(pos,t(i?'終點':'起點'),busy,true);
+    const pos=project([p.x,p.y,landings(p)[i?1:0],p.absolute]);
+    dot(pos,6,i?'#ac4c25':'#164d40');label(pos,t(i?'終點':'起點'),busy,!flat,flat?'#214839':undefined);
   });
 }
 let listLanguage='';
@@ -622,7 +647,7 @@ function refreshPlanner(){
       t('樓梯 {0} 段',s.stairs),t('升降機 {0} 次',s.lifts)].join(' · ');
     summary.title=t('時間按每分鐘 75 米、每 12 米上坡加 1 分鐘、每次升降機加 1 分鐘估算。');
     const start=picks[0],end=picks[1];
-    const lines=[t('由{0}出發。',pickName(start)),...tripGuidance(trip),t('到達{0}。',pickName(end))];
+    const lines=[t('由{0}出發。',pickName(start)),...tripGuidance(trip),window.atlasTools?.arrival?.()||t('到達{0}。',pickName(end))];
     steps.replaceChildren(...lines.map(text=>{const li=document.createElement('li');li.textContent=capitalise(text);return li;}));
   }else if(tripGap&&!tripGap.oneWay){
     summary.textContent=t('起點和終點位於兩段互不相連的步行網（{0} 及 {1} 個節點）。兩段最接近處相距約 {2} 米，見地圖紅圈；該處可能缺少樓梯、入口或天橋資料。',tripGap.sizes[0],tripGap.sizes[1],Math.round(tripGap.length));
@@ -643,7 +668,7 @@ function refreshPlanner(){
   }else if(trip){
     const liftExample=picks[0]?.example&&picks[0].example===picks[1]?.example?collegeLinks[picks[0].example]:null;
     if(trip.classDemo){
-      evidence.textContent=t('依次乘搭龐萬倫學生中心、龔約翰學生中心、蒙民偉工程學大樓及邵逸夫夫人樓的升降機。樓層及出入口來自本次手繪補錄。');
+      evidence.textContent=trip.downhillDemo?trip.points.filter(isTransfer).map(p=>buildingName(walkOwners.get(p.code))).join(' → '):t('依次乘搭龐萬倫學生中心、龔約翰學生中心、蒙民偉工程學大樓及邵逸夫夫人樓的升降機。樓層及出入口來自本次手繪補錄。');
     }else if(trip.yasumoto){
       evidence.append(t('康本段參考地政總署三維行人道路網及善衡書院的步行指引，之後沿手繪路網前往新亞。'),' ',
         external('路線參考','https://www.shho.cuhk.edu.hk/sc/map-and-location/'));
@@ -653,9 +678,14 @@ function refreshPlanner(){
     else evidence.textContent=t(usingDrawn?'只沿手繪路網計算；樓宇端點取附近的手繪線，入口和室內樓層待核。':'沿已標示可步行的道路計算；樓宇端點取附近道路，入口和室內樓層待核。');
     if(trip.shortLibraryJoin)evidence.append(' '+t('邵逸夫夫人樓天台往圖書館的一段含一處約 1 米的推算接駁，位置待核。'));
     else if(trip.proposed)evidence.append(' '+t('路線用了 {0} 處推斷接駁（升降機停靠層或相距不足 5 米的線端），待確認。',trip.proposed));
+    if(trip.points.some(p=>p.deck==='mall-join'))evidence.append(' '+walkText(
+      '邵逸夫夫人樓北橋至百萬大道的高差接段待核，請按現場指示轉層。',
+      '邵逸夫夫人楼北桥至百万大道的高差接段待核，请按现场指示转层。',
+      'The level change from the Lady Shaw north bridge to the Mall needs confirmation. Follow signs on site.'));
     for(const lift of trip.points.filter(isTransfer))evidence.append(' '+(walkOwners.get(lift.code)?buildingName(walkOwners.get(lift.code)):lift.name||t('升降機'))+' '+floorLabel(lift));
     if(trip.classDemo)evidence.append(' · ',external('路線參考','https://www.cuhk.edu.hk/ics/21c/media/articles/c196-202303005.pdf#page=4'));
   }
+  window.atlasTools?.routeNotice();
 }
 $('pick-place').onchange=e=>{const b=byId.get(e.target.value);if(b)selectPlannerBuilding(b);};
 for(const [i,id] of ['pick-a','pick-b'].entries())$(id).onclick=()=>{

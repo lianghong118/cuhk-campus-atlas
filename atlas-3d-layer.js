@@ -82,7 +82,7 @@ void main(){
  outColor=vec4(outRgb,1.);
 }`;
   let gl=null,engine=null,loading=null,error='',frame=null,pending=false,hd=null;
-  let hdPicked=0,modelTrees=[],nature=null,pendingEnv=null,shadowProgram=null,shadowScene=null,drawGeometry=null,fly=null,clock0=performance.now();
+  let blender=null,hdPicked=0,modelTrees=[],nature=null,pendingEnv=null,shadowProgram=null,shadowScene=null,drawGeometry=null,fly=null,clock0=performance.now();
   let depthProgram=null,depthTarget=null,depthMap=null,depthFrame=null,paintCount=0,groundGrid=null;
   const depthFragment=`#version 300 es
 precision highp float;out vec4 outColor;
@@ -117,6 +117,7 @@ void main(){float d=gl_FragCoord.z*16777215.;outColor=vec4(floor(d/65536.)/255.,
     if(!gl)throw Object.assign(Error('no-webgl2'),{code:'no-webgl2'});
     const prog=gl.createProgram();gl.attachShader(prog,shader(gl.VERTEX_SHADER,vertex));gl.attachShader(prog,shader(gl.FRAGMENT_SHADER,fragment));gl.linkProgram(prog);
     if(!gl.getProgramParameter(prog,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(prog));gl.useProgram(prog);
+    const extras=createBlenderLayer(gl,shader).catch(e=>{console.warn('Blender',e);return null});
     const meta=await asset('scene.json','json');
     const zip=typeof DecompressionStream!=='undefined';
     const total=meta.chunks.length+meta.pages.length+1;let done=0;
@@ -136,15 +137,20 @@ void main(){float d=gl_FragCoord.z*16777215.;outColor=vec4(floor(d/65536.)/255.,
         textures[i]=await texture(url).catch(()=>texture(url));tick();}
     }));
     const aiTexture=await texture(base+'evidence/ai/architectural-materials.png');tick();
+    blender=await extras;
+    canvas.dataset.blender=blender?.ids.join(',')||'';
+    gl.useProgram(prog);
     const batches=[];
     for(const batch of meta.batches){
       const {vertices,offset,indices}=batch,vao=gl.createVertexArray();gl.bindVertexArray(vao);
-      const v=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,v);gl.bufferData(gl.ARRAY_BUFFER,new Uint8Array(data,offset,vertices*24),gl.STATIC_DRAW);
+      const xyz=new Float32Array(data,offset,vertices*6),raw=new Uint32Array(data,offset+vertices*24,indices);
+      const visible=blender?.replace(batch,xyz,raw)??raw;
+      const v=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,v);gl.bufferData(gl.ARRAY_BUFFER,xyz,gl.STATIC_DRAW);
       [[3,gl.FLOAT,false,0],[2,gl.FLOAT,false,12],[3,gl.UNSIGNED_BYTE,true,20],[1,gl.UNSIGNED_BYTE,false,23]].forEach(([num,type,norm,off],i)=>{gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,num,type,norm,24,off)});
-      const idx=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,idx);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint32Array(data,offset+vertices*24,indices),gl.STATIC_DRAW);
-      batches.push({...batch,vao});
-      if(batch.family===2)modelTrees=extractTrees(new Float32Array(data,offset,vertices*6),new Uint32Array(data,offset+vertices*24,indices));
-      if(batch.family===0&&groundRef)collectGround(new Float32Array(data,offset,vertices*6),new Uint32Array(data,offset+vertices*24,indices));
+      const idx=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,idx);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,visible,gl.STATIC_DRAW);
+      batches.push({...batch,indices:visible.length,vao});
+      if(batch.family===2)modelTrees=extractTrees(xyz,visible);
+      if(batch.family===0&&groundRef)collectGround(xyz,visible);
     }
     finishGround();
     depthProgram=gl.createProgram();gl.attachShader(depthProgram,shader(gl.VERTEX_SHADER,orthoVertex));gl.attachShader(depthProgram,shader(gl.FRAGMENT_SHADER,depthFragment));gl.linkProgram(depthProgram);
@@ -162,13 +168,13 @@ void main(){float d=gl_FragCoord.z*16777215.;outColor=vec4(floor(d/65536.)/255.,
 precision highp float;out vec4 o;void main(){o=vec4(1.);}`));gl.linkProgram(shadowProgram);
         const sp=gl.getUniformLocation(shadowProgram,'viewProj');
         drawGeometry=(m,skip2=true)=>{for(const b of engine.batches){if(skip2&&b.family===2)continue;gl.bindVertexArray(b.vao);gl.drawElements(gl.TRIANGLES,b.indices,gl.UNSIGNED_INT,0)}};
-        shadowScene=m=>{gl.useProgram(shadowProgram);gl.uniformMatrix4fv(sp,false,m);drawGeometry(m)};
+        shadowScene=m=>{gl.useProgram(shadowProgram);gl.uniformMatrix4fv(sp,false,m);drawGeometry(m);blender?.drawGeometry()};
         // 樹木位置：俯視讀取模型地面顏色與高程。
-        nature.plantTrees(modelTrees,(m,mode)=>{
+        nature.plantTrees(blender?.region?.trees||modelTrees,(m,mode)=>{
           gl.useProgram(prog);gl.uniformMatrix4fv(engine.u.viewProj,false,m);gl.uniform1i(engine.u.outMode,mode);gl.disable(gl.STENCIL_TEST);
           for(const b of engine.batches){if(b.family===2)continue;gl.uniform1i(engine.u.building,!!b.building||b.family===1);gl.bindTexture(gl.TEXTURE_2D,engine.textures[Math.max(0,b.page)]);gl.bindVertexArray(b.vao);gl.drawElements(gl.TRIANGLES,b.indices,gl.UNSIGNED_INT,0)}
           gl.uniform1i(engine.u.outMode,0);gl.enable(gl.STENCIL_TEST);
-        });
+        },[2000,2200],!!blender?.region?.trees);
         gl.useProgram(prog);
       }catch(e){console.warn('天空與樹木未能啟用',e);nature=null}
     }
@@ -229,6 +235,7 @@ precision highp float;out vec4 o;void main(){o=vec4(1.);}`));gl.linkProgram(shad
     gl.uniformMatrix3fv(du.axes,false,[a[0][0],a[1][0],a[2][0],a[0][1],a[1][1],a[2][1],a[0][2],a[1][2],a[2][2]]);
     gl.uniform3fv(du.target,target);gl.uniform3f(du.scale,2*f.scale/f.width,-2*f.scale/f.height,-1/4500);
     for(const b of engine.batches){if(b.family===2)continue;gl.bindVertexArray(b.vao);gl.drawElements(gl.TRIANGLES,b.indices,gl.UNSIGNED_INT,0)}
+    blender?.drawGeometry();
     gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,depthTarget.pixels);
     gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.useProgram(engine.prog);gl.enable(gl.STENCIL_TEST);
     depthMap={w,h,pixels:depthTarget.pixels,a,pivot:f.pivot};depthFrame=paintCount;return depthMap;
@@ -276,8 +283,8 @@ precision highp float;out vec4 o;void main(){o=vec4(1.);}`));gl.linkProgram(shad
     let viewProj,cam,skyInv,skyEye;
     if(fly&&nature){
       const cp=Math.cos(fly.pitch),fwd=[Math.cos(fly.yaw)*cp,Math.sin(fly.yaw)*cp,Math.sin(fly.pitch)];
-      viewProj=nature.perspective(fly.fov||1.05,w/h,.6,9000,fly.pos,fwd);skyInv=nature.invert(viewProj);skyEye=fly.pos;
-      cam={persp:true,eye:fly.pos,fwd,time,treeCenter:fly.pos,treeRadius:150};
+      viewProj=nature.perspective(fly.fov||1.05,w/h,.28,48000,fly.pos,fwd);skyInv=nature.invert(viewProj);skyEye=fly.pos;
+      cam={persp:true,excludeTrees:fly.excludeTrees,eye:fly.pos,fwd,time,treeCenter:fly.pos,treeRadius:150};
     }else{
       viewProj=mat4Ortho(a,target,[2*f.scale/w,-2*f.scale/h,-1/4500]);
       const fwd=a[2].map(v=>-v),span=w/f.scale;
@@ -304,7 +311,7 @@ precision highp float;out vec4 o;void main(){o=vec4(1.);}`));gl.linkProgram(shad
     if(hd){
       if(fly&&cam.persp){if(performance.now()-hdPicked>1500){hdPicked=performance.now();
         // 穿梭時以鏡頭前方 90 m 處為中心挑選高清紋理的模型。
-        const right=[Math.sin(fly.yaw),-Math.cos(fly.yaw),0],up=[-Math.cos(fly.yaw)*Math.sin(fly.pitch),-Math.sin(fly.yaw)*Math.sin(fly.pitch),Math.cos(fly.pitch)].map(v=>-v);
+        const right=[-Math.sin(fly.yaw),Math.cos(fly.yaw),0],up=[-Math.cos(fly.yaw)*Math.sin(fly.pitch),-Math.sin(fly.yaw)*Math.sin(fly.pitch),Math.cos(fly.pitch)].map(v=>-v);
         const center=fly.pos.map((v,i)=>v+cam.fwd[i]*90);
         hd.select({target:center,scale:w/240},[right,up,cam.fwd.map(v=>-v)],w,h);
       }}else hd.select({target,scale:f.scale},a,w,h);
@@ -320,6 +327,7 @@ precision highp float;out vec4 o;void main(){o=vec4(1.);}`));gl.linkProgram(shad
     }
     if(!hdDrawn)hd?.draw(u);
     gl.uniform1i(u.ground,false);
+    blender?.draw(viewProj,cam,nature,lightOn);
     if(lightOn)nature.drawTrees(viewProj,cam);
     gl.useProgram(engine.prog);
     canvas.dataset.ready='true';
@@ -328,5 +336,5 @@ precision highp float;out vec4 o;void main(){o=vec4(1.);}`));gl.linkProgram(shad
   function setFly(next){fly=next;if(fly)canvas.hidden=false;schedule()}
   function setLook(next){Object.assign(look,next);schedule()}
   function release(){if(hd?.releaseAll)hd.releaseAll()}
-  return {ensure,render,setLook,release,hidden,groundDelta,setEnvironment,setFly,paintNow(){paint()},get nature(){return nature},get ready(){return Boolean(engine)},get error(){return error},get look(){return {...look}}};
+  return {ensure,render,setLook,release,hidden,groundDelta,setEnvironment,setFly,paintNow(){paint()},get blender(){return blender},get nature(){return nature},get ready(){return Boolean(engine)},get error(){return error},get look(){return {...look}}};
 }

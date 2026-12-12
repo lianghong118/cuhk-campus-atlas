@@ -1,7 +1,5 @@
 'use strict';
-/* 建築故事卡：在立體地圖的「地標紀錄」內，按 building-stories.js（由核實表生成）
-   列出該樓的開工、落成、啟用、翻新等事件。所有句子都取自核實表的證據摘要，
-   每條附來源；不另撰歷史。表內「核實」欄未填時，一律標示為「未經人工核實」。 */
+/* Story cards read the source table plus the per-building research supplement. */
 (function(){
   const copy={
     'zh-Hans':{
@@ -93,9 +91,18 @@
     badge.dataset.basis=data.basis;
     head.append(badge);
     box.append(head);
+    const phases=window.atlasTools?.phaseList(b.id,year);
+    if(phases)box.append(phases);
+    const l=(tc,sc,en)=>language==='en'?en:language==='zh-Hans'?sc:tc;
+    if(data.aliasOf)box.append(node('p','hint',l('別名沿用原樓宇的紀錄，改名年份另待查。','别名沿用原楼宇的记录，改名年份另待查。','Alias of the recorded building. Date of renaming unconfirmed.')));
+    if(data.mapPredatesCompletion)box.append(node('p','hint',l('校圖收錄早於文獻落成年份。早期節點只標示位置。','校图收录早于文献落成年份。早期节点只标示位置。','The building appears on a map before documented completion. Earlier snapshots show its location only.')));
+    if(data.editionPending){
+      const p=node('p','hint',l('舊圖版次待核，不作竣工依據。','旧图版次待核，不作竣工依据。','Map edition unconfirmed. No completion date inferred. '));
+      p.append(link(t('來源 ↗'),data.editionPending[1]));box.append(p);
+    }
     const events=data.events||[];
     const works=events.filter(e=>!notWorks.test(e[1]));
-    if(works.length){
+    if(works.length&&!phases){
       const line=works.slice(0,6).map(([y,kind,,,stamp])=>when(y,stamp,language,t)+(language==='en'?' · ':' ')+t(kind));
       const p=node('p','story-lead');
       p.append(node('b','',t('大事年表')+(language==='en'?': ':'：')),line.join(language==='en'?'; ':'；'));
@@ -122,7 +129,13 @@
       box.append(node('p','story-map',t('早於 {0} 年已有紀錄',data.seen)));
     }
     if(data.note)box.append(node('p','hint',t(data.note)));
-    const trust=node('p','story-trust',(data.verified?t('已人工核實'):t('資料所載，未經人工核實'))+(language==='en'?'. ':'。')+t('資料：中大校舍興建與翻新核實表（{0} 匯出）。日期以原文為準，未核實項目請按來源複核。',buildingStories.meta.built));
+    const rest=(data.sources||[]).filter(u=>u&&u!==data.map?.[1]&&u!==data.editionPending?.[1]&&!events.some(e=>e[3]===u));
+    if(rest.length){
+      const refs=node('details','story-map');refs.append(node('summary','',l('其他出處','其他出处','Other references')+' · '+rest.length));
+      rest.forEach((u,i)=>{const a=link((i+1)+' · '+new URL(u,location.href).hostname+' ↗',u);a.style.display='block';refs.append(a)});
+      box.append(refs);
+    }
+    const trust=node('p','story-trust',l('校舍核實表及公開資料，逐項來源見上。校圖首見不代表落成。','校舍核实表及公开资料，逐项来源见上。校图首见不代表落成。','Evidence table and public sources linked above. First map appearance is distinct from completion.')+' · '+(window.buildingEvidence?.meta.checked||buildingStories.meta.built));
     box.append(trust);
     return true;
   }
