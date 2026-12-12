@@ -117,16 +117,29 @@ void main(){float d=gl_FragCoord.z*16777215.;outColor=vec4(floor(d/65536.)/255.,
     if(!gl)throw Object.assign(Error('no-webgl2'),{code:'no-webgl2'});
     const prog=gl.createProgram();gl.attachShader(prog,shader(gl.VERTEX_SHADER,vertex));gl.attachShader(prog,shader(gl.FRAGMENT_SHADER,fragment));gl.linkProgram(prog);
     if(!gl.getProgramParameter(prog,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(prog));gl.useProgram(prog);
-    const extras=createBlenderLayer(gl,shader).catch(e=>{console.warn('Blender',e);return null});
+    const fractions=new Map();let percent=-1;
+    const count=(id,value,total)=>{
+      fractions.set(id,Math.min(1,value/total));
+      let step=0;for(const [k,f] of fractions)step+=f*(k==='textures'?22:k==='geometry'?58:5);
+      const next=Math.min(99,Math.floor(step));
+      if(next>percent){percent=next;report({key:'loading',percent})}
+    };
+    count('geometry',0,1);
+    const extras=createBlenderLayer(gl,shader,count).catch(e=>{console.warn('Blender',e);return null});
     const meta=await asset('scene.json','json');
     const zip=typeof DecompressionStream!=='undefined';
-    const total=meta.chunks.length+meta.pages.length+1;let done=0;
-    const tick=()=>{done++;report({key:'loading',percent:Math.round(done/total*100)})};
-    report({key:'loading',percent:0});
-    const parts=await Promise.all(meta.chunks.map(async c=>{
-      let data=await asset(zip&&c.gzip?c.gzip:c.file,'arrayBuffer');
+    const chunkSize=c=>zip&&c.gzip?c.compressedBytes:c.bytes;
+    const total=meta.chunks.reduce((s,c)=>s+chunkSize(c),0);
+    const received=meta.chunks.map(()=>0);let done=0;
+    const tick=()=>count('textures',++done,meta.pages.length+1);
+    const parts=await Promise.all(meta.chunks.map(async (c,i)=>{
+      const name=zip&&c.gzip?c.gzip:c.file;
+      let data=await atlasBytes(base+'orbit-assets/'+name,n=>{
+        received[i]=Math.min(n,chunkSize(c));
+        count('geometry',received.reduce((a,b)=>a+b,0),total);
+      });
       if(zip&&c.gzip)data=await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
-      if(data.byteLength!==c.bytes)throw Error('幾何分檔未完整載入');tick();return new Uint8Array(data);
+      if(data.byteLength!==c.bytes)throw Error('幾何分檔未完整載入');return new Uint8Array(data);
     }));
     const joined=new Uint8Array(meta.bytes);let cursor=0;for(const p of parts){joined.set(p,cursor);cursor+=p.byteLength}
     if(cursor!==meta.bytes)throw Error('幾何檔未完整載入');const data=joined.buffer;

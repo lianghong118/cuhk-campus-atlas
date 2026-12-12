@@ -1,18 +1,40 @@
 'use strict';
-// Real Blender meshes in the existing Atlas frame (east, south, mPD).
-// A failed group keeps its original geometry, including its shoreline and bridges.
-async function createBlenderLayer(gl,shader) {
-  if(typeof DecompressionStream==='undefined')return null;
-  const src='blender/';
-  async function request(name,type){
-    const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),26000);
+// Large assets may share a slow connection. A steady trickle of bytes is
+// progress, so expire only a stalled transfer and retry a transient failure.
+async function atlasBytes(url,progress){
+  for(let attempt=0;attempt<2;attempt++){
+    const ctrl=new AbortController();
+    let timer;
+    function renew(){
+      clearTimeout(timer);
+      timer=setTimeout(()=>ctrl.abort(),90000);
+    }
     try{
-      const res=await fetch(src+name,{signal:ctrl.signal});
-      if(!res.ok)throw Error(name+' '+res.status);
-      return await res[type]();
+      renew();
+      const res=await fetch(url,{signal:ctrl.signal});
+      if(!res.ok)throw Object.assign(Error(url+' '+res.status),{status:res.status});
+      if(!res.body)return await res.arrayBuffer();
+      const reader=res.body.getReader(),parts=[];
+      let n=0;
+      while(true){
+        const {done,value}=await reader.read();if(done)break;
+        renew();parts.push(value);n+=value.byteLength;progress?.(n);
+      }
+      const joined=new Uint8Array(n);let offset=0;
+      for(const part of parts){joined.set(part,offset);offset+=part.byteLength}
+      return joined.buffer;
+    }catch(e){
+      if(attempt===1||(e.status&&e.status<500))throw e;
     }finally{clearTimeout(timer)}
   }
-  const [meta,region]=await Promise.all([request('manifest.json?v=1213','json'),request('region.json?v=1213','json').catch(()=>null)]);
+}
+// Real Blender meshes in the existing Atlas frame (east, south, mPD).
+// A failed group keeps its original geometry, including its shoreline and bridges.
+async function createBlenderLayer(gl,shader,progress) {
+  if(typeof DecompressionStream==='undefined')return null;
+  const src='blender/';
+  const manifest=async file=>JSON.parse(new TextDecoder().decode(await atlasBytes(src+file)));
+  const [meta,region]=await Promise.all([manifest('manifest.json?v=1213'),manifest('region.json?v=1213').catch(()=>null)]);
   if(meta.stride!==20||meta.version!==1)throw Error('Blender asset version');
   const p=gl.createProgram();
   gl.attachShader(p,shader(gl.VERTEX_SHADER,`#version 300 es
@@ -53,7 +75,7 @@ async function createBlenderLayer(gl,shader) {
   const vp=gl.getUniformLocation(p,'vp'),lighting=gl.getUniformLocation(p,'daylight');
   const groups=new Map();
   async function load(g){
-    let bytes=await request(g.file,'arrayBuffer');
+    let bytes=await atlasBytes(src+g.file,n=>progress?.(g.id,n,g.compressedBytes));
     if(new Uint8Array(bytes)[0]===31&&new Uint8Array(bytes)[1]===139)
       bytes=await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
     if(bytes.byteLength!==g.bytes||g.bytes!==g.vertices*20||g.vertices%3)throw Error('Incomplete '+g.id);
