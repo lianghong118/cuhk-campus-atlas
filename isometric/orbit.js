@@ -1,6 +1,7 @@
 'use strict';
 const el=id=>document.getElementById(id), canvas=el('scene'),places=new Map(ATLAS.places.map(p=>[p.key,p]));
 const gl=canvas.getContext('webgl2',{alpha:false,antialias:true,stencil:true});
+const terrainBase=createAtlasFoundation('../blender/foundation.gz?v=9a5b7f1c',schedule);
 const camera={yaw:135,pitch:35.264,scale:1,target:[0,0,0],selected:'',pan:false};
 let engine=null,pending=false,bounds=[],pinState=new Map(),gesture=null,reviewCases=[],activeCase=null;
 const vertex=`#version 300 es
@@ -51,6 +52,21 @@ async function texture(file){
   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,im);gl.generateMipmap(gl.TEXTURE_2D);
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);const anis=gl.getExtension('EXT_texture_filter_anisotropic');if(anis)gl.texParameterf(gl.TEXTURE_2D,anis.TEXTURE_MAX_ANISOTROPY_EXT,Math.min(8,gl.getParameter(anis.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));return t;
 }
+// The old exhibit extruded its outline exactly 32 m straight down. Keep
+// the same source mesh for section review, skipping only the display skirt
+// when the Blender ground is present. Real walls and bridge faces stay.
+function withoutSkirt(vertices,triangles){
+ const kept=[];
+ function edge(a,b){
+  const i=6*a,j=6*b;
+  return vertices[i]===vertices[j]&&vertices[i+1]===vertices[j+1]&&Math.abs(Math.abs(vertices[i+2]-vertices[j+2])-32)<.001;
+ }
+ for(let i=0;i<triangles.length;i+=3){
+  const a=triangles[i],b=triangles[i+1],c=triangles[i+2];
+  if(!edge(a,b)&&!edge(b,c)&&!edge(c,a))kept.push(a,b,c);
+ }
+ return new Uint32Array(kept);
+}
 async function init(){
  if(!gl)throw Error('瀏覽器未提供 WebGL 2，可返回等距圖幅。');
  const prog=gl.createProgram();gl.attachShader(prog,shader(gl.VERTEX_SHADER,vertex));gl.attachShader(prog,shader(gl.FRAGMENT_SHADER,fragment));gl.linkProgram(prog);
@@ -67,9 +83,15 @@ async function init(){
   [[3,gl.FLOAT,false,0],[2,gl.FLOAT,false,12],[3,gl.UNSIGNED_BYTE,true,20],[1,gl.UNSIGNED_BYTE,false,23]].forEach(([num,type,norm,off],i)=>{gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,num,type,norm,24,off)});
   const idx=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,idx);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint32Array(data,offset+vertices*24,indices),gl.STATIC_DRAW);
   if(batch.family===0){const floats=new Float32Array(data,offset,vertices*6);for(let i=0;i<vertices;i+=7)bounds.push([floats[i*6],floats[i*6+1],floats[i*6+2]])}
-  batches.push({...batch,vao});
+  let open=null;
+  if(batch.family===0&&batch.page<0){
+   const tris=withoutSkirt(new Float32Array(data,offset,vertices*6),new Uint32Array(data,offset+vertices*24,indices));
+   open={buffer:gl.createBuffer(),count:tris.length};
+   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,open.buffer);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,tris,gl.STATIC_DRAW);
+  }
+  batches.push({...batch,vao,idx,open});
  }
- engine={textures,batches,aiTexture,u:Object.fromEntries(['axes','target','scale','relief','building','beautify','strength','atlasSlot','atlasGrid','tex','aiTex'].map(n=>[n,gl.getUniformLocation(prog,n)]))};
+ engine={prog,textures,batches,aiTexture,u:Object.fromEntries(['axes','target','scale','relief','building','beautify','strength','atlasSlot','atlasGrid','tex','aiTex'].map(n=>[n,gl.getUniformLocation(prog,n)]))};
  gl.uniform1i(engine.u.tex,0);gl.uniform1i(engine.u.aiTex,1);gl.uniform1f(engine.u.atlasSlot,meta.atlasSlot||256);gl.uniform1f(engine.u.atlasGrid,meta.atlasGrid||8);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,aiTexture);gl.activeTexture(gl.TEXTURE0);
  gl.enable(gl.DEPTH_TEST);gl.enable(gl.STENCIL_TEST);gl.clearColor(244/255,244/255,235/255,1);el('load').hidden=true;
  const query=new URLSearchParams(location.search),caseId=query.get('case');
@@ -89,14 +111,27 @@ function draw(){
  pending=false;if(!engine)return;const dpr=Math.min(devicePixelRatio||1,2),w=canvas.clientWidth,h=canvas.clientHeight;
  if(canvas.width!==Math.round(w*dpr)||canvas.height!==Math.round(h*dpr)){canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr)}
  gl.viewport(0,0,canvas.width,canvas.height);gl.stencilMask(255);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT|gl.STENCIL_BUFFER_BIT);
- const a=axes(),u=engine.u;gl.uniformMatrix3fv(u.axes,false,[a[0][0],a[1][0],a[2][0],a[0][1],a[1][1],a[2][1],a[0][2],a[1][2],a[2][2]]);
+ const a=axes(),u=engine.u;
+ if(el('ground').checked&&!el('relief').checked&&terrainBase.loaded){
+  const scale=[2*camera.scale/w,-2*camera.scale/h,-1/24000],m=new Float32Array(16);
+  for(let i=0;i<3;i++){
+   for(let j=0;j<3;j++)m[j*4+i]=a[i][j]*scale[i];
+   m[12+i]=-dot(a[i],camera.target)*scale[i];
+  }
+  m[15]=1;gl.disable(gl.STENCIL_TEST);terrainBase.paint(gl,m);gl.enable(gl.STENCIL_TEST);
+  gl.useProgram(engine.prog);canvas.dataset.foundation='blender';
+ }else delete canvas.dataset.foundation;
+ gl.uniformMatrix3fv(u.axes,false,[a[0][0],a[1][0],a[2][0],a[0][1],a[1][1],a[2][1],a[0][2],a[1][2],a[2][2]]);
  gl.uniform3fv(u.target,camera.target);gl.uniform3f(u.scale,2*camera.scale/w,-2*camera.scale/h,-1/4500);gl.uniform1i(u.relief,el('relief').checked);gl.uniform1i(u.beautify,el('beautify').checked);gl.uniform1f(u.strength,Number(el('ai-strength').value)/100);canvas.dataset.appearance=el('beautify').checked?'ai-material':'original';
  let hdDrawn=false;if(engine.hd)engine.hd.select(camera,a,w,h);
  for(const b of engine.batches){
   if(b.family===2&&!hdDrawn){engine.hd?.draw(u);hdDrawn=true;}
   if((b.family===2&&!el('trees').checked)||(b.family===0&&!el('ground').checked))continue;
   gl.stencilFunc(b.family===2?gl.EQUAL:gl.ALWAYS,b.family===1?1:0,255);gl.stencilMask(b.family===1?255:0);gl.stencilOp(gl.KEEP,gl.KEEP,b.family===1?gl.REPLACE:gl.KEEP);
-  gl.uniform1i(u.building,!!b.building);gl.bindTexture(gl.TEXTURE_2D,engine.textures[Math.max(0,b.page)]);gl.bindVertexArray(b.vao);gl.drawElements(gl.TRIANGLES,b.indices,gl.UNSIGNED_INT,0);
+  gl.uniform1i(u.building,!!b.building);gl.bindTexture(gl.TEXTURE_2D,engine.textures[Math.max(0,b.page)]);gl.bindVertexArray(b.vao);
+  const open=b.open&&canvas.dataset.foundation;
+  if(b.open)gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,open?b.open.buffer:b.idx);
+  gl.drawElements(gl.TRIANGLES,open?b.open.count:b.indices,gl.UNSIGNED_INT,0);
  }
  if(!hdDrawn)engine.hd?.draw(u);
  const trace=el('access-trace');trace.replaceChildren();const chosen=(ATLAS.connections||[]).find(r=>r.key===camera.selected);

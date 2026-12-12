@@ -1425,7 +1425,6 @@ for(const [source,hans,en] of [
 }
 // Round 5: lift ports in guidance.
 for(const [source,hans,en] of [
-  ['近看終點圖書館','近看终点图书馆','View the library in 3D'],
   ['課堂示範：大學站 → 大學圖書館（四部升降機）','课堂演示：大学站 → 大学图书馆（四部电梯）','Class demo: University Station → University Library via four lifts'],
   ['新生路線 · 四部升降機','新生路线 · 四部电梯','First walk · Four lifts'],
   ['升降機樓層和出入口取自手繪路線。','电梯楼层和出入口取自手绘路线。','Lift floors and doors follow the hand-drawn route.'],

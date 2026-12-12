@@ -703,7 +703,6 @@ function greenRouteLabel(r){
   return name(r.from)+' ↔ '+name(r.to)+' · '+t('{0} 分',r.points);
 }
 function refreshPlanner(){
-  $('walk-library-focus').hidden=picks[1]?.b?.code!=='H3'||!trip;
   if(!pointMode)return;
   syncPlaybackControls();
   $('map-year').textContent=t('立體地圖');$('map-caption').textContent=t(usingDrawn?'兩點選路 · 手繪路網':'兩點選路');

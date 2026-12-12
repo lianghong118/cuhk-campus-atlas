@@ -77,7 +77,7 @@ html.terrain-frame, .terrain-frame body, .terrain-frame main, .terrain-frame .at
 #facade-key{display:block!important;pointer-events:auto}#facade-key[hidden]{display:none!important}
 @media (max-width:640px){.facade-panel{top:108px;left:10px;right:auto;width:128px;padding:5px 7px;gap:3px;font-size:11px}.facade-panel button{padding:2px 4px}#facade-status[data-kind=hd]{display:none}}
 </style>
-<link rel="stylesheet" href="atlas-experience.css?v=1213-lens">
+<link rel="stylesheet" href="atlas-experience.css?v=1213-ground">
 </head>
 <body>
 <header>
@@ -154,7 +154,6 @@ html.terrain-frame, .terrain-frame body, .terrain-frame main, .terrain-frame .at
         <p class="eyebrow">02 / 樓層連通</p><h2>立體地圖</h2>
         <div class="small-actions"><button id="class-example" type="button">課堂示範：大學站 → 大學圖書館（四部升降機）</button></div>
         <div id="playback-panel"><button type="button" id="play-route" disabled>▶ 播放路線</button>
-          <button type="button" id="walk-library-focus" hidden>近看終點圖書館</button>
           <button type="button" id="restart-route" hidden>重新播放</button><span id="playback-status" role="status"></span></div>
         <section id="two-point-panel">
           <p class="hint">輸入樓名、編號或簡稱，也可在地圖上點選起終點。</p>
@@ -237,7 +236,7 @@ html.terrain-frame, .terrain-frame body, .terrain-frame main, .terrain-frame .at
   <p class="project-credit" lang="en">Conceived and built by Alan WANG and Cindy CHEN (CUHK)</p>
   <p class="project-credit" lang="en">Thank you, Nga Shun and Linfei, for the support.</p>
 </footer>
-<script src="stream/core.js?v=873888f9cef2" data-sources="atlas-data.js building-names.js terrain-dtm.js osm-context.js shortcut-data.js translations.js library-exterior.js building-stories.js building-evidence.js building-story.js campus-photo.js atlas-nature.js atlas-forest.js atlas-paving.js atlas-stream.js atlas-blender.js atlas-3d-layer.js"></script>
+<script src="stream/core.js?v=a6887dc23571" data-sources="atlas-data.js building-names.js terrain-dtm.js osm-context.js shortcut-data.js translations.js library-exterior.js building-stories.js building-evidence.js building-story.js campus-photo.js atlas-foundation.js atlas-nature.js atlas-forest.js atlas-paving.js atlas-stream.js atlas-blender.js atlas-3d-layer.js"></script>
 <script>
 const $ = id => document.getElementById(id);
 const languageButtons=[...document.querySelectorAll('[data-language]')];
@@ -380,7 +379,10 @@ for(const [id,group,name,segments,steps,related=[]] of communityShortcuts.routes
 const canvas = $('scene');
 const ctx = canvas.getContext('2d');
 let facadeLoad={key:'idle'},facadeHd='';
-const facadeLayer=createAtlas3DLayer({canvas:$('scene-3d'),base:'isometric/',groundRef:(x,y)=>ground(x,y)/verticalExaggeration,
+const atlasGround=createAtlasFoundation('blender/foundation.gz?v=9a5b7f1c',()=>{
+  canvas.dataset.foundation='blender';redraw();
+});
+const facadeLayer=createAtlas3DLayer({foundation:atlasGround,canvas:$('scene-3d'),base:'isometric/',groundRef:(x,y)=>ground(x,y)/verticalExaggeration,
   status:info=>{if(info.key==='hd')facadeHd=info.text;else facadeLoad=info;updateFacadeUi(facadeActive());},
   onReady:()=>redraw()});
 let facadeFrame=null;
@@ -465,7 +467,6 @@ function ground(x,y) {
 }
 const mesh=[],overviewMesh=[];
 let meshAngle=null;
-const bounds={left:0,top:0,right:mapWidth,bottom:mapHeight};
 const dx=mapWidth/(grid.width-1),dy=mapHeight/(grid.height-1);
 // Sample the slope at shared vertices so illumination stays continuous across tiles.
 const terrainVertices=grid.data.map((_,index)=>{
@@ -564,7 +565,13 @@ function scenePointFactory() {
   // 打開圖層時：z 換回 mPD；貼地（與 DTM 相差 3 m 內）的點再加上模型地面與 DTM 之差，使路線落在模型道路上。
   // 橋面、樓層等明顯高於地面的點不作地面修正。
   function lift(x,y,z,fixed){
-    if(vz===1)return z;
+    if(vz===1){
+      if(flatMap||exteriorReturn||fixed===true||!atlasGround.loaded)return z;
+      const reference=ground(x,y);
+      if(Math.abs(z-reference)>3)return z;
+      const surface=atlasGround.height(x,y)*verticalExaggeration;
+      return surface>0&&Math.abs(surface-reference)<12?surface+z-reference:z;
+    }
     const m=z*vz,g=ground(x,y)*vz;
     return fixed!==true&&Math.abs(m-g)<3?m+facadeLayer.groundDelta(x,y):m;
   }
@@ -625,7 +632,8 @@ function draw(time) {
   const {project,depth,scale,pivot,world}=scenePointFactory();
   const facade=facadeActive();
   facadeFrame=facade?{world}:null;
-  facadeLayer.render(facade?{width,height,scale,angle:view.angle,tilt:view.tilt,pivot,centerY:height*.54}:null);
+  const frameView={width,height,scale,angle:view.angle,tilt:view.tilt,pivot,centerY:height*.54};
+  facadeLayer.render(facade?frameView:null);
   updateFacadeUi(facade);
   const elapsed=lastTime?Math.min(time-lastTime,60):17;
   lastTime=time;
@@ -643,31 +651,25 @@ function draw(time) {
   }
   const currentYear=snapshots[mode==='route'?latest:active].year;
   if(!facade){
-  const corners=[[bounds.left,bounds.top],[bounds.right,bounds.top],[bounds.right,bounds.bottom],[bounds.left,bounds.bottom]];
-  const base=corners.map(([x,y])=>project([x,y,-24]));
-  ctx.save();ctx.shadowColor='#2e3e2b40';ctx.shadowBlur=22;ctx.shadowOffsetY=12;
-  polygon(base,'#9aa98a');ctx.restore();
-  const edges=corners.map((a,i)=>{
-    const b=corners[(i+1)%4];
-    const top=onGround(densify([a,b]),0);
-    return {order:depth((a[0]+b[0])/2,(a[1]+b[1])/2),points:[...top.map(project),base[(i+1)%4],base[i]]};
-  }).sort((a,b)=>a.order-b.order);
-  for(const edge of edges) polygon(edge.points,edge.order>0?'#a1ac91':'#b2bda3','#8f9d83',.6);
-  if(meshAngle!==view.angle){
-    meshAngle=view.angle;
-    const sn=Math.sin(meshAngle),cs=Math.cos(meshAngle);
-    const byDepth=(a,b)=>(a.x-b.x)*sn+(a.y-b.y)*cs;
-    mesh.sort(byDepth);overviewMesh.sort(byDepth);
-  }
-  for(const tile of scale>.7?mesh:overviewMesh) {
-    const pts=tile.quad.map(project);
-    if(pts.every(p=>p[0]<-1)||pts.every(p=>p[0]>width+1)||pts.every(p=>p[1]<-1)||pts.every(p=>p[1]>height+1))continue;
-    let fill=tile.fill;
-    if(tile.graded){
-      fill=ctx.createLinearGradient(...pts[tile.low],...pts[tile.high]);
-      fill.addColorStop(0,tile.fill);fill.addColorStop(1,tile.bright);
+  // A true continuous DEM replaces the rectangular plinth. The bundled
+  // survey remains available while the shared grid is in transit or offline.
+  if(!atlasGround.relief(ctx,frameView,verticalExaggeration)){
+    if(meshAngle!==view.angle){
+      meshAngle=view.angle;
+      const sn=Math.sin(meshAngle),cs=Math.cos(meshAngle);
+      const byDepth=(a,b)=>(a.x-b.x)*sn+(a.y-b.y)*cs;
+      mesh.sort(byDepth);overviewMesh.sort(byDepth);
     }
-    polygon(pts,fill,fill,.7);
+    for(const tile of scale>.7?mesh:overviewMesh) {
+      const pts=tile.quad.map(project);
+      if(pts.every(p=>p[0]<-1)||pts.every(p=>p[0]>width+1)||pts.every(p=>p[1]<-1)||pts.every(p=>p[1]>height+1))continue;
+      let fill=tile.fill;
+      if(tile.graded){
+        fill=ctx.createLinearGradient(...pts[tile.low],...pts[tile.high]);
+        fill.addColorStop(0,tile.fill);fill.addColorStop(1,tile.bright);
+      }
+      polygon(pts,fill,fill,.7);
+    }
   }
   for(const [a,b,level] of contours){
     if(level%50 && scale<.42)continue;
@@ -952,7 +954,6 @@ function leaveExterior(){
   $('library-poster').hidden=true;$('library-caption').hidden=true;redraw();
 }
 $('library-focus').onclick=inspectExterior;
-$('walk-library-focus').onclick=inspectExterior;
 $('library-back').onclick=leaveExterior;
 function focusBuilding(b=byId.get(chosen)) {
   if(!b?.point)return;
@@ -1269,7 +1270,7 @@ for(const button of languageButtons)button.addEventListener('click',()=>{
   applyLanguage(next);
 });
 </script>
-<script src="stream/walk.js?v=fdff2c255594" data-sources="engineering-link.js walk-geometry.js walk-network.js drawn-network.js walk-for-green.js place-aliases.js yasumoto-passage.js walk-planner.js walk-search.js walk-guidance.js route-playback.js atmosphere.js fly-mode.js"></script>
+<script src="stream/walk.js?v=de2261dc7270" data-sources="engineering-link.js walk-geometry.js walk-network.js drawn-network.js walk-for-green.js place-aliases.js yasumoto-passage.js walk-planner.js walk-search.js walk-guidance.js route-playback.js atmosphere.js fly-mode.js"></script>
 <script>
 // 季節時間面板與實景立面面板同在右上角：實景面板排在其下方（窄屏時實景面板在左側，不需調整）。
 (()=>{const panel=$('facade-panel'),atmo=document.querySelector('.atmosphere');if(!atmo)return;
@@ -1309,6 +1310,6 @@ if(linkParams.get('layer')==='3d')setFacade(true);
 const viewParam=(linkParams.get('view')||'').split(',').map(Number);
 if(viewParam.length===5&&viewParam.every(Number.isFinite)){const [x,y,zoom,angle,tilt]=viewParam;view={...view,x,y,zoom,angle,tilt};redraw();}
 </script>
-<script src="stream/interface.js?v=dda5f98e258e" data-sources="atlas-experience.js walk-rehearsal.js"></script>
+<script src="stream/interface.js?v=20566b5eab5a" data-sources="atlas-experience.js walk-guide.js walk-rehearsal.js"></script>
 </body>
 </html>

@@ -56,7 +56,13 @@
   new MutationObserver(localize).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
 
   // 模型坐標（mPD）下的地面高度。
-  const groundAt=(x,y)=>ground(x,y)/verticalExaggeration+facadeLayer.groundDelta(x,y);
+  function groundAt(x,y){
+    // Beyond the campus mesh, use regional relief instead of extrapolating
+    // the last row of campus heights across the hillside or Tolo Harbour.
+    const visible=facadeLayer.nature?.surfaceAt(x,y);
+    if(atlasGround.loaded&&(visible==null||visible<=-49))return atlasGround.height(x,y);
+    return ground(x,y)/verticalExaggeration+facadeLayer.groundDelta(x,y);
+  }
   // 建築頂部（mPD），用於巡航避讓。
   const roofs=[];
   for(const b of buildings)for(const s of b.figureShapes||[])roofs.push([s.center[0],s.center[1],(s.z+s.h)/verticalExaggeration,Math.max(...s.ring.map(p=>Math.hypot(p[0]-s.center[0],p[1]-s.center[1])))]);

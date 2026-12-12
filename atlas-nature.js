@@ -299,8 +299,8 @@ void main(){
     // 某點（mPD）的頂面高程，取周邊半徑 r 米內最高者；無資料時為 null。
     walkPatch(x,y,draw){
       const a=walkingSurface;
-      // Leave 32 metres around the walker for the trailing camera and its lookahead.
-      if(!a||Math.abs(x-a.ox-64)>32||Math.abs(y-a.oy-64)>32)
+      // Leave 42 metres around the walker for the trailing camera and its lookahead.
+      if(!a||Math.abs(x-a.ox-64)>22||Math.abs(y-a.oy-64)>22)
         readSurface(draw,[128,128],[Math.round(x),Math.round(y)]);
     },
     walkAt(x,y,r=0){

@@ -104,7 +104,7 @@
     if(flatMap)configure(false);
     const scene=$('scene-3d').dataset;
     let note=flatMap?tr('正北向上 · 拖動平移','正北向上 · 拖动平移','North up · Drag to pan')
-      :!current?tr('歷史體量示意','历史体量示意','Period massing')
+      :!current?tr('歷年校舍 · 現況地形','历年校舍 · 现况地形','Period buildings · Modern terrain')
       :!literal?tr('體量示意 · 拖動旋轉','体量示意 · 拖动旋转','Massing · Drag to orbit')
       :facadeLayer.error?tr('實景未載入 · 體量示意','实景未载入 · 体量示意','Models unavailable · Massing')
       :!facadeLayer.ready?(facadeLayer.stage==='route'?tr('沿線已就緒 · 全校','沿线已就绪 · 全校','Route ready · Campus'):
@@ -126,9 +126,9 @@
   };
   function localize(){
     details.textContent=tr(
-      'Blender 場景匯出於 2026 年 12 月 13 日。未圓湖 6.86 mPD 與合一亭池面 141.75 mPD 屬估算。路寬、鋪裝、樹位、橋高、立面與雕塑細節為示意。試走時隱藏擋路的樹木。',
-      'Blender 场景导出于 2026 年 12 月 13 日。未圆湖 6.86 mPD 与合一亭池面 141.75 mPD 属估算。路宽、铺装、树位、桥高、立面与雕塑细节为示意。试走时隐藏挡路的树木。',
-      'Blender export dated 13 December 2026. Lake and pool levels of 6.86 and 141.75 mPD are estimates. Road widths, surfacing, trees, bridge heights, facades and sculpture details are illustrative. Trees obscuring the path are hidden during rehearsal.');
+      'Blender 場景匯出於 2026 年 12 月 13 日。各年代共用現況地形與海岸。未圓湖 6.86 mPD 與合一亭池面 141.75 mPD 屬估算。路寬、鋪裝、樹位、橋高、立面與雕塑細節為示意。試走時隱藏擋路的樹木。',
+      'Blender 场景导出于 2026 年 12 月 13 日。各年代共用现况地形与海岸。未圆湖 6.86 mPD 与合一亭池面 141.75 mPD 属估算。路宽、铺装、树位、桥高、立面与雕塑细节为示意。试走时隐藏挡路的树木。',
+      'Blender export dated 13 December 2026. All years share the present terrain and shoreline. Lake and pool levels of 6.86 and 141.75 mPD are estimates. Road widths, surfacing, trees, bridge heights, facades and sculpture details are illustrative. Trees obscuring the path are hidden during rehearsal.');
     info.textContent=tr('地標模型說明 ↗','地标模型说明 ↗','Landmark model notes ↗');
     details.append(' ',info);
     here.textContent=tr('由大學站步行至此','由大学站步行至此','Walk here from University Station');

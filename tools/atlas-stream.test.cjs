@@ -8,7 +8,48 @@ const scene=json('stream/film.json'),forest=json('blender/forest/manifest.json')
 const api={TextDecoder,Uint8Array,Blob,Response,DecompressionStream,
   atlasBytes:async file=>{const b=read(file);return b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength)}};
 vm.runInNewContext(read('atlas-stream.js').toString(),api);
+vm.runInNewContext(read('atlas-foundation.js').toString(),api);
+function checkGround(){
+  const bytes=gunzipSync(read('blender/foundation.gz'));
+  assert.equal(bytes.subarray(20,52).toString('hex'),scene.sourceSHA256);
+  const data=Uint8Array.from(bytes).buffer,grid=api.decodeAtlasGround(data);
+  assert.throws(()=>api.decodeAtlasGround(data.slice(0,-1)),/Ground grid/);
+  assert.equal(grid.n,953);assert.equal(grid.sea,-.5);
+  for(let i=0;i<grid.n;i++)assert.equal(grid.index(grid.offset(i)),i);
+  const lake=vm.runInNewContext(read('osm-context.js').toString()+';osmContext.lake');
+  const centroid=lake.reduce(([a,b],[x,y])=>[a+x/lake.length,b+y/lake.length],[0,0]);
+  assert(Math.abs(grid.height(...centroid)-6.86)<=.125);
+  assert.equal(grid.height(1900,1000),grid.sea);
+  assert.equal(grid.height(815,1010),100.75);
+  assert(grid.height(-3000,1000)>300);
+  assert.equal(hash(read('blender/foothills.jpg')),'3ec3e62fecca6abc6b5bd36f659243e959ac05c971deda6be77cc877cca90947');
+  console.log(grid.n**2,'ground samples matched Blender source, survey, grid spacing, hills, lake and harbour');
+}
+function checkRanges(xyz,raw){
+  const {ordered,ranges}=api.filmRegionRanges(xyz,raw);
+  let next=0;
+  for(const r of ranges){
+    assert.equal(r.offset,next*4);assert.equal(r.next,next+r.count);assert.equal(r.count%3,0);
+    const [lo,hi]=r.bounds;
+    for(let i=next;i<next+r.count;i++)for(let d=0;d<3;d++){
+      const pos=xyz[ordered[i]*8+d];
+      if(!(pos>=lo[d]&&pos<=hi[d]))throw Error('Face outside regional cell');
+    }
+    next+=r.count;
+  }
+  assert.equal(next,raw.length);
+  // Compare all oriented faces, including multiplicity, independently of tile order.
+  const faces=indices=>{
+    const out=new BigUint64Array(indices.length/3);
+    for(let k=0,i=0;k<out.length;k++,i+=3)out[k]=(BigInt(indices[i])<<42n)|(BigInt(indices[i+1])<<21n)|BigInt(indices[i+2]);
+    return out.sort();
+  };
+  assert(xyz.length/8<2**21);
+  assert.deepEqual(faces(raw),faces(ordered));
+  console.log(ranges.length,'regions preserve',next/3,'faces');
+}
 async function test(){
+  checkGround();
   assert.equal(scene.sourceSHA256,forest.sourceSHA256);
   assert.equal(scene.sourceSHA256,sites.sourceSHA256);
   assert.equal(scene.stride,32);assert.equal(scene.parts.length,6);
@@ -18,6 +59,7 @@ async function test(){
     assert.equal(hash(bytes),part.sha256);assert.equal(bytes.length,part.size);
     for(const {id,raw,xyz} of await api.campusBlock(part,scene)){
       counts[id]+=raw.length;
+      if(scene.batches[id].family===3&&!scene.batches[id].water)checkRanges(xyz,raw);
       assert.equal(xyz.length%8,0);
       for(const value of xyz)assert(Number.isFinite(value));
     }

@@ -58,6 +58,38 @@ async function filmGroundPages(file){
   if(start!==data.byteLength)throw Error('Ground texture incomplete');
   return result;
 }
+// Group whole *regional* triangles into ranges of one element buffer.
+// Group by the first vertex, bound by all three: a face crossing a cell
+// edge remains visible from either side. No welding or resampling.
+function filmRegionRanges(xyz,indices){
+  const cells=new Map(),ranges=[],groups=new Uint16Array(indices.length/3);
+  for(let i=0;i<indices.length;i+=3){
+    const a=indices[i]*8,x=xyz[a],y=xyz[a+1];
+    const near=Math.abs(x-815)<3000&&Math.abs(y-1010)<3000,size=near?480:2400;
+    const key=(near?65536:0)+(Math.floor(x/size)+128)*256+Math.floor(y/size)+128;
+    let range=cells.get(key);
+    if(!range){
+      range={id:ranges.length,count:0,bounds:[[Infinity,Infinity,Infinity],[-Infinity,-Infinity,-Infinity]]};
+      cells.set(key,range);ranges.push(range);
+    }
+    groups[i/3]=range.id;range.count+=3;
+    const [lo,hi]=range.bounds;
+    for(let j=i;j<i+3;j++){
+      const k=indices[j]*8;
+      for(let d=0;d<3;d++){
+        lo[d]=Math.min(lo[d],xyz[k+d]);hi[d]=Math.max(hi[d],xyz[k+d]);
+      }
+    }
+  }
+  let start=0;
+  for(const range of ranges){range.offset=start*4;range.next=start;start+=range.count}
+  const ordered=new Uint32Array(indices.length);
+  for(let i=0;i<indices.length;i+=3){
+    const r=ranges[groups[i/3]];
+    ordered[r.next++]=indices[i];ordered[r.next++]=indices[i+1];ordered[r.next++]=indices[i+2];
+  }
+  return {ordered,ranges};
+}
 function filmInFrame(m,box){
   if(!box)return true;
   const [lo,hi]=box;
@@ -164,7 +196,7 @@ function createFilmTextures(gl,canvas,schedule,report){
       if(!b.file||b.terrain||!b.inView)continue;
       const [lo,hi]=b.bounds||[[],[]];
       const d=b.bounds?Math.hypot(...lo.map((x,i)=>Math.max(0,x-cam.eye[i],cam.eye[i]-hi[i]))):0;
-      const span=b.bounds?Math.max(...lo.map((x,i)=>hi[i]-x)):100;
+      const span=b.bounds?Math.max(...lo.map((x,i)=>hi[i]-x)):b.family===3?18070:100;
       const priority=cam.persp?d:1/(span*scale+.1);
       const pixels=cam.persp?Math.max(canvas.height,480)*span/Math.max(d,1):span*scale;
       // Keep at least four texels per projected pixel, with full-res

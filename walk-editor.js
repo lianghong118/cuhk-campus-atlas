@@ -302,7 +302,6 @@ function drawWalkOverlay(project) {
   }
 }
 function showWalkBuilding(){
-  $('walk-library-focus').hidden=walkEditing;
   $('walk-building').textContent=walkBuilding?[buildingName(walkBuilding),language==='en'?walkBuilding.name:walkBuilding.en].filter(Boolean).join(' · '):'';
 }
 function syncWalkRoute(route){

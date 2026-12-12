@@ -62,10 +62,37 @@ function seams(){
     for(const [x,y] of ATLAS.tiles){const p=xy([x*stride+(x?263:12),y*stride+(y?275:16)]);ctx.fillText('C'+(x+1)+' · R'+(y+1),...p);}
   }ctx.restore();
 }
+const reliefBase=createAtlasFoundation('../blender/foundation.gz?v=9a5b7f1c',schedule);
+let coverage=null;
+fetch('framing.json?v=1213-ground').then(r=>r.json()).then(({spans,camera,resolution})=>{
+  if(resolution[0]!==W||resolution[1]!==H||spans.length!==H)throw Error('Tile coverage');
+  const path=new Path2D();
+  spans.forEach((row,y)=>{
+    for(let i=0;i<row.length;i+=2)path.rect(row[i],y,row[i+1]-row[i],1);
+  });
+  coverage={path,camera};schedule();
+}).catch(e=>console.warn('Tile outline unavailable',e));
+function drawSurroundings(s,dx,dy){
+  if(!coverage||!reliefBase.loaded||view.mode==='relief')return false;
+  // Invert the fixed export camera along its screen X axis. The Y offset
+  // already includes the export frame's origin. Preserve all source pixels.
+  const {rows,offset,pixelsPerMetre}=coverage.camera;
+  const distance=(view.cx-offset[0])/pixelsPerMetre;
+  reliefBase.relief(ctx,{width,height,pivot:rows[0].map(v=>v*distance),
+    angle:Math.atan2(-rows[0][1],rows[0][0]),tilt:Math.asin(rows[2][2]),
+    scale:s*pixelsPerMetre,centerY:dy+offset[1]*s},1);
+  const mask=new Path2D();
+  mask.addPath(coverage.path,new DOMMatrix([s,0,0,s,dx,dy]));
+  ctx.clip(mask);
+  return true;
+}
 function draw(){
   ctx.setTransform(canvas.width/width,0,0,canvas.height/height,0,0);
   ctx.fillStyle=ATLAS.bg;ctx.fillRect(0,0,width,height);
   const s=size(),[dx,dy]=xy([0,0]),mode=view.mode;let failures=0,loading=0;
+  ctx.save();
+  if(drawSurroundings(s,dx,dy))canvas.dataset.foundation='blender';
+  else delete canvas.dataset.foundation;
   const thumb=loadImage(thumbs,mode,'overview-'+mode+'.jpg');
   if(thumb.loaded)ctx.drawImage(thumb.img,dx,dy,W*s,H*s);
   if(thumb.error)failures++;
@@ -82,6 +109,7 @@ function draw(){
       }
     }
   }
+  ctx.restore();
   if(cache.size>65){
     const spare=[...cache].filter(([k,v])=>!visible.has(k)&&v.loaded).sort((a,b)=>a[1].touch-b[1].touch);
     while(cache.size>50&&spare.length)cache.delete(spare.shift()[0]);
