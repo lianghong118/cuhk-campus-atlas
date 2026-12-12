@@ -22,6 +22,10 @@ const linkPlaces=[
   {id:'cch-gf',code:'U11',anchor:'13674323065',label:'陳震夏宿舍 · 和聲書院側 G/F 入口',floor:'G/F',terms:['Chan Chun Ha Hostel G/F','陈震夏宿舍 G/F 和声']},
   {id:'chan-bridge',code:'U11',anchor:'2385966451',label:'陳橋 · 湯若望宿舍側橋頭',floor:'10/F',terms:['Chan Bridge','Adam Schall Residence bridgehead','陈桥 汤若望']}
 ];
+// These legacy search names point to approaches several metres away from
+// their doors. Keep their search terms, and retain the OSM links in OSM mode.
+// The far ends of bridges (including Chan Bridge) remain separate places.
+const doorAliases={'cch-gf':'G/F','mmw-low':'G/F','mmw-7f':'7/F','lee-bridge':'3/F'};
 function placeEntries(){
   const entries=[];
   for(const b of plannerPlaces){
@@ -31,6 +35,18 @@ function placeEntries(){
     if(b.code==='XUCWT')names.push('聯合書院','联合书院','United College');
     const abbr=(placeAliases[b.code]||[]).map(([name])=>name);
     entries.push({kind:'building',id:b.id,b,code:b.code,names,abbr});
+    for(const port of walkEntrances.get(b.code)||[]){
+      const floor=port.floor.replace('/F','');
+      const levels=[port.floor,floor+'樓',floor+'層',floor+'层'];
+      if(floor==='G')levels.push('地下','ground floor');
+      if(floor==='R')levels.push('天台','roof');
+      const terms=[b.code,...abbr,...names].filter(Boolean).flatMap(n=>levels.map(f=>n+' '+f));
+      terms.push(port.floor);
+      for(const link of linkPlaces)if(link.code===b.code&&doorAliases[link.id]===port.floor)
+        terms.push(link.label,zhHans(link.label),...link.terms);
+      if(port.side)terms.push(port.side,zhHans(port.side),atlasTranslations.en[port.side]);
+      entries.push({kind:'door',id:port.id,b,port,code:b.code,names:terms,abbr});
+    }
   }
   for(const r of walkForGreen.readers){
     const b=walkOwners.get(r.code)||plannerPlaces.find(p=>p.code===r.code);
@@ -39,6 +55,7 @@ function placeEntries(){
   }
   for(const link of linkPlaces){
     if(footNetwork.anchors[link.anchor]===undefined)continue;
+    if(walkEntrances.get(link.code)?.some(p=>p.floor===doorAliases[link.id]))continue;
     entries.push({kind:'link',id:link.id,link,code:link.code,b:walkOwners.get(link.code)||plannerPlaces.find(p=>p.code===link.code),
       names:[link.label,zhHans(link.label),...link.terms],abbr:[]});
   }
@@ -70,13 +87,16 @@ function searchPlaces(query,limit=8){
     if(score<70&&/^[a-z0-9]+$/.test(q)&&e.names.some(n=>/[a-z]/i.test(n)&&n.toLowerCase().split(/[^a-z0-9]+/).some(w=>w.startsWith(q))))score=70;
     if(!score)continue;
     if(e.kind==='building'&&e.b.code.startsWith('X'))score-=1;
-    if(e.kind!=='building')score-=2;
+    // Prefer the floor-specific door over an old nearby bridge/road label.
+    if(e.kind==='door'&&names.includes(q))score=101;
+    else if(e.kind!=='building')score-=2;
     scored.push({e,score,via});
   }
   return scored.sort((a,b)=>b.score-a.score||collator.compare(a.e.code,b.e.code)||a.e.kind.localeCompare(b.e.kind)).slice(0,limit);
 }
 function entryTitle(e){
   if(e.kind==='building')return buildingName(e.b);
+  if(e.kind==='door')return e.port.floor+' · '+buildingName(e.b);
   if(e.kind==='reader')return language==='en'?e.reader.en:t(e.reader.zh);
   return t(e.link.label);
 }
@@ -84,6 +104,8 @@ function entryDetail(e,via){
   const parts=[];
   if(e.kind==='reader')parts.push('Walk for Green '+t('拍卡點')+' '+e.reader.n);
   if(e.kind==='link')parts.push(t('樓層連接點'));
+  if(e.kind==='door')return [doorText(e.port),e.port.side&&t(e.port.side),doorSource(e.port)].filter(Boolean).join(' · ');
+  if(e.kind==='building'&&walkEntrances.has(e.code))parts.push(walkEntrances.get(e.code).map(p=>p.floor).join(' / '));
   if(e.b){
     parts.push(language==='en'?e.b.name:e.b.en);
     parts.push(areaName(e.b));
@@ -101,6 +123,9 @@ function pickName(p){
   if(!p)return '';
   if(p.reader)return entryTitle({kind:'reader',reader:p.reader});
   if(p.link)return entryTitle({kind:'link',link:p.link});
+  if(p.port)return p.port.floor+' · '+labelFor(p.b);
+  if(p.b&&liftByCode(p.b.code)?.stops.length===0)
+    return labelFor(p.b)+walkText('附近步道','附近步道',' · nearby path');
   if(p.b)return labelFor(p.b);
   if(p.label)return (p.example?buildingName(walkOwners.get(p.example))+' · ':'')+t(p.label);
   return t('步行線上的點');
@@ -119,7 +144,9 @@ function renderPickList(slot){
     const code=document.createElement('span');code.className='pick-code';code.textContent=e.code.startsWith('X')?'':e.code;
     const detail=document.createElement('small');detail.textContent=entryDetail(e,via);
     li.append(title,code,detail);
-    li.addEventListener('pointerdown',event=>{event.preventDefault();choosePlace(slot,e);});
+    // A touch scroll through multiple floors must not pick the first row.
+    li.addEventListener('mousedown',event=>event.preventDefault());
+    li.addEventListener('click',()=>choosePlace(slot,e));
     return li;
   }):[section('li','沒有相符地點，可改用地圖點選。','pick-empty')]));
   list.hidden=false;input.setAttribute('aria-expanded','true');
@@ -130,6 +157,7 @@ function choosePlace(slot,e){
   closePickList(slot);
   pickSlot=slot;
   if(e.kind==='building')selectPlannerBuilding(e.b);
+  else if(e.kind==='door')acceptPick(plannerBuildingPick(e.b,e.port));
   else if(e.kind==='reader')acceptPick(readerPick(e.reader));
   else {
     acceptPick(anchorPick(e.link.anchor,{link:e.link,b:null}));
@@ -137,7 +165,7 @@ function choosePlace(slot,e){
   pickInputs[slot].value=pickName(picks[slot]);
   const other=1-slot;
   if(!picks[other])pickInputs[other].focus();
-  else fitPlannerView();
+  else {pickInputs[slot].blur();fitPlannerView();}
 }
 pickInputs.forEach((input,slot)=>{
   input.addEventListener('focus',()=>{pickSlot=slot;pickNotice='';syncPickSlots();});
@@ -171,6 +199,54 @@ function syncPickSlots(){
     $(id).setAttribute('aria-pressed',i===pickSlot);
     pickInputs[i].closest('.endpoint').classList.toggle('picking',i===pickSlot);
     if(document.activeElement!==pickInputs[i])pickInputs[i].value=pickName(picks[i]);
+    syncDoorPicker(i);
   });
   $('pick-swap').disabled=!picks.every(Boolean);$('pick-reset').disabled=!picks.some(Boolean);
+}
+
+
+// A native selector keeps the same door available after map picks, typed
+// choices and swaps. Don't replace a focused control when the route refreshes.
+const doorControls=[];
+function syncDoorPicker(i){
+  const pick=picks[i],port=pick?.port;
+  const missing=pick?.b&&!pick.reader&&liftByCode(pick.b.code)?.stops.length===0;
+  if(!port&&!missing){
+    if(doorControls[i])doorControls[i].box.hidden=true;
+    return;
+  }
+  if(!doorControls[i]){
+    const box=document.createElement('div'),select=document.createElement('select'),note=document.createElement('div');
+    box.className='picker';box.style.gridTemplateColumns='minmax(0,1fr)';
+    select.id='pick-door-'+(i?'b':'a');
+    select.style.cssText='min-width:0;min-height:44px;font-size:16px;color:var(--green)';
+    note.id=select.id+'-note';note.className='fine';note.style.fontWeight='400';
+    select.setAttribute('aria-describedby',note.id);
+    select.onchange=()=>{
+      const b=picks[i]?.b,chosen=walkEntrances.get(b?.code)?.find(p=>p.id===select.value);
+      if(!chosen)return;
+      pickSlot=i;acceptPick(plannerBuildingPick(b,chosen));fitPlannerView();
+    };
+    box.append(select,note);
+    const endpoint=pickInputs[i].closest('.endpoint');
+    endpoint.style.minWidth='0';
+    endpoint.append(box);
+    doorControls[i]={box,select,note};
+  }
+  const {box,select,note}=doorControls[i];
+  box.hidden=false;select.hidden=!port;
+  if(!port){
+    note.textContent=walkText('未畫升降機停靠點，只顯示附近步道。','未画电梯停靠点，只显示附近步道。',
+      'No lift stops mapped. Only nearby paths are shown.');
+    return;
+  }
+  const title=t(i?'終點':'起點')+' · '+walkText('樓層及出入口','楼层及出入口','Floor and door');
+  select.setAttribute('aria-label',title+' · '+buildingName(pick.b));
+  const key=language+'-'+pick.b.code;
+  if(select.dataset.key!==key){
+    select.dataset.key=key;
+    select.replaceChildren(...walkEntrances.get(pick.b.code).map(p=>new Option(p.floor+' · '+doorText(p),p.id)));
+  }
+  select.value=port.id;
+  note.textContent=[port.side&&t(port.side),doorSource(port)].filter(Boolean).join(' · ');
 }

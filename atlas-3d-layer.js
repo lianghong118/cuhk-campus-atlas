@@ -16,7 +16,7 @@ in vec2 vuv;in vec3 world,N;
 uniform sampler2D tex,foothills,shoreline,coast;uniform vec3 pigment;
 uniform bool regional,detailReady,coastReady;
 uniform bool textured,terrain,water,building;
-uniform float roughness,roofCut;
+uniform float roughness,roofCut;uniform vec4 loadedUV;
 out vec4 outColor;
 ${NATURE_GLSL}
 ${typeof PAVING_GLSL==='string'?PAVING_GLSL:'vec3 pave(vec3 c,vec3 w,vec3 n){return c;}'}
@@ -66,7 +66,14 @@ void main(){
  }else{
    vec3 al=pigment;
    if(textured){
-     vec4 sampleColor=texture(tex,vuv);
+     vec2 localUV=vuv;
+     if(terrain&&loadedUV.z>0.){
+       // Samples next to an absent cell must not blend with uninitialised
+       // texels. The original UV is used everywhere once streaming ends.
+       vec2 guard=min(.02*vec2(1.),max(1.3*fwidth(vuv),vec2(.00024)));
+       localUV=clamp(vuv,loadedUV.xy+guard,loadedUV.zw-guard);
+     }
+     vec4 sampleColor=texture(tex,localUV);
      if(sampleColor.a<.39)discard;
      vec3 rgb=sampleColor.rgb;
      if(terrain)rgb=pave(rgb,world,n);
@@ -151,9 +158,37 @@ void main(){float d=clamp((world.z+50.)/600.,0.,1.)*16777215.;c=vec4(floor(d/655
   async function visibleAgain(){while(paused)await paused}
   let index=null,corridor=null,wake,zoneOrder=[],rankedAt=-Infinity,previousYear,rankTimer=0,pose;
   const installed=new Set(),zones=new Set(),linked=new Map(),records=new Set(),shared=new Set();
+  let surface=null,flightRequest=null,flightMap=null,clearance=false,focusCell=null;
+  const noPath=[];
+  function requestFlight(which){
+    flightRequest=which;rankedAt=-Infinity;
+    if(which!==null&&stage!=='campus'&&!flightMap){
+      // Only a flight requests this collision grid. Mesh and material files
+      // are identical in map, walk and flight modes.
+      flightMap=atlasBytes('stream/surface/flight-76aab7e44f0d.bin.gz',null,'high')
+        .then(filmInflate).then(bytes=>{applyClearance(bytes);return bytes})
+        .catch(e=>{canvas.dataset.clearance='deferred';console.warn('Flight grid',e)});
+    }
+    schedule();
+  }
+  function applyClearance(bytes){
+    if(!core||!nature||!bytes||clearance||stage==='campus')return;
+    const id=Array.from(new Uint8Array(bytes,0,32),x=>x.toString(16).padStart(2,'0')).join('');
+    if(id!==core.sourceSHA256)throw Error('Clearance source');
+    nature.primeSurface(new Uint16Array(bytes,32));
+    clearance=true;canvas.dataset.clearance='grid';schedule();
+  }
+  function flightReady(){
+    if(error||!core||!nature)return false;
+    if(stage==='campus')return true;
+    if(!clearance||!foundation.loaded||!installed.size||!zones.size)return false;
+    return surface?zones.has(focusCell):zones.has(zoneOrder[0]);
+  }
   function walkReady(x,y){
     if(error||!core)return false;
-    return stage==='campus'||(filmZones(core,x,y,86).every(i=>zones.has(i))&&
+    const floorReady=surface?surface.cells.every(c=>zones.has(c.key)||filmDistance(c.bounds,[x,y])>86):
+      filmZones(core,x,y,86).every(i=>zones.has(i));
+    return stage==='campus'||(floorReady&&
       core.batches.every((b,id)=>!b.building||installed.has(id)||filmDistance(b.bounds,[x,y])>86));
   }
   function periodModels(period){
@@ -174,7 +209,8 @@ void main(){float d=clamp((world.z+50.)/600.,0.,1.)*16777215.;c=vec4(floor(d/655
     canvas.dataset.models=String(index?.models.filter(m=>m.show).length||0);
   }
   function prioritize(cam,m,scale,period){
-    const {route,focus}=intent(),now=performance.now();
+    const user=intent(),now=performance.now(),flight=flightRequest!==null;
+    const route=flight?noPath:user.route,focus=flight?null:user.focus;
     // Also handle a final drag/zoom event inside the throttle interval.
     const key=[...m,scale,focus?.[0],focus?.[1],period.next!=null].join(',');
     if(corridor?.route===route&&rankedAt!==-Infinity){
@@ -184,18 +220,47 @@ void main(){float d=clamp((world.z+50.)/600.,0.,1.)*16777215.;c=vec4(floor(d/655
         return;
       }
     }
-    pose=key;cam.waiting=!!focus&&!cam.persp;
+    pose=key;
+    cam.waiting=!!focus&&!cam.persp||flight&&!cam.persp;
     rankedAt=now;
     if(corridor?.route!==route)corridor=filmCorridor(core,route);
-    const point=focus||(cam.persp?cam.eye:frame.pivot),radius=cam.persp||focus?85:Math.min(175,frame.width/frame.scale*.18);
+    let point=focus||(cam.persp?cam.eye:frame.pivot);
+    if(flight){
+      const preset=core.cameras[flightRequest];
+      if(!cam.persp)point=preset?.target||frame.pivot;
+      else{
+        // Predict the ground in front of the lens, not just its nadir.
+        const [x,y,z]=cam.eye,h=foundation.height(x,y)??0;
+        const t=Math.max(25,Math.min(540,(z-h)/Math.max(.24,-cam.fwd[2])));
+        point=[x+t*cam.fwd[0],y+t*cam.fwd[1]];
+      }
+    }
+    const radius=flight?150:cam.persp||focus?86:Math.min(175,frame.width/frame.scale*.18);
     zoneOrder=[...new Set([...filmZones(core,point[0],point[1]),...filmZones(core,point[0],point[1],86),...corridor.zones,0,4,1,2,3])];
+    if(surface){
+      let nearest=Infinity;
+      for(const c of surface.cells){
+        const d=filmDistance(c.bounds,point),eye=cam.persp?filmDistance(c.bounds,cam.eye):Infinity;
+        if(d<nearest){nearest=d;focusCell=c.key}
+        if(c.route!==route){
+          c.route=route;c.road=Infinity;
+          for(const p of corridor.points)c.road=Math.min(c.road,filmDistance(c.bounds,p));
+        }
+        c.rank=d<(focus?87:100)?d:eye<86?100+eye:c.road<65?300+c.road+Math.min(600,d*.2):
+          filmInFrame(m,c.bounds)?1000+d:5000+d;
+      }
+    }
     for(const b of core.batches){
       b.inView=filmInFrame(m,b.bounds);
       if(!b.building){b.rank=period.current?4000:Infinity;continue}
       b.next=period.next&&b.inView&&linked.get(b)?.owners.some(id=>period.next.has(id));
       if(!period.current&&!linked.get(b)?.show){b.rank=Infinity;continue}
       const d=filmDistance(b.bounds,point),road=corridor.distances.get(b);
-      b.rank=d<radius&&(b.inView||focus)?d:road<58?300+road+Math.min(d*.2,480):
+      // Prioritise a façade filling the foreground even while the camera
+      // is looking across the valley at a much more distant target.
+      const eye=flight&&cam.persp&&b.inView?filmDistance(b.bounds,cam.eye):Infinity;
+      const front=eye<210?eye*.6:Infinity;
+      b.rank=front<Infinity?Math.min(front,d):d<radius&&(b.inView||focus||flight)?d:road<58?300+road+Math.min(d*.2,480):
         b.inView?1000+Math.min(d,1900):5000+d;
     }
     canvas.dataset.focus=point.slice(0,2).map(Math.round).join(',');
@@ -210,7 +275,7 @@ void main(){float d=clamp((world.z+50.)/600.,0.,1.)*16777215.;c=vec4(floor(d/655
     if(monuments)blender?.drawGeometry();
   }
   function install(parts,next){
-    for(const {rows,pages} of parts){
+    for(const {rows,pages,cell} of parts){
       if(pages)engine.textures.patch(pages);
       for(const {batch,xyz,raw,id} of rows){
         if(batch.building){
@@ -224,7 +289,8 @@ void main(){float d=clamp((world.z+50.)/600.,0.,1.)*16777215.;c=vec4(floor(d/655
         }
         const tiles=batch.family===3&&!batch.water?filmRegionRanges(xyz,raw):null;
         const i=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,i);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,tiles?.ordered||raw,gl.STATIC_DRAW);
-        engine.batches.push({...batch,model:linked.get(batch),indices:raw.length,vao,ranges:tiles?.ranges});
+        engine.batches.push({...batch,model:linked.get(batch),indices:raw.length,vao,ranges:tiles?.ranges,
+          bounds:cell?.bounds||batch.bounds,uv:cell?.uv,buffers:cell?[v,i]:null});
         if(batch.family===0&&groundRef)collectGround(xyz,raw);
       }
     }
@@ -235,8 +301,9 @@ void main(){float d=clamp((world.z+50.)/600.,0.,1.)*16777215.;c=vec4(floor(d/655
       stage=next;depthMap=null;
       if(next==='campus'||next==='ground'){
         finishGround();revision++;
-        if(next==='campus')nature.readSurface(m=>drawSolids(m,engine.height));
-        else nature.markShadowDirty();
+        if(next==='campus'){
+          nature.readSurface(m=>drawSolids(m,engine.height));canvas.dataset.clearance='native';
+        }else if(!surface||zones.size===1||zones.size%7===0)nature.markShadowDirty();
       }else if(intent().focus)revision++;
       canvas.dataset.stage=stage;
       canvas.dataset.buildings=String(installed.size);
@@ -258,7 +325,8 @@ void main(){float d=clamp((world.z+50.)/600.,0.,1.)*16777215.;c=vec4(floor(d/655
     if(!gl)throw Object.assign(Error('no-webgl2'),{code:'no-webgl2'});
     if(typeof DecompressionStream==='undefined')throw Error('gzip unavailable');
     const manifest=async name=>JSON.parse(new TextDecoder().decode(await atlasBytes('stream/'+name,null,'high')));
-    const scene=Promise.all([manifest('film.json?v=2'),manifest('priority/index.json?v=2').catch(()=>null)]);
+    const scene=Promise.all([manifest('film.json?v=2'),manifest('priority/index.json?v=2').catch(()=>null),
+      manifest('surface/index.json?v=1').catch(()=>null)]);
     const prog=program(vertex,fragment);
     depthProgram=program(orthoVertex,depthFragment);
     const shadow=program(vertex,`#version 300 es
@@ -270,7 +338,7 @@ precision highp float;out vec4 o;void main(){o=vec4(1.);}`);
       }
     });
     engine={prog,shadow,height:program(vertex,heightFragment),du:uniforms(depthProgram,'axes target scale'),
-      u:uniforms(prog,'viewProj textured tex pigment terrain water building roughness roofCut regional foothills shoreline detailReady coast coastReady'),batches:[],textures};
+      u:uniforms(prog,'viewProj textured tex pigment terrain water building roughness roofCut loadedUV regional foothills shoreline detailReady coast coastReady'),batches:[],textures};
     gl.useProgram(prog);gl.uniform1i(engine.u.tex,0);gl.uniform1i(engine.u.foothills,3);gl.uniform1i(gl.getUniformLocation(prog,'shadowMap'),2);
     engine.shoreline=gl.createTexture();
     gl.uniform1i(engine.u.shoreline,6);gl.uniform1i(engine.u.coast,7);
@@ -281,7 +349,10 @@ precision highp float;out vec4 o;void main(){o=vec4(1.);}`);
     gl.enable(gl.DEPTH_TEST);gl.disable(gl.STENCIL_TEST);gl.clearColor(0,0,0,0);
     nature=createAtlasNature(gl);if(pendingEnv)nature.environment(pendingEnv);
     const optional=(name,e)=>{canvas.dataset[name]='failed';console.warn(name,e);return null};
-    [core,index]=await scene;
+    [core,index,surface]=await scene;
+    if(flightMap)flightMap.then(applyClearance).catch(e=>optional('clearance',e));
+    if(surface?.source!==core.sourceSHA256||surface.texels!==core.texels||!index||index.source!==core.sourceSHA256)surface=null;
+    canvas.dataset.surface=surface?'cells':'zones';
     if(core.version!==2||core.stride!==32||core.parts.length!==6)throw Error('Source mesh manifest');
     if(index?.source!==core.sourceSHA256){index=null;canvas.dataset.archive='failed'}
     if(index){
@@ -294,15 +365,16 @@ precision highp float;out vec4 o;void main(){o=vec4(1.);}`);
         }
       }
     }
-    const received=core.parts.map(()=>0);
-    const total=core.parts.reduce((n,b)=>n+b.size,0);let last=-1;
+    const sources=surface?[...surface.cells,core.parts[5]]:core.parts;
+    const received=sources.map(()=>0);
+    const total=sources.reduce((n,b)=>n+b.size,0);let last=-1;
     function progress(i,bytes){
       received[i]=bytes;const percent=Math.min(99,Math.floor(received.reduce((a,b)=>a+b)/total*100));
       if(last!==percent){last=percent;report({key:'loading',percent})}
     }
     async function part(i,priority='low'){
       if(paused)await visibleAgain();
-      const [rows,pages]=await Promise.all([campusBlock(core.parts[i],core,b=>progress(i,b),priority),i<5?filmGroundPages(core.tiles[i],priority):null]);
+      const [rows,pages]=await Promise.all([campusBlock(core.parts[i],core,b=>progress(surface?sources.length-1:i,b),priority),i<5?filmGroundPages(core.tiles[i],priority):null]);
       return {rows,pages};
     }
     const region={cameras:core.cameras};
@@ -316,6 +388,9 @@ precision highp float;out vec4 o;void main(){o=vec4(1.);}`);
     }
     paint();
     const queue=index?.grid.slice()||[];
+    // Once streaming today's ground, drain all its building packs even if
+    // the user scrolls back in time. Historical rendering still filters them.
+    let completeCampus=false;
     async function worker(){
       while(queue.length){
         if(paused)await visibleAgain();
@@ -324,7 +399,7 @@ precision highp float;out vec4 o;void main(){o=vec4(1.);}`);
         queue.sort((a,b)=>rank(a)-rank(b)||a.size-b.size);
         const cell=queue.shift();
         if(cell.ids.every(i=>installed.has(i)))continue;
-        if(rank(cell)===Infinity){
+        if(rank(cell)===Infinity&&!completeCampus){
           queue.unshift(cell);return;
         }
         let rows;
@@ -332,7 +407,7 @@ precision highp float;out vec4 o;void main(){o=vec4(1.);}`);
         catch(e){
           // Current mode also fetches the original zones. In historical
           // mode a failed acceleration pack must not leave a silent hole.
-          if(frame&&!frame.period.current){
+          if(surface||frame&&!frame.period.current){
             const source=await Promise.all(cell.zones.map(i=>campusBlock(core.parts[i],core)));
             rows=source.flat().filter(row=>cell.ids.includes(row.id));
           }else{optional('cell',e);continue}
@@ -353,6 +428,7 @@ precision highp float;out vec4 o;void main(){o=vec4(1.);}`);
       await new Promise(resolve=>{wake=resolve});
       workers=loadCells();
     }
+    completeCampus=true;
     const backdrop=createFilmForest(gl,shader,()=>{completeInfo();schedule()},background).then(value=>{
       forest=value;nature.useForest(forest);
       forest.complete=forest.complete.catch(e=>optional('forest',e));
@@ -362,30 +438,71 @@ precision highp float;out vec4 o;void main(){o=vec4(1.);}`);
       paving=p;canvas.dataset.paving='ready';
       p.ready=p.ready?.catch(e=>optional('paving',e));schedule();return p;
     }).catch(e=>optional('paving',e)):null;
-    const pendingZones=new Set([0,1,2,3,4]);
+    function startLandmarks(){
+      return createBlenderLayer(gl,shader,null,region).then(b=>{
+      blender=b;if(b.ids.length!==3)canvas.dataset.landmarks='failed';nature.markShadowDirty();completeInfo();schedule();return b;
+    }).catch(e=>optional('landmarks',e));
+    }
+    let landmarks;
+    const decoder=surface?surfaceDecoder(core):null;
+    const queueGround=surface?.cells.slice(),pendingZones=new Set([0,1,2,3,4]);
+    let retryOriginal=false;
     async function groundWorker(){
-      while(pendingZones.size){
+      while(true){
         if(paused)await visibleAgain();
-        if(!pendingZones.size)break;
-        const i=zoneOrder.find(z=>pendingZones.has(z));
-        pendingZones.delete(i);
-        const area=await part(i,i===zoneOrder[0]?'high':corridor.zones.has(i)?'auto':'low');
+        if(retryOriginal)return;
+        let key,area;
+        if(surface){
+          if(!queueGround.length)return;
+          queueGround.sort((a,b)=>a.rank-b.rank||a.size-b.size);
+          const cell=queueGround.shift();key=cell.key;
+          const i=surface.cells.indexOf(cell);
+          try{
+            area=await decoder.load(cell,n=>progress(i,n),cell.rank<200?'high':cell.rank<1000?'auto':'low');
+            area.cell=cell;
+          }catch(e){
+            console.warn('Reloading original terrain',e);retryOriginal=true;return;
+          }
+        }else{
+          if(!pendingZones.size)return;
+          key=zoneOrder.find(z=>pendingZones.has(z));
+          pendingZones.delete(key);
+          area=await part(key,key===zoneOrder[0]?'high':corridor.zones.has(key)?'auto':'low');
+        }
         if(paused)await visibleAgain();
-        zones.add(i);canvas.dataset.zones=[...zones].join(',');
+        zones.add(key);canvas.dataset.zones=[...zones].join(',');
         install([area],'ground');
         if(zones.size===1){
           startRest();loadSurvey().catch(e=>optional('survey',e));
+          if(flightRequest!==null)landmarks=startLandmarks();
         }
+        if(surface&&zones.size===5)landmarks??=startLandmarks();
+        // Allow input and a frame between cached VAO uploads.
+        if(surface)await new Promise(requestAnimationFrame);
       }
     }
-    const firstGround=groundWorker();
+    const jobs=[groundWorker()];
+    if(surface)jobs.push(groundWorker());
     await workers;
-    await Promise.all([firstGround,groundWorker(),backdrop,roads]);
+    if(queue.length)await loadCells();
+    await Promise.all([...jobs,groundWorker(),backdrop,roads]);
+    decoder?.close();
+    if(retryOriginal){
+      // Keep the partial map available until replacement zones are complete.
+      const full=await Promise.all([0,1,2,3,4].map(i=>part(i)));
+      for(const b of engine.batches)if(b.buffers){
+        gl.deleteVertexArray(b.vao);for(const buffer of b.buffers)gl.deleteBuffer(buffer);
+      }
+      engine.batches=engine.batches.filter(b=>!b.buffers);
+      zones.clear();for(let i=0;i<5;i++)zones.add(i);
+      surface=null;canvas.dataset.surface='recovered';canvas.dataset.zones=[...zones].join(',');
+      install(full,'ground');
+      startRest();
+      if(!detail)loadSurvey().catch(e=>optional('survey',e));
+    }
+    landmarks??=startLandmarks();
     paving?.checkRoots(forest?.trees);
     install([],'campus');
-    const landmarks=createBlenderLayer(gl,shader,null,region).then(b=>{
-      blender=b;if(b.ids.length!==3)canvas.dataset.landmarks='failed';nature.markShadowDirty();completeInfo();schedule();return b;
-    }).catch(e=>optional('landmarks',e));
     try{install([await part(5)],'region')}catch(e){optional('region',e)}
     await Promise.all([landmarks,forest?.complete,paving?.ready]);
     paving?.checkRoots(forest?.trees);
@@ -407,7 +524,9 @@ precision highp float;out vec4 o;void main(){o=vec4(1.);}`);
   // 模型地面高程網格（4 m）：每格取最接近 DTM 的地面三角形高程，避免把橋下路線抬到橋面。
   const cell=4;let groundBest=null,groundCols=0,groundRows=0;
   function collectGround(floats,index){
-    if(!groundBest){groundCols=Math.ceil(2000/cell);groundRows=Math.ceil(2200/cell);groundBest=new Float32Array(groundCols*groundRows).fill(NaN)}
+    if(!groundBest){groundCols=Math.ceil(2000/cell);groundRows=Math.ceil(2200/cell);groundBest=new Float32Array(groundCols*groundRows).fill(NaN);
+      groundGrid={delta:new Float32Array(groundBest.length),cols:groundCols,rows:groundRows};
+    }
     for(let t=0;t<index.length;t+=3){
       const a=index[t]*8,b=index[t+1]*8,c=index[t+2]*8;
       const ax=floats[a],ay=floats[a+1],az=floats[a+2],bx=floats[b],by=floats[b+1],bz=floats[b+2],cx=floats[c],cy=floats[c+1],cz=floats[c+2];
@@ -419,16 +538,13 @@ precision highp float;out vec4 o;void main(){o=vec4(1.);}`);
         const l1=((by-cy)*(x-cx)+(cx-bx)*(y-cy))/det,l2=((cy-ay)*(x-cx)+(ax-cx)*(y-cy))/det,l3=1-l1-l2;
         if(l1<-1e-5||l2<-1e-5||l3<-1e-5)continue;
         const z=l1*az+l2*bz+l3*cz,k=j*groundCols+i,old=groundBest[k],ref=groundRef(x,y);
-        if(Number.isNaN(old)||Math.abs(z-ref)<Math.abs(old-ref))groundBest[k]=z;
+        if(Number.isNaN(old)||Math.abs(z-ref)<Math.abs(old-ref)){
+          groundBest[k]=z;groundGrid.delta[k]=z-ref;
+        }
       }
     }
   }
-  function finishGround(){
-    if(!groundBest)return;
-    const delta=new Float32Array(groundBest.length);
-    for(let j=0;j<groundRows;j++)for(let i=0;i<groundCols;i++){const k=j*groundCols+i,z=groundBest[k];delta[k]=Number.isNaN(z)?0:z-groundRef((i+.5)*cell,(j+.5)*cell)}
-    groundGrid={delta,cols:groundCols,rows:groundRows};if(stage==='campus')groundBest=null;
-  }
+  function finishGround(){if(stage==='campus')groundBest=null}
   // 模型地面與 DTM 的差（m），雙線性插值；無模型地面處為 0。
   function groundDelta(x,y){
     if(!groundGrid)return 0;const {delta,cols,rows}=groundGrid;
@@ -475,7 +591,11 @@ precision highp float;out vec4 o;void main(){o=vec4(1.);}`);
     if(!loading)loading=init().catch(e=>{error=e.code||'failed';revision++;canvas.hidden=true;report({key:error});onReady?.();console.warn('實景立面未能載入',e)});
     return loading;
   }
-  function schedule(){if(!pending){pending=true;requestAnimationFrame(()=>{pending=false;paint()})}}
+  function schedule(){
+    // The free-flight loop already paints once per animation frame.
+    if(pending||fly&&!fly.walk)return;
+    pending=true;requestAnimationFrame(()=>{pending=false;if(!fly||fly.walk)paint()});
+  }
   // frame: {width,height,scale,angle,tilt,pivot:[x,y,zMpd],centerY}，與主地圖 project() 同一投影。
   function render(next){if(fly&&!next){if(fly.walk)setFly(fly);return;}frame=next;canvas.hidden=!next||!displayable();if(next)paint()}
   function axesFor(f){
@@ -503,7 +623,7 @@ precision highp float;out vec4 o;void main(){o=vec4(1.);}`);
     if(fly&&nature){
       const cp=Math.cos(fly.pitch),fwd=[Math.cos(fly.yaw)*cp,Math.sin(fly.yaw)*cp,Math.sin(fly.pitch)];
       viewProj=nature.perspective(fly.fov||1.05,w/h,.28,48000,fly.pos,fwd);skyInv=nature.invert(viewProj);skyEye=fly.pos;
-      cam={persp:true,local:stage!=='campus',walk:!!fly.walk,excludeTrees:fly.excludeTrees,roadTrees:fly.walk&&paving?.roadTrees,eye:fly.pos,fwd,time,treeCenter:fly.pos,treeRadius:150};
+      cam={persp:true,local:!!fly.walk&&!fly.exterior&&stage!=='campus',walk:!!fly.walk,excludeTrees:fly.excludeTrees,roadTrees:fly.walk&&paving?.roadTrees,eye:fly.pos,fwd,time,treeCenter:fly.pos,treeRadius:150};
     }else{
       viewProj=mat4Ortho(a,target,[2*f.scale/w,-2*f.scale/h,-1/24000]);
       const fwd=a[2].map(v=>-v),span=w/f.scale;
@@ -514,6 +634,7 @@ precision highp float;out vec4 o;void main(){o=vec4(1.);}`);
     periodModels(period);
     prioritize(cam,viewProj,f.scale*dpr,period);
     if(stage==='index')return;
+    engine.textures.flush();
     gl.viewport(0,0,canvas.width,canvas.height);gl.disable(gl.STENCIL_TEST);
     gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
     if(!history&&zones.size)nature.updateShadow(m=>drawSolids(m,engine.shadow,true),cam);
@@ -556,6 +677,7 @@ precision highp float;out vec4 o;void main(){o=vec4(1.);}`);
       }
       if(model)shown++;
       gl.uniform1f(u.roofCut,cut);
+      if(b.terrain)gl.uniform4fv(u.loadedUV,stage!=='campus'&&b.uv||[0,0,0,0]);
       const tex=engine.textures.get(b);
       gl.uniform1i(u.textured,!!tex);gl.uniform1i(u.terrain,!!b.terrain);
       gl.uniform1i(u.regional,b.family===3);gl.uniform1i(u.water,!!b.water);gl.uniform1i(u.building,b.building);
@@ -590,7 +712,7 @@ precision highp float;out vec4 o;void main(){o=vec4(1.);}`);
     engine?.textures.suspend(true);
   }
   function displayable(){return !error&&stage!=='idle'&&stage!=='index'}
-  return {ensure,render,release,get displayable(){return displayable()},
+  return {ensure,render,release,requestFlight,flightReady,get displayable(){return displayable()},
     get terrainLoaded(){return zones.size>0},linked:id=>records.has(id),shared:id=>shared.has(id),hidden,groundDelta,setEnvironment,setFly,paintNow(){paint()},
     get blender(){return blender},get nature(){return nature},get forest(){return forest},
     walkPatch(x,y){nature.walkPatch(x,y,m=>drawSolids(m,engine.height))},

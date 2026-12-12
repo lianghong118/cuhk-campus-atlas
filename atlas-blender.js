@@ -1,7 +1,34 @@
 'use strict';
 // Large assets may share a slow connection. A steady trickle of bytes is
 // progress, so expire only a stalled transfer and retry a transient failure.
+// Only the public content-addressed files use persistent storage. Unversioned
+// manifests and route data continue to revalidate normally.
+let atlasAssetStore;
 async function atlasBytes(url,progress,priority='auto'){
+  const key=url.match(/-([0-9a-f]{12})\.|[?&]sha=([0-9a-f]{16})/);
+  let cache;
+  if(key&&globalThis.isSecureContext&&globalThis.crypto?.subtle){
+    try{
+      cache=await (atlasAssetStore??=caches.open('cuhk-atlas-public-mesh-v1'));
+      const response=await cache.match(url);
+      if(response){
+        const data=await response.arrayBuffer();
+        progress?.(data.byteLength);return data;
+      }
+    }catch{cache=null}
+  }
+  const data=await atlasDownload(url,progress,priority);
+  if(cache){
+    const digest=key[1]||key[2];
+    // Never cache a truncated or transparently transformed CDN response.
+    crypto.subtle.digest('SHA-256',data).then(sum=>{
+      const prefix=Array.from(new Uint8Array(sum,0,digest.length/2),b=>b.toString(16).padStart(2,'0')).join('');
+      if(prefix===digest)return cache.put(url,new Response(data));
+    }).catch(()=>{});
+  }
+  return data;
+}
+async function atlasDownload(url,progress,priority){
   for(let attempt=0;attempt<2;attempt++){
     const ctrl=new AbortController();
     let timer;

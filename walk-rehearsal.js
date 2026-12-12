@@ -18,6 +18,7 @@
       </label>
       <div class="walk-zoom"><button id="walk-out">−</button><button id="walk-reset">100%</button><button id="walk-in">+</button></div>
     </section></div>
+    <div id="walk-shaft" aria-hidden="true" hidden><b></b><i><span></span></i><b></b></div>
     <div id="walk-stops"></div>
     <div class="walk-bottom"><div class="walk-readout"><span id="walk-done"></span><label class="lift-auto"><input type="checkbox" id="walk-pause-lift" checked><span id="walk-pause-label"></span></label><span id="walk-left"></span></div>
     <input type="range" id="walk-progress" min="0" max="10000" value="0">
@@ -77,7 +78,7 @@
     if(!run||!a){gesture=null;return}
     if(contacts.size>1){gesture={span:span(),zoom:run.zoom};return}
     gesture={x:a.clientX,y:a.clientY,plan:!run.perspective,angle:run.planAngle,
-      yaw:run.orbit?.yaw??run.cam.yaw,tilt:run.orbit?.tilt??Math.atan2(flightHeight,run.cam.boom||0)};
+      yaw:run.orbit?.yaw??run.cam.yaw,tilt:run.orbit?.tilt??(run.exterior?-run.cam.pitch:Math.atan2(flightHeight,run.cam.boom||0))};
   }
   layer.onpointerdown=e=>{
     if(!run||e.button!==0)return;
@@ -169,6 +170,8 @@
     zoomTo(resume?.zoom??1);
     if(resume&&Number.isFinite(resume.at)){
       run.at=Math.min(total,resume.at);run.playing=resume.playing;
+    }else if(Number.isInteger(resume?.stopIndex)&&stops[resume.stopIndex]){
+      run.at=stops[resume.stopIndex].start+.01;run.playing=false;
     }
     hud.hidden=false;map.classList.add('rehearsing');map.classList.remove('show-settings');
     $('settings-open').setAttribute('aria-expanded',false);
@@ -259,11 +262,45 @@
     }
     return limit;
   }
+  // View an actual building from the side of its upper approach. The lift
+  // diagram carries vertical progress, never project the route onto a roof.
+  function exteriorLift(stop){
+    const [x,y]=stop.a,cam=run.cam;
+    if(!walkOwners.has(stop.transfer.code)||!facadeLayer.walkReady(x,y))return false;
+    facadeLayer.walkPatch(x,y);
+    const roof=facadeLayer.nature.walkAt(x,y,5);
+    const foot=Math.min(stop.a[2],stop.b[2])/verticalExaggeration;
+    if(!Number.isFinite(roof)||!Number.isFinite(foot)||roof<foot-1)return false;
+    const high=stop.transfer.down?stop.a:stop.b;
+    const approach=sample(clamp(stop.distance+(stop.transfer.down?-16:16),0,run.length));
+    const axis=Math.hypot(approach[0]-x,approach[1]-y)>2?Math.atan2(y-approach[1],x-approach[0]):-1.7;
+    const yaw=run.orbit?.yaw??(run.angle==='above'?-Math.PI/2:axis+.36+presets[run.angle]);
+    const tilt=run.orbit?.tilt??(run.angle==='above'?Math.PI/2:.73);
+    const z=foot+.56*(Math.max(roof,high[2]/verticalExaggeration)-foot);
+    const narrow=layer.clientWidth<500;
+    const distance=clamp((roof-foot)*1.5+52,68,151)*(narrow?1.22:1);
+    const boom=distance*Math.cos(tilt),cx=x-boom*Math.cos(yaw),cy=y-boom*Math.sin(yaw);
+    const top=facadeLayer.nature.walkAt(cx,cy,2)??-Infinity;
+    const altitude=Math.max(z+distance*Math.sin(tilt),top+8,roof+9);
+    cam.pos=[cx,cy,altitude];cam.yaw=yaw;cam.boom=boom;cam.distance=null;
+    cam.pitch=-Math.min(1.5706,Math.atan2(altitude-z,boom));
+    cam.fov=2*Math.atan(Math.tan(.51)/run.zoom);
+    cam.excludeTrees=null;cam.treeCount=-1;run.exterior=cam.exterior=true;
+    if(!run.perspective||run.width!==layer.clientWidth||run.height!==layer.clientHeight)facadeLayer.setFly(cam);
+    else facadeLayer.paintNow();
+    return true;
+  }
   function follow(p,d,bearing){
+    run.exterior=run.cam.exterior=false;
     if(!run.profile||run.revision!==facadeLayer.revision)run.profile=new Map();
     run.revision=facadeLayer.revision;run.error=facadeLayer.error;
     const ready=!flatMap&&facadeWanted&&facadeLayer.walkReady(p[0],p[1]);
-    if(!ready||!facadeLayer.nature||run.step.transfer||run.step.uncertain||run.at>=run.total)return false;
+    if(!ready||!facadeLayer.nature||run.step.uncertain||run.at>=run.total)return false;
+    const indoor=picks[0]?.port&&picks[0].port.lift===picks[1]?.port?.lift;
+    if(run.step.transfer||indoor){
+      const lift=run.step.transfer?run.step:run.stops[0];
+      return lift?.transfer.kind==='lift'&&exteriorLift(lift)||false;
+    }
     facadeLayer.walkPatch(p[0],p[1]);
     const z=floorAt(p);
     if(z==null)return false;
@@ -449,26 +486,43 @@
     if(layer.width!==Math.round(w*ratio)||layer.height!==Math.round(h*ratio)){
       layer.width=Math.round(w*ratio);layer.height=Math.round(h*ratio);
     }
-    g.setTransform(ratio,0,0,ratio,0,0);g.clearRect(0,0,w,h);if(perspective)trail(w,h,p,d);plan(p,d,yaw,w,h,perspective);
+    g.setTransform(ratio,0,0,ratio,0,0);g.clearRect(0,0,w,h);if(perspective&&!run.exterior)trail(w,h,p,d);plan(p,d,yaw,w,h,perspective);
     const landing=s.transfer&&!run.playing&&f<.002;
     const kind=s.transfer?tr('第 '+(stops.indexOf(s)+1)+' 站 · 換層','第 '+(stops.indexOf(s)+1)+' 站 · 换层','Stop '+(stops.indexOf(s)+1)+' · Floors'):
+      run.exterior?tr('3D · 樓宇外景','3D · 楼宇外景','3D · Exterior'):
       perspective?(facadeLayer.ready?'3D · '+(run.angle==='follow'?tr('空中跟隨','空中跟随','Aerial follow'):angles.selectedOptions[0].text):tr('3D · 空中預覽','3D · 空中预览','3D · Aerial preview')):
       flatMap?(run.planAngle?tr('2D · 自由旋轉','2D · 自由旋转','2D · Rotated'):tr('2D · 正北向上','2D · 正北向上','2D · North up')):
       facadeLayer.error?tr('3D 暫不可用 · 平面圖','3D 暂不可用 · 平面图','3D offline · Plan'):
       facadeWanted&&!facadeLayer.ready?tr('3D 載入中 · 先看平面圖','3D 载入中 · 先看平面图','Loading 3D · Plan'):
       tr('平面圖','平面图','Plan view');
-    $('walk-camera').hidden=flatMap||!!s.transfer||time===total;
+    $('walk-camera').hidden=flatMap||!!s.transfer&&!run.exterior||time===total;
+    hud.dataset.camera=run.exterior?'exterior':perspective?'follow':'plan';
     north.hidden=perspective||!$('walk-camera').hidden;
     if(!north.hidden)north.firstChild.style.transform='rotate('+run.planAngle+'rad)';
     hud.dataset.view=s.transfer?'transfer':perspective?'perspective':'plan';
-    write('walk-kind',kind+(s.transfer&&!landing?' · '+(s.transfer.down?'↓ ':'↑ ')+Math.floor(f*100)+'%':''));
+    // Show only the two mapped landings. The marker follows rehearsal
+    // progress, without inventing other stops or modelling a lift interior.
+    const shaft=$('walk-shaft'),lift=s.transfer;
+    shaft.hidden=!(lift?.kind==='lift'&&lift.from&&lift.to);
+    if(!shaft.hidden){
+      const upper=lift.down?lift.from:lift.to,lower=lift.down?lift.to:lift.from;
+      if(shaft.firstChild.textContent!==upper)shaft.firstChild.textContent=upper;
+      if(shaft.lastChild.textContent!==lower)shaft.lastChild.textContent=lower;
+      shaft.style.setProperty('--ride',((lift.down?f:1-f)*100).toFixed(2)+'%');
+      shaft.dataset.direction=lift.down?'down':'up';
+    }
+    write('walk-kind',kind+(run.exterior&&s.transfer?tr(' · 樓外',' · 楼外',' · Exterior'):'')+(s.transfer&&!landing?' · '+(s.transfer.down?'↓ ':'↑ ')+Math.floor(f*100)+'%':''));
     write('walk-cue',cue(s,d,yaw,next));
     let target=next?Math.ceil(next.distance-d)+' m → '+title(next.transfer)+' · '+floors(next.transfer):'→ '+pickName(picks[1]);
     if(s.transfer){
       const side=s.transfer.exit?.side;
       const direction=sample(d+8);
       const bearingOut=compass(bearing({x:p[0],y:p[1]},{x:direction[0],y:direction[1]}));
-      if(side)target=tr('出口方向','出口方向','Exit')+' · '+t(side);
+      if(s.transfer.drawn&&s.transfer.exit?.label){
+        const {from,to,entry,exit}=s.transfer;
+        target=from+' '+doorText(entry)+' → '+to+' '+doorText(exit);
+        if(side)target+=' · '+t(side);
+      }else if(side)target=tr('出口方向','出口方向','Exit')+' · '+t(side);
       else if(Math.hypot(direction[0]-p[0],direction[1]-p[1])>2)target=tr('出梯後沿線往','出梯后沿线往','On leaving, head ')+bearingOut+' · '+target;
     }
     write('walk-target',time===total?'':target);

@@ -17,13 +17,31 @@ function runTest(net,source) {
     block('const clamp =', 'const mesh=[]'),
     block('function densify(', 'const nurseryBasemap='),
     block('const baseShift=', 'const verticalExaggeration='),
-    'const verticalExaggeration=1.15,buildingName=b=>b.name, t=(s,...args)=>s.replace(/\\{(\\d+)\\}/g,(_,n)=>args[n]);',
-    'const $=()=>({}),localStorage={getItem(){return null;}};',
-    ...['engineering-link.js','walk-geometry.js','walk-network.js','drawn-network.js','walk-for-green.js','yasumoto-passage.js','walk-planner.js','walk-guidance.js'].map(read),
+    ...['building-names.js','translations.js','place-aliases.js'].map(read),
+    `const verticalExaggeration=1.15,localStorage={getItem(){return null;}};
+    let language='zh-Hant',view={};
+    class Element {
+      constructor(){this.children=[];this.dataset={};this.style={};this.classList={toggle(){}};}
+      setAttribute(k,v){this[k]=v;}
+      removeAttribute(k){delete this[k];}
+      addEventListener(){}
+      focus(){}
+      blur(){}
+      closest(){return this;}
+      append(...nodes){this.children.push(...nodes);}
+      replaceChildren(...nodes){this.children=nodes;}
+    }
+    class Option {constructor(text,value){this.text=text;this.value=value;}}
+    const elements=new Map(),document={createElement:()=>new Element(),createTextNode:s=>s};
+    const $=id=>{if(!elements.has(id))elements.set(id,new Element());return elements.get(id);};
+    function redraw(){} function resetRoutePlayback(){} function syncPlaybackControls(){}`,
+    block('const t=(value,...args)=>','const staticText='),
+    block('const collator=new Intl.Collator(', 'const ticks=snapshots.map('),
+    ...['engineering-link.js','walk-geometry.js','walk-network.js','drawn-network.js','walk-for-green.js','yasumoto-passage.js','walk-planner.js','walk-search.js','walk-guidance.js'].map(read),
     `function pick(code){
       const b=plannerPlaces.find(p=>p.code===code);
       if(!b)throw new Error('Unknown building '+code);
-      return {b,point:{x:b.point[0],y:b.point[1]},snap:snapNode(entryNodes[code])||buildingSnap(b)};
+      return plannerBuildingPick(b);
     }
     const rideText=t=>t.points.filter(isTransfer).map(p=>p.code+' '+p.from+'→'+p.to).join(' ');
     function testPair(start,end) {
@@ -58,6 +76,67 @@ for(const mode of ['proposed','raw','osm'])runTest(mode,`
       assert(a.drawnLift===b.drawnLift&&a.floor!==b.floor&&a.portRole!=='out'&&b.portRole!=='in');
     }
   }
+  assert(!walkEntrances.has('H34'));
+  assert.equal(walkEntrances.size,usingDrawn?8:0);
+  assert.equal(placeEntries().filter(e=>e.kind==='door').length,usingDrawn?18:0);
+  if(usingDrawn){
+    let rides=0,blocked=0;
+    for(const [code,doors] of walkEntrances){
+      const b=pick(code).b;
+      assert(doors.length>=2);
+      for(const a of doors){
+        const start=plannerBuildingPick(b,a),stop=liftByCode(code).stops.find(s=>s.floor===a.floor);
+        assert.deepEqual([start.point.x,start.point.y],[...stop.door]);
+        assert.notDeepEqual([...stop.door],b.point);
+        assert.equal(searchPlaces(code+' '+a.floor)[0].e.port,a);
+        for(const z of doors){
+          if(a===z)continue;
+          const end=plannerBuildingPick(b,z),t=outdoorTrip(start.snap,end.snap);
+          if(a.role==='out'||z.role==='in'){
+            assert.equal(t,null);blocked++;continue;
+          }
+          check(t);rides++;
+          assert.equal(rideText(t),code+' '+a.floor+'→'+z.floor);
+          assert.equal(t.points.length,3);
+          assert.equal(distance(t.points[0],start.point)+distance(t.points.at(-1),end.point),0);
+          assert(!outdoorTrip(start.snap,end.snap,{noLift:true}));
+          assert.equal(routeOptions(start,end,t).length,1);
+          assert(tripGuidance(t).some(s=>s.includes(a.floor)&&s.includes(z.floor)));
+        }
+      }
+    }
+    assert.equal(rides,22);assert.equal(blocked,2);
+    console.log(netMode,rides,'indoor rides,',blocked,'entry-only returns blocked');
+    assert.equal(searchPlaces('陈震夏宿舍 10楼')[0].e.port.floor,'10/F');
+    assert.equal(searchPlaces('ERB 9F')[0].e.port.floor,'9/F');
+    pointMode=true;
+    const choose=(i,term)=>choosePlace(i,searchPlaces(term)[0].e);
+    for(const locale of ['zh-Hant','zh-Hans','en']){
+      language=locale;
+      $('pick-reset').onclick();
+      choose(0,'U11');choose(1,'Chan Chun Ha Hostel 10/F');
+      assert.equal(rideText(trip),'U11 G/F→10/F');
+      assert.equal(doorControls[0].select.children.length,2);
+      assert(!doorControls[0].box.hidden&&doorControls[0].note.textContent);
+      if(locale==='en')assert(!/[一-龥]/.test([doorControls[0].note.textContent,...tripGuidance(trip)].join(' ')));
+      $('pick-swap').onclick();
+      assert.equal(rideText(trip),'U11 10/F→G/F');
+      assert.equal(doorControls[0].select.value,picks[0].port.id);
+      choose(0,'ERB G/F');choose(1,'H32 9/F');
+      assert.equal(rideText(trip),'H32 G/F→9/F');
+      $('pick-swap').onclick();
+      assert(!trip&&tripGap.oneWay&&!tripOptions.length);
+      assert($('pick-status').textContent.includes(['只入','只进','entry only'][['zh-Hant','zh-Hans','en'].indexOf(locale)]));
+      const select=doorControls[1].select;
+      select.value=walkEntrances.get('H32').find(p=>p.floor==='4/F').id;
+      select.onchange();
+      assert.equal(rideText(trip),'H32 9/F→4/F');
+      choose(0,'H34');
+      assert(doorControls[0].select.hidden&&!picks[0].port&&doorControls[0].note.textContent);
+    }
+    $('pick-reset').onclick();assert(doorControls.every(c=>c.box.hidden));
+    pointMode=false;language='zh-Hant';
+  }
   const abc=[['XMTRN','H3'],['H3','XMTRN'],['XMTRN','N7A'],['H3','XUCWT'],['H32','H25'],['H1','H3'],['U11','U5']];
   let n=0;
   for(const [a,b] of abc)for(const o of testPair(a,b)){
@@ -73,6 +152,35 @@ for(const mode of ['proposed','raw','osm'])runTest(mode,`
     }
   }
   if(netMode==='proposed'){
+    // Exhaust the directed door pairs and independently route both ways
+    // between the station and each door. Check real samples, not just length.
+    const doors=placeEntries().filter(e=>e.kind==='door').map(e=>plannerBuildingPick(e.b,e.port));
+    const station=pick('XMTRN');
+    let count=0;
+    for(const a of [...doors,station])for(const b of [...doors,station]){
+      if(a===b)continue;
+      const route=outdoorTrip(a.snap,b.snap);
+      if(a.port?.code==='H32'&&b.port?.code==='H32'&&b.port.floor==='G/F'){
+        assert.equal(route,null);continue;
+      }
+      check(route);count++;
+      for(const o of routeOptions(a,b,route)){
+        if(!o.trip)continue;
+        if(a.port)assert.equal(distance(o.trip.points[0],a.point),0);
+        if(b.port)assert.equal(distance(o.trip.points.at(-1),b.point),0);
+        for(const lift of o.trip.points.filter(isTransfer)){
+          assert(lift.entry.role!=='out'&&lift.exit.role!=='in');
+          assert.notEqual(lift.code,'H34');
+        }
+      }
+    }
+    assert.equal(count,340);
+    console.log(count,'directed door and station routes sampled');
+    assert.equal(searchPlaces('陳震夏宿舍 · 和聲書院側 G/F 入口')[0].e.port.floor,'G/F');
+    assert.equal(searchPlaces('陳橋')[0].e.link.id,'chan-bridge');
+    assert(!searchPlaces('H32 11/F').some(r=>r.e.port));
+    assert.equal(testPair('U11','U5')[0].trip.points.find(isTransfer).to,'10/F');
+    assert.equal(testPair('U5','U11')[0].trip.points.find(isTransfer).to,'G/F');
     const up=testPair('XMTRN','H3'),demo=up[0].trip;
     assert(demo.classDemo&&demo.shortLibraryJoin&&demo.proposed===1);
     assert.equal(rideText(demo),'C38 G/F→4/F C41B LG5/F→LG1/F H32 G/F→9/F H24 LG1/F→R/F');

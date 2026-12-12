@@ -76,12 +76,15 @@ function filmCorridor(core,route){
     for(const p of points)d=Math.min(d,filmDistance(b.bounds,p));
     distances.set(b,d);
   }
-  return {route,zones,distances};
+  return {route,zones,distances,points};
 }
 async function filmGroundPages(file,priority){
   let data=await atlasBytes('stream/'+file,null,priority);
   if(new Uint8Array(data)[0]===31&&new Uint8Array(data)[1]===139)
     data=await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+  return unpackGroundPages(data);
+}
+function unpackGroundPages(data){
   const length=new DataView(data).getUint32(0,true);
   const tiles=JSON.parse(new TextDecoder().decode(new Uint8Array(data,4,length)));
   let start=length+4;
@@ -92,6 +95,71 @@ async function filmGroundPages(file,priority){
   });
   if(start!==data.byteLength)throw Error('Ground texture incomplete');
   return result;
+}
+async function filmInflate(bytes){
+  return new Uint8Array(bytes)[0]===31&&new Uint8Array(bytes)[1]===139?
+    new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer():bytes;
+}
+async function decodeSurfaceCell(bytes,meta,scene){
+  const data=await filmInflate(bytes);
+  if(data.byteLength!==meta.bytes)throw Error('Incomplete surface');
+  const end=4+new DataView(data).getUint32(0,true);
+  const rows=unpackCampusBlock(data.slice(4,end),scene),pages=unpackGroundPages(data.slice(end));
+  if(rows.some(row=>row.batch.family!==0))throw Error('Surface family');
+  return {rows,pages};
+}
+// The page and its dedicated worker run one decoder. Array buffers move
+// directly to the renderer. No third-party script, data URL or eval.
+if(typeof WorkerGlobalScope!=='undefined'&&self instanceof WorkerGlobalScope){
+  let scene;
+  self.onmessage=async({data:{config,id,bytes,meta}})=>{
+    if(config){scene=config;return}
+    try{
+      const result=await decodeSurfaceCell(bytes,meta,scene);
+      const transfer=new Set(result.pages.map(p=>p.pixels.buffer));
+      for(const row of result.rows){
+        delete row.batch;transfer.add(row.xyz.buffer);transfer.add(row.raw.buffer);
+      }
+      self.postMessage({id,result},[...transfer]);
+    }catch(e){self.postMessage({id,error:String(e)})}
+  };
+}
+function surfaceDecoder(scene){
+  let worker,serial=0;
+  const jobs=new Map();
+  function close(){
+    worker?.terminate();worker=null;
+    for(const job of jobs.values())job.reject(Error('Worker stopped'));
+    jobs.clear();
+  }
+  try{
+    worker=new Worker('atlas-stream.js?v=surface1');
+    worker.onerror=close;
+    worker.onmessage=({data:{id,error,result}})=>{
+      const job=jobs.get(id);if(!job)return;
+      jobs.delete(id);
+      if(error)job.reject(Error(error));
+      else{
+        for(const row of result.rows)row.batch=scene.batches[row.id];
+        job.resolve(result);
+      }
+    };
+    worker.postMessage({config:{batches:scene.batches,stride:scene.stride}});
+  }catch{close()}
+  return {close,async load(meta,progress,priority){
+    const bytes=await atlasBytes('stream/'+meta.file,progress,priority);
+    if(worker){
+      const id=serial++;
+      try{
+        return await new Promise((resolve,reject)=>{
+          jobs.set(id,{resolve,reject});
+          // Retain source bytes for a CSP/worker failure and for hash checking.
+          worker.postMessage({id,bytes,meta});
+        });
+      }catch{close()}
+    }
+    return decodeSurfaceCell(bytes,meta,scene);
+  }};
 }
 // Group whole *regional* triangles into ranges of one element buffer.
 // Group by the first vertex, bound by all three: a face crossing a cell
@@ -193,10 +261,16 @@ function createFilmTextures(gl,canvas,schedule,report){
   }
   const ground=setup();
   gl.texStorage2D(unit,13,gl.RGB8,3520,4096);
+  let needsMips=false;
   function patch(pages){
     gl.activeTexture(gl.TEXTURE0);gl.bindTexture(unit,ground);
     for(const {x,y,w,h,pixels} of pages)gl.texSubImage2D(unit,0,x,y,w,h,gl.RGB,gl.UNSIGNED_BYTE,pixels);
-    gl.generateMipmap(unit);
+    needsMips=true;
+  }
+  function flush(){
+    if(!needsMips)return;
+    gl.activeTexture(gl.TEXTURE0);gl.bindTexture(unit,ground);
+    gl.generateMipmap(unit);needsMips=false;
   }
   function upload(image,level){
     const w=image.width,h=image.height;
@@ -234,7 +308,7 @@ function createFilmTextures(gl,canvas,schedule,report){
         if(image.width!==e.size[0]||image.height!==e.size[1])throw Error('Texture dimensions');
         const tex=upload(image,level);
         if(e.tex)gl.deleteTexture(e.tex);
-        e.tex=tex;e.level=level;redraw();
+        e.tex=tex;e.level=level;e.seen=performance.now();redraw();
       }finally{image.close()}
     }catch(err){e.failed=true;console.warn('Original material unavailable',e.file,err)}
     finally{e.loading=false;busy--;pump()}
@@ -247,7 +321,7 @@ function createFilmTextures(gl,canvas,schedule,report){
       if(focus)near++;
       if(e.failed){missing++;continue}
       if(e.tex&&e.level<=level&&e.level+1>=level){loaded++;if(focus)ready++;continue}
-      if(e.loading||busy>=10)continue;
+      if(e.loading||busy>=(focus?10:7))continue;
       // Do not occupy multiple request slots waiting for the same pack.
       if(!e.source&&packs.get(e.file)?.pending)continue;
       load(e,focus?'high':priority<3000?'auto':'low');
@@ -289,11 +363,21 @@ function createFilmTextures(gl,canvas,schedule,report){
       items.set(b.file,{priority:Math.min(priority,old?.priority??Infinity),entry:entry(b),level:Math.min(level,old?.level??Infinity)});
     }
     wanted=new Map([...items].sort((a,b)=>a[1].priority-b[1].priority));
-    for(const [file,e] of entries)if(e.tex&&!wanted.has(file)){
+    // Briefly keep full uploads behind the camera to avoid a white flash
+    // when turning back. Bounded by GPU bytes including the mip chain.
+    const now=performance.now(),recent=[];
+    for(const [file,e] of entries)if(e.tex){
+      if(wanted.has(file))e.seen=now;
+      else recent.push(e);
+    }
+    let spare=cam.persp?32*1024*1024:0;
+    for(const e of recent.sort((a,b)=>(b.seen||0)-(a.seen||0))){
+      const bytes=Math.max(1,e.size[0]>>e.level)*Math.max(1,e.size[1]>>e.level)*16/3;
+      if(now-e.seen<4000&&bytes<=spare){spare-=bytes;continue}
       gl.deleteTexture(e.tex);e.tex=null;
     }
     pump();
   }
-  return {group,patch,select,get:b=>b.terrain?ground:entries.get(b.file)?.tex,
+  return {group,patch,flush,select,get:b=>b.terrain?ground:entries.get(b.file)?.tex,
     suspend(on){suspended=on}};
 }

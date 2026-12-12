@@ -293,6 +293,14 @@ void main(){
     gl.depthMask(true);gl.depthFunc(gl.LESS);gl.enable(gl.STENCIL_TEST);
   }
   return {GLSL:NATURE_GLSL,setEnv,environment,get env(){return env},readSurface,drawSky,updateShadow,
+    primeSurface(samples){
+      if(surface)return;
+      const W=2000,H=2200;
+      if(samples.length!==W*H)throw Error('Camera clearance size');
+      const z=new Float32Array(samples.length);
+      for(let i=0;i<z.length;i++)z[i]=samples[i]/10-50;
+      surface={W,H,res:1,ox:0,oy:0,z};
+    },
     useForest(value){forest=value;shadowDirty=true},
     drawTrees(vp,cam){forest?.draw(vp,cam,this)},
     markShadowDirty(){shadowDirty=true},perspective,invert,mul,orthoBasis,get treeCount(){return forest?.stats.loaded||0},

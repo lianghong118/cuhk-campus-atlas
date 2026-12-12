@@ -442,8 +442,10 @@ function walkEdgeSamples(a,b,start,end,type){
     const leeWalk=(a.deck==='lee'||a.code==='H23A')&&(b.deck==='lee'||b.code==='H23A');
     const collegeWalk=collegeLinks[a.deck||a.code]&&(a.deck||a.code)===(b.deck||b.code);
     const upperWalk=(a.yasumoto && b.yasumoto)||collegeWalk||leeWalk||(a.deck==='engineering'||engineeringUpper(a))&&(b.deck==='engineering'||engineeringUpper(b));
+    const onLanding=(a.doorFloor&&isTransfer(b)&&a.doorFloor===b.from)||
+      (b.doorFloor&&isTransfer(a)&&b.doorFloor===a.to);
     const fixed=a.absolute&&b.absolute;
-    const h=fixed||upperWalk||type!=='walk'||length<8 ? start+(end-start)*f :
+    const h=fixed||onLanding||upperWalk||type!=='walk'||length<8 ? start+(end-start)*f :
       z+wa*(start-ground(a.x,a.y)-.7)+wb*(end-ground(b.x,b.y)-.7);
     return fixed||(f===0&&a.absolute)||(f===1&&b.absolute)?[x,y,h,true]:[x,y,h];
   });
@@ -596,6 +598,9 @@ function prepareWalkNetwork(source){
   // path at the surveyed bridgehead. Never merge crossing lines by proximity.
   const chan=lift('U11');
   Object.assign(chan,collegeLinks.U11.shaft);
+  // Door coordinates here follow the model, not a field measurement. Keep
+  // that distinction separate from the graph's proposed-link count.
+  stop('U11','G/F').estimatedDoor=stop('U11','10/F').estimatedDoor=true;
   stop('U11','G/F').door=[588.42,749.48];
   stop('U11','10/F').door=[616.43,750.30];
   points[1824]=[619,750.30];set(1824,142.89,'U11');
@@ -606,6 +611,7 @@ function prepareWalkNetwork(source){
   set(1946,94.28,'mmw-low');set(1414,134.35,'H30');
   fixedAnchors['13233153897']=1946;fixedAnchors['13674323070']=1414;
   fixedAnchors['2389077300']=1269;fixedAnchors['2275708282']=1730;
+  stop('H23A','3/F').estimatedDoor=true;
   stop('H23A','3/F').door=[498.822,971.42];
   return network;
 }
@@ -800,6 +806,9 @@ const floorRank=(label,roofRank=99)=>{
   if(/^UG/.test(s))return .5;if(/^R/.test(s))return roofRank;if(/^G/.test(s))return 0;
   if((m=s.match(/^(\d+)/)))return +m[1];return NaN;
 };
+// Only connected, explicitly marked doors are selectable. A floor list alone
+// (e.g. H34) says nothing about access. Keep these nodes off the road snap index.
+const walkEntrances=new Map();
 const studentCentreLift=code=>code==='C38'||code==='C41B';
 // Drawn lifts: one shaft node per stop floor at the lift position, joined by lift edges.
 // Stop points above the lowest floor are lifted to that floor's height.
@@ -839,6 +848,14 @@ if(usingDrawn)for(const lift of activeNetwork.lifts){
     let landing=k;
     if(door){
       landing=waypoint(door);
+      if(owner){
+        const port={id:lift.id+'-'+landing,code:lift.code,shaft:k,node:landing,lift:lift.id,
+          floor:s.floor,label:s.label,side:s.side,role:s.role||'both',proposed:Boolean(s.proposed),
+          estimated:Boolean(s.estimatedDoor)};
+        netPoints[landing].doorFloor=s.floor;
+        if(!walkEntrances.has(lift.code))walkEntrances.set(lift.code,[]);
+        walkEntrances.get(lift.code).push(port);
+      }
       join(k,landing,'walk');
       if(leeBridge){
         const bridgehead=fixed?waypoint({x:498.703,y:934.234},walkAtMpd(127.719)):waypoint(unitedRoad);
@@ -898,7 +915,7 @@ for(const [code,link] of Object.entries(collegeLinks)){
 // Test endpoints are defined by OSM node IDs. On the drawn network they snap to the nearest drawn line within 30 m.
 function anchorSnap(id){
   const fixed=activeNetwork.fixedAnchors?.[id];
-  if(fixed!==undefined)return {edge:{a:fixed,b:fixed,direction:0,kind:'walk',length:0},f:0,point:netPoints[fixed]};
+  if(fixed!==undefined)return vertexSnap(fixed);
   if(!usingDrawn)return snapNode(anchors[id]);
   const i=footNetwork.anchors[id];if(i===undefined)return null;
   const [x,y]=footNetwork.points[i];return nearestLink({x,y},groundLinks,30);
@@ -906,6 +923,9 @@ function anchorSnap(id){
 function anchorPick(id,extra){
   const snap=anchorSnap(id),i=footNetwork.anchors[id],[x,y]=i===undefined?[0,0]:footNetwork.points[i];
   return {snap,point:snap?.point||{x,y,kind:'walk'},...extra};
+}
+function vertexSnap(index){
+  return {edge:{a:index,b:index,direction:0,kind:'walk',length:0},f:0,point:netPoints[index]};
 }
 function snapNode(index){
   if(index===undefined)return null;
@@ -951,6 +971,12 @@ adjacency.forEach((edges,from)=>edges.forEach(e=>{e.cost=edgeCost(from,e.to,e.ki
 function outdoorTrip(start,end,options={}){
   if(!start||!end)return null;
   const n=netPoints.length,source=n,goal=n+1;
+  // Selecting two landings of one shaft requests an indoor transfer. A
+  // forbidden exit must not turn into a long outdoor loop to the same door.
+  const aDoor=start.port,bDoor=end.port;
+  const indoor=aDoor&&bDoor&&aDoor.lift===bDoor.lift&&aDoor.floor!==bDoor.floor;
+  if(indoor&&(aDoor.role==='out'||bDoor.role==='in'))return null;
+  const indoorNodes=indoor&&new Set([aDoor.node,aDoor.shaft,bDoor.shaft,bDoor.node]);
   // For an uphill journey, favour riding the two student-centre lifts over
   // walking around their landings. Waive only their boarding penalty in the
   // search score. A distant lift still incurs its actual approach and ride.
@@ -980,6 +1006,7 @@ function outdoorTrip(start,end,options={}){
     if(state===finish)break;
     const at=state%span,stage=Math.floor(state/span);
     for(const {to,cost,kind,proposed,centreAscent} of [...(adjacency[at]||[]),...(extra.get(at)||[])]){
+      if(indoorNodes&&to<n&&!indoorNodes.has(to))continue;
       if(options.noLift&&kind==='lift')continue;
       if(options.drawnOnly&&proposed)continue;
       let nextStage=stage;
@@ -1001,6 +1028,9 @@ function outdoorTrip(start,end,options={}){
   const points=[];
   for(let state=finish;state!==-1;state=previous[state]){
     const at=state%span;
+    // The synthetic endpoint duplicates its door node. Keep the real node
+    // and its incoming edge (including any inferred connection) only once.
+    if((at===source&&aDoor)||(at===goal&&bDoor))continue;
     const p=at===source?start.point:at===goal?end.point:netPoints[at];
     points.push({...p,incoming:kinds[state],viaProposed:Boolean(flags[state])});
   }
@@ -1010,7 +1040,7 @@ function outdoorTrip(start,end,options={}){
       const low=path.pop(),down=floorRank(p.floor)<floorRank(low.floor),lowZ=low.shaftZ??low.z;
       path.push({x:p.x,y:p.y,kind:'lift',code:p.code,name:p.name,drawn:true,absolute:p.absolute&&low.absolute,down,from:low.floor,to:p.floor,
         rise:Math.max(1,Math.abs(p.z-lowZ)/1.15),z:[lowZ,p.z],incoming:low.incoming,proposed:p.proposedStop||low.proposedStop,
-        entry:{label:low.portLabel,side:low.portSide},exit:{label:p.portLabel,side:p.portSide}});
+        entry:{label:low.portLabel,side:low.portSide,role:low.portRole},exit:{label:p.portLabel,side:p.portSide,role:p.portRole}});
     }else if(p.drawnLift)path.push({...p,kind:'walk'});
     else if(p.incoming==='lift'){
       const low=path.pop(),down=Boolean(low.deck),code=p.liftCode,floor=collegeLinks[code]?.floor||(code==='H23A'?'3F':'9F'),base=collegeLinks[code]?.base||(code==='H32'?'G/F':'');
@@ -1082,9 +1112,17 @@ function nearestLinkOn(edge,target,limit){
   if(d>=limit)return null;
   return {edge,f,d,point:walkSnapPoint(edge,f)};
 }
-function selectPlannerBuilding(b){
+function plannerBuildingPick(b,port=walkEntrances.get(b.code)?.[0]){
+  if(port){
+    const snap={...vertexSnap(port.node),port};
+    return {b,port,snap,point:snap.point};
+  }
+  // Without a surveyed door the building pin is a distance reference only.
   const [x,y]=b.point,snap=snapNode(entryNodes[b.code])||buildingSnap(b);
-  acceptPick({b,snap,point:{x,y,kind:'walk'}});
+  return {b,snap,point:{x,y,kind:'walk'}};
+}
+function selectPlannerBuilding(b){
+  acceptPick(plannerBuildingPick(b));
 }
 // Upper-floor readers bind to the deck node of their building's mapped connection.
 const readerAnchors={4:'14080034298',5:'13674323070',6:'1986352068'};
@@ -1117,7 +1155,9 @@ function computeTrip(){
   trip=null;pickNotice='';tripGap=null;greenCheck=null;
   const [a,b]=picks;
   if(a&&b){
-    if((a.b&&a.b===b.b&&!a.reader&&!b.reader&&!a.link&&!b.link)||distance(a.point,b.point)<.5)pickNotice='起點與終點相同，請另選終點。';
+    const same=a.port&&b.port?a.port===b.port:
+      (a.b&&a.b===b.b&&!a.reader&&!b.reader&&!a.link&&!b.link)||distance(a.point,b.point)<.5;
+    if(same)pickNotice='起點與終點相同，請另選終點。';
     else if(!a.snap||!b.snap)pickNotice=!a.snap?'起點附近未標步道。試選附近的路口。':'終點附近未標步道。試選附近的路口。';
     else {
       trip=(usingDrawn?null:curatedTrip(a.b,b.b))||outdoorTrip(a.snap,b.snap);
@@ -1125,7 +1165,7 @@ function computeTrip(){
         tripGap=networkGap(a.snap,b.snap);
         pickNotice=tripGap?.oneWay?'這個方向受單向路段限制。試選其他入口。':'兩點之間暫無已收錄的連通路線。';
       }
-      else if(trip.type==='outdoor'&&trip.length<.5){trip=null;pickNotice='兩點對應同一路網位置，請重新選點。';}
+      else if(trip.type==='outdoor'&&trip.length<.5&&!trip.points.some(isTransfer)){trip=null;pickNotice='兩點對應同一路網位置，請重新選點。';}
     }
     tripOptions=trip?routeOptions(a,b,trip):[];chosenOption=0;
     if(tripOptions[0]?.trip)trip=tripOptions[0].trip;
@@ -1176,7 +1216,7 @@ function isStationToNewAsia(a,b){
   const station=plannerPlaces.find(place=>place.code==='XMTRN');
   if(a.b?a.b.code!=='XMTRN':!near(a,station))return false;
   const atCollege=place=>atlasData.areas[place.area]==='新亞書院'||place.code==='XNAWT';
-  if(b.link?.id==='mmw-7f')return true;
+  if(b.link?.id==='mmw-7f'||(b.port?.code==='H30'&&b.port.floor==='7/F'))return true;
   return b.b?atCollege(b.b):plannerPlaces.some(place=>atCollege(place)&&near(b,place));
 }
 function viaYasumoto(a,b,stairs=false){
@@ -1285,6 +1325,8 @@ function withPondApproach(a,trip){
   return pondApproach(trip,false,'XMTRN',join)||trip;
 }
 function routeOptions(a,b,base){
+  // Uphill campus detours are not alternatives to a selected indoor ride.
+  if(a.port&&a.port.lift===b.port?.lift)return [{id:'best',name:t('升降機'),trip:base,alias:[]}];
   const pond=pondLibraryTrip(a,b,base);
   if(pond)return [{id:'best',name:walkText('經池旁路行人路','经池旁路人行道','Pond Crescent pavement'),trip:pond,alias:[]}];
   const options=[];
@@ -1322,7 +1364,9 @@ function routeOptions(a,b,base){
   options.push({id:'best',name:bestName,trip:base});
   const foot=(stationToNewAsia&&viaYasumoto(a,b,true))||outdoorTrip(a.snap,b.snap,{noLift:true});
   if(foot)options.push({id:'foot',name:'全程步行（不乘升降機）',trip:foot});
-  if(usingDrawn&&base.type==='outdoor'&&!libraryUnited&&!base.yasumoto){
+  // Forced campus-wide lift chains can run straight past an explicitly
+  // selected door and double back. Keep the best and no-lift routes there.
+  if(usingDrawn&&base.type==='outdoor'&&!libraryUnited&&!base.yasumoto&&!a.port&&!b.port){
     const climb=(ground(b.point.x,b.point.y)-ground(a.point.x,a.point.y))/1.15;
     if(climb>=20)for(const alt of uphillAlternatives){
       const missing=alt.lifts.filter(code=>{const l=liftByCode(code);return !l||l.stops.length<2;})
@@ -1382,7 +1426,9 @@ function fitPlannerView(){
   const pts=trip?trip.points:tripGap&&!tripGap.oneWay?[tripGap.a,tripGap.b,...picks.map(p=>p.point)]:null;
   if(!pts?.length)return;
   const xs=pts.map(p=>p.x),ys=pts.map(p=>p.y),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
-  view={...view,x:(x0+x1)/2,y:(y0+y1)/2,zoom:clamp(.75*Math.min(mapWidth/(x1-x0+180),mapHeight/(y1-y0+180)),1.6,7)};
+  const sameLift=picks[0]?.port&&picks[0].port.lift===picks[1]?.port?.lift;
+  const pad=sameLift?78:180;
+  view={...view,x:(x0+x1)/2,y:(y0+y1)/2,zoom:clamp(.75*Math.min(mapWidth/(x1-x0+pad),mapHeight/(y1-y0+pad)),1.6,sameLift?12:7)};
   redraw();
 }
 // Distance from each sample of one polyline to the other, in metres.
@@ -1459,9 +1505,9 @@ function drawPlannerOverlay(project){
   }
   picks.forEach((pick,i)=>{
     if(!pick)return;
-    const p=trip?trip.points[i?trip.points.length-1:0]:pick.point;
+    const p=trip?trip.points[i?trip.points.length-1:0]:pick.snap?.point||pick.point;
     const pos=project([p.x,p.y,landings(p)[i?1:0],p.absolute]);
-    dot(pos,6,i?'#ac4c25':'#164d40');label(pos,t(i?'終點':'起點'),busy,!flat,flat?'#214839':undefined);
+    dot(pos,6,i?'#ac4c25':'#164d40');label(pos,t(i?'終點':'起點')+(pick.port?' · '+pick.port.floor:''),busy,!flat&&!pick.port,flat||pick.port?(i?'#984720':'#214839'):undefined);
   });
 }
 let listLanguage='';
@@ -1493,7 +1539,7 @@ function refreshPlanner(){
       external('校方拍卡點',readerURL),document.createTextNode(' · '),external('校方步行圖',guideURL),document.createTextNode(' · '),external('jengmap','https://jengmap.com/'));
   }
   $('pick-place').value='';
-  $('pick-status').textContent=pickNotice?t(pickNotice):trip?
+  $('pick-status').textContent=pickNotice==='missingDoor'?walkText('找不到指定的出入口，請重新選擇。','找不到指定的出入口，请重新选择。','Door not found. Choose another entrance.'):pickNotice?(entranceNotice()||t(pickNotice)):trip?
     (trip.classDemo?t(classRouteName):trip.type==='guide'?t('已有捷徑 · 路線示意'):t('步行路網約 {0} 米',Math.round(trip.length))):
     t(pickSlot?'請輸入或點選終點。':'請輸入或點選起點。');
   const summary=$('pick-summary'),steps=$('pick-steps');
@@ -1526,13 +1572,17 @@ function refreshPlanner(){
     const liftExample=picks[0]?.example&&picks[0].example===picks[1]?.example?collegeLinks[picks[0].example]:null;
     if(trip.classDemo){
       evidence.textContent=t('升降機樓層和出入口取自手繪路線。');
-    }else if(trip.pondPavement){
+    }else if(trip.pondPavement&&picks.some(p=>p?.b?.code==='C11')){
       evidence.textContent=walkText('圖書館入口待核。','图书馆入口待核。','Library entrance unconfirmed.');
     }else if(trip.yasumoto){
       evidence.append(t('康本段參考地政總署三維行人道路網及善衡書院的步行指引，之後沿手繪路網前往新亞。'),' ',
         external('路線參考','https://www.shho.cuhk.edu.hk/sc/map-and-location/'));
     }else if(usingDrawn&&usesLeeFootbridge(trip)){
       evidence.textContent=t('李兆基樓升降機的樓層及出入口來自手繪補錄。3/F 天橋接聯合路，橋頭位置參考既有地圖。');
+    }else if(picks.some(p=>p?.port)){
+      evidence.textContent=walkText('路線以所選出入口為準。請按現場指示確認門禁及開放時間。',
+        '路线以所选出入口为准。请按现场指示确认门禁及开放时间。',
+        'The route uses the selected doors. Check access and opening hours on site.');
     }else if(liftExample)evidence.append(external('路線參考',liftExample.url));
     else evidence.textContent=t(usingDrawn?'手繪路線接到樓旁步道。入口及室內樓層待核。':'路線接到樓旁步道。入口及室內樓層待核。');
     if(trip.pondPavement&&picks.some(p=>p?.b?.code==='XMTRW'))evidence.append(walkText(
@@ -1541,6 +1591,8 @@ function refreshPlanner(){
       ' · 池旁路部分路段及接駁為估算。過路請看現場指示。',
       ' · 池旁路部分路段及连接为估算。过路请看现场指示。',
       ' · Parts of the Pond Crescent path are estimated. Follow crossing signs.'));
+    const liftNotes=transferNotes(trip.points);
+    if(liftNotes)evidence.append(' '+liftNotes);
     if(trip.shortLibraryJoin)evidence.append(' '+t('邵逸夫夫人樓天台至圖書館有約 1 米的推算接駁。'));
     else if(trip.proposed)evidence.append(' '+t('沿途有 {0} 處推算接駁，涉及升降機停靠層或不足 5 米的缺口。',trip.proposed));
     if(trip.classDemo)evidence.append(' · ',external('路線參考','https://www.cuhk.edu.hk/ics/21c/media/articles/c196-202303005.pdf#page=4'));
@@ -1626,6 +1678,10 @@ const linkPlaces=[
   {id:'cch-gf',code:'U11',anchor:'13674323065',label:'陳震夏宿舍 · 和聲書院側 G/F 入口',floor:'G/F',terms:['Chan Chun Ha Hostel G/F','陈震夏宿舍 G/F 和声']},
   {id:'chan-bridge',code:'U11',anchor:'2385966451',label:'陳橋 · 湯若望宿舍側橋頭',floor:'10/F',terms:['Chan Bridge','Adam Schall Residence bridgehead','陈桥 汤若望']}
 ];
+// These legacy search names point to approaches several metres away from
+// their doors. Keep their search terms, and retain the OSM links in OSM mode.
+// The far ends of bridges (including Chan Bridge) remain separate places.
+const doorAliases={'cch-gf':'G/F','mmw-low':'G/F','mmw-7f':'7/F','lee-bridge':'3/F'};
 function placeEntries(){
   const entries=[];
   for(const b of plannerPlaces){
@@ -1635,6 +1691,18 @@ function placeEntries(){
     if(b.code==='XUCWT')names.push('聯合書院','联合书院','United College');
     const abbr=(placeAliases[b.code]||[]).map(([name])=>name);
     entries.push({kind:'building',id:b.id,b,code:b.code,names,abbr});
+    for(const port of walkEntrances.get(b.code)||[]){
+      const floor=port.floor.replace('/F','');
+      const levels=[port.floor,floor+'樓',floor+'層',floor+'层'];
+      if(floor==='G')levels.push('地下','ground floor');
+      if(floor==='R')levels.push('天台','roof');
+      const terms=[b.code,...abbr,...names].filter(Boolean).flatMap(n=>levels.map(f=>n+' '+f));
+      terms.push(port.floor);
+      for(const link of linkPlaces)if(link.code===b.code&&doorAliases[link.id]===port.floor)
+        terms.push(link.label,zhHans(link.label),...link.terms);
+      if(port.side)terms.push(port.side,zhHans(port.side),atlasTranslations.en[port.side]);
+      entries.push({kind:'door',id:port.id,b,port,code:b.code,names:terms,abbr});
+    }
   }
   for(const r of walkForGreen.readers){
     const b=walkOwners.get(r.code)||plannerPlaces.find(p=>p.code===r.code);
@@ -1643,6 +1711,7 @@ function placeEntries(){
   }
   for(const link of linkPlaces){
     if(footNetwork.anchors[link.anchor]===undefined)continue;
+    if(walkEntrances.get(link.code)?.some(p=>p.floor===doorAliases[link.id]))continue;
     entries.push({kind:'link',id:link.id,link,code:link.code,b:walkOwners.get(link.code)||plannerPlaces.find(p=>p.code===link.code),
       names:[link.label,zhHans(link.label),...link.terms],abbr:[]});
   }
@@ -1674,13 +1743,16 @@ function searchPlaces(query,limit=8){
     if(score<70&&/^[a-z0-9]+$/.test(q)&&e.names.some(n=>/[a-z]/i.test(n)&&n.toLowerCase().split(/[^a-z0-9]+/).some(w=>w.startsWith(q))))score=70;
     if(!score)continue;
     if(e.kind==='building'&&e.b.code.startsWith('X'))score-=1;
-    if(e.kind!=='building')score-=2;
+    // Prefer the floor-specific door over an old nearby bridge/road label.
+    if(e.kind==='door'&&names.includes(q))score=101;
+    else if(e.kind!=='building')score-=2;
     scored.push({e,score,via});
   }
   return scored.sort((a,b)=>b.score-a.score||collator.compare(a.e.code,b.e.code)||a.e.kind.localeCompare(b.e.kind)).slice(0,limit);
 }
 function entryTitle(e){
   if(e.kind==='building')return buildingName(e.b);
+  if(e.kind==='door')return e.port.floor+' · '+buildingName(e.b);
   if(e.kind==='reader')return language==='en'?e.reader.en:t(e.reader.zh);
   return t(e.link.label);
 }
@@ -1688,6 +1760,8 @@ function entryDetail(e,via){
   const parts=[];
   if(e.kind==='reader')parts.push('Walk for Green '+t('拍卡點')+' '+e.reader.n);
   if(e.kind==='link')parts.push(t('樓層連接點'));
+  if(e.kind==='door')return [doorText(e.port),e.port.side&&t(e.port.side),doorSource(e.port)].filter(Boolean).join(' · ');
+  if(e.kind==='building'&&walkEntrances.has(e.code))parts.push(walkEntrances.get(e.code).map(p=>p.floor).join(' / '));
   if(e.b){
     parts.push(language==='en'?e.b.name:e.b.en);
     parts.push(areaName(e.b));
@@ -1705,6 +1779,9 @@ function pickName(p){
   if(!p)return '';
   if(p.reader)return entryTitle({kind:'reader',reader:p.reader});
   if(p.link)return entryTitle({kind:'link',link:p.link});
+  if(p.port)return p.port.floor+' · '+labelFor(p.b);
+  if(p.b&&liftByCode(p.b.code)?.stops.length===0)
+    return labelFor(p.b)+walkText('附近步道','附近步道',' · nearby path');
   if(p.b)return labelFor(p.b);
   if(p.label)return (p.example?buildingName(walkOwners.get(p.example))+' · ':'')+t(p.label);
   return t('步行線上的點');
@@ -1723,7 +1800,9 @@ function renderPickList(slot){
     const code=document.createElement('span');code.className='pick-code';code.textContent=e.code.startsWith('X')?'':e.code;
     const detail=document.createElement('small');detail.textContent=entryDetail(e,via);
     li.append(title,code,detail);
-    li.addEventListener('pointerdown',event=>{event.preventDefault();choosePlace(slot,e);});
+    // A touch scroll through multiple floors must not pick the first row.
+    li.addEventListener('mousedown',event=>event.preventDefault());
+    li.addEventListener('click',()=>choosePlace(slot,e));
     return li;
   }):[section('li','沒有相符地點，可改用地圖點選。','pick-empty')]));
   list.hidden=false;input.setAttribute('aria-expanded','true');
@@ -1734,6 +1813,7 @@ function choosePlace(slot,e){
   closePickList(slot);
   pickSlot=slot;
   if(e.kind==='building')selectPlannerBuilding(e.b);
+  else if(e.kind==='door')acceptPick(plannerBuildingPick(e.b,e.port));
   else if(e.kind==='reader')acceptPick(readerPick(e.reader));
   else {
     acceptPick(anchorPick(e.link.anchor,{link:e.link,b:null}));
@@ -1741,7 +1821,7 @@ function choosePlace(slot,e){
   pickInputs[slot].value=pickName(picks[slot]);
   const other=1-slot;
   if(!picks[other])pickInputs[other].focus();
-  else fitPlannerView();
+  else {pickInputs[slot].blur();fitPlannerView();}
 }
 pickInputs.forEach((input,slot)=>{
   input.addEventListener('focus',()=>{pickSlot=slot;pickNotice='';syncPickSlots();});
@@ -1775,8 +1855,56 @@ function syncPickSlots(){
     $(id).setAttribute('aria-pressed',i===pickSlot);
     pickInputs[i].closest('.endpoint').classList.toggle('picking',i===pickSlot);
     if(document.activeElement!==pickInputs[i])pickInputs[i].value=pickName(picks[i]);
+    syncDoorPicker(i);
   });
   $('pick-swap').disabled=!picks.every(Boolean);$('pick-reset').disabled=!picks.some(Boolean);
+}
+
+
+// A native selector keeps the same door available after map picks, typed
+// choices and swaps. Don't replace a focused control when the route refreshes.
+const doorControls=[];
+function syncDoorPicker(i){
+  const pick=picks[i],port=pick?.port;
+  const missing=pick?.b&&!pick.reader&&liftByCode(pick.b.code)?.stops.length===0;
+  if(!port&&!missing){
+    if(doorControls[i])doorControls[i].box.hidden=true;
+    return;
+  }
+  if(!doorControls[i]){
+    const box=document.createElement('div'),select=document.createElement('select'),note=document.createElement('div');
+    box.className='picker';box.style.gridTemplateColumns='minmax(0,1fr)';
+    select.id='pick-door-'+(i?'b':'a');
+    select.style.cssText='min-width:0;min-height:44px;font-size:16px;color:var(--green)';
+    note.id=select.id+'-note';note.className='fine';note.style.fontWeight='400';
+    select.setAttribute('aria-describedby',note.id);
+    select.onchange=()=>{
+      const b=picks[i]?.b,chosen=walkEntrances.get(b?.code)?.find(p=>p.id===select.value);
+      if(!chosen)return;
+      pickSlot=i;acceptPick(plannerBuildingPick(b,chosen));fitPlannerView();
+    };
+    box.append(select,note);
+    const endpoint=pickInputs[i].closest('.endpoint');
+    endpoint.style.minWidth='0';
+    endpoint.append(box);
+    doorControls[i]={box,select,note};
+  }
+  const {box,select,note}=doorControls[i];
+  box.hidden=false;select.hidden=!port;
+  if(!port){
+    note.textContent=walkText('未畫升降機停靠點，只顯示附近步道。','未画电梯停靠点，只显示附近步道。',
+      'No lift stops mapped. Only nearby paths are shown.');
+    return;
+  }
+  const title=t(i?'終點':'起點')+' · '+walkText('樓層及出入口','楼层及出入口','Floor and door');
+  select.setAttribute('aria-label',title+' · '+buildingName(pick.b));
+  const key=language+'-'+pick.b.code;
+  if(select.dataset.key!==key){
+    select.dataset.key=key;
+    select.replaceChildren(...walkEntrances.get(pick.b.code).map(p=>new Option(p.floor+' · '+doorText(p),p.id)));
+  }
+  select.value=port.id;
+  note.textContent=[port.side&&t(port.side),doorSource(port)].filter(Boolean).join(' · ');
 }
 ;
 
@@ -1903,7 +2031,7 @@ function runLegs(run){
 function runSteps(run,heading){
   const steps=[];
   for(const leg of runLegs(run)){
-    const turn=heading===null?'':turnWord(leg.heading-heading),dir=compass(leg.heading),n=metres(leg.len);
+    const turn=heading===null?'':turnWord(leg.heading-heading),dir=compass(leg.heading),n=leg.len<5?Math.max(1,Math.round(leg.len)):metres(leg.len);
     const up=leg.climb-leg.descent;
     const slope=leg.bridge?'':leg.climb>=3&&up>=0?t('（上坡約 {0} 米）',Math.round(leg.climb)):leg.descent>=3&&up<0?t('（下坡約 {0} 米）',Math.round(leg.descent)):'';
     let text;
@@ -1915,25 +2043,58 @@ function runSteps(run,heading){
   }
   return {steps,heading};
 }
+function doorLabel(label,fallback){
+  const numbered=/^(出入口|入|出)(\d+)$/.exec(label||'');
+  if(!numbered)return t(label||fallback);
+  const kind=numbered[1]==='出入口'?'出入口 {0}':numbered[1]==='入'?'入口 {0}':'出口 {0}';
+  return t(kind,numbered[2]);
+}
+function doorText(p,fallback='入口'){
+  const role=p.role==='in'?walkText('只入','只进','entry only'):p.role==='out'?walkText('只出','只出','exit only'):'';
+  return [doorLabel(p.label,fallback),role].filter(Boolean).join(' · ');
+}
+function doorSource(p){
+  if(p.proposed)return walkText('推定接駁，現場待核','推定连接，现场待核','Inferred link · unverified');
+  if(p.estimated)return walkText('手繪樓層，門位推定，現場待核','手绘楼层，门位推定，现场待核','Drawn floor · estimated door · unverified');
+  return walkText('手繪出入口，現場待核','手绘出入口，现场待核','Drawn door · unverified');
+}
+function entranceNotice(){
+  const [a,b]=picks.map(p=>p?.port);
+  if(!a||!b||a.lift!==b.lift)return '';
+  if(a===b)return walkText('已選同一出入口，請改選另一樓層。','已选同一出入口，请改选另一楼层。',
+    'Same door selected. Choose a different floor.');
+  if(!tripGap?.oneWay)return '';
+  const blocked=b.role==='in'?b:a.role==='out'?a:null;
+  if(!blocked)return '';
+  return blocked.code+' '+blocked.floor+' · '+doorText(blocked)+walkText(
+    '。手繪圖不支援此方向，請改選出入口。','。手绘图不支持此方向，请改选出入口。',
+    '. This direction is unavailable in the drawing. Choose a different door.');
+}
+function transferNotes(points){
+  const lifts=points.filter(p=>p.drawn&&isTransfer(p));
+  const has=(code,floor)=>lifts.some(p=>p.code===code&&(!floor||p.from===floor||p.to===floor));
+  const notes=[];
+  if(has('U11')&&netMode==='proposed')notes.push(walkText('陳震夏宿舍門位及陳橋標高為推定，請向宿舍確認通行安排。',
+    '陈震夏宿舍门位及陈桥标高为推定，请向宿舍确认通行安排。',
+    'Hostel door positions and Chan Bridge elevation are estimated. Check access with Chan Chun Ha Hostel.'));
+  if(has('H32','4/F')&&netMode==='proposed')notes.push(walkText('工程大樓 4/F 接口高度為推定，轉層請看路牌。',
+    '工程大楼 4/F 接口高度为推定，换层请看路牌。',
+    'The engineering 4/F landing height is estimated. Follow signs to change levels.'));
+  if(lifts.some(p=>p.entry?.role==='in'))notes.push(walkText('手繪圖標示只入，實際方向待核。',
+    '手绘图标示只进，实际方向待核。','Entry-only markings come from the drawing. Check signs on site.'));
+  return notes.join(' ');
+}
 function liftSteps(p,before,after){
   const owner=walkOwners.get(p.code),guide=liftGuides[p.code],name=owner?buildingName(owner):p.name||t('升降機');
   if(p.kind==='level')return [name+' · '+t('樓層轉換中')+' '+floorLabel(p)];
   if(guide&&!p.drawn)return (p.down?guide.down:guide.up).map(text=>t(text));
-  // Drawn lifts with named ports: 「由北側入口（入1）進升降機，按 7 樓；出1 出門，往新亞。」
   if(p.drawn&&p.entry&&p.exit&&(p.entry.label||p.exit.label)){
-    const press=f=>{const m=String(f).match(/^(\d+)\/F$/i);return m?t('{0} 樓',m[1]):f;};
-    const portLabel=(label,fallback)=>{
-      const numbered=/^(出入口|入|出)(\d+)$/.exec(label||'');
-      if(!numbered)return t(label||fallback);
-      const kind=numbered[1]==='出入口'?'出入口 {0}':numbered[1]==='入'?'入口 {0}':'出口 {0}';
-      return t(kind,numbered[2]);
-    };
-    // A hand-drawn side note describes an exit. Do not tell a traveller
-    // entering on that side to head back to the same destination.
-    const entrySide=p.entry.side&&!/往|天橋/.test(p.entry.side)?p.entry.side:'';
-    const door=portLabel(p.entry.label,'入口');
-    const entry=t('{0}（{1}）',entrySide?t('{0}（{1}）',t(entrySide),door):door,p.from||t('待核'));
-    return [t('在{0}從{1}乘升降機到 {2}，經{3}離開{4}。',name,entry,press(p.to||'?'),portLabel(p.exit.label,'出口'),p.exit.side?t('，{0}',t(p.exit.side)):'')];
+    const entry=doorText(p.entry),exit=doorText(p.exit,'出口');
+    const ride=t(p.down?'乘升降機下行':'乘升降機上行');
+    // Side labels identify a door. Reaching that door does not entail crossing the bridge.
+    const side=p.exit.side?' · '+t(p.exit.side):'';
+    const approach=p.entry.side&&!/往|天橋/.test(p.entry.side)?t(p.entry.side)+' · ':'';
+    return [name+' · '+ride+' · '+p.from+' ('+approach+entry+') → '+p.to+' ('+exit+')'+side];
   }
   const exit=after?' '+t('出升降機後往{0}。',compass(bearing(p,after))):'';
   return [t(p.down?'在{0}乘升降機下行，{1} → {2}。':'在{0}乘升降機上行，{1} → {2}。',name,p.from||t('待核'),p.to||t('待核'))+exit];
@@ -2318,12 +2479,13 @@ $('restart-route').onclick=startPlayback;
   if(!map||typeof facadeLayer==='undefined')return;
   const copy=[
     ['穿梭','穿梭','Fly'],['穿梭飛行','穿梭飞行','Fly through'],['自動巡航','自动巡航','Auto tour'],['停止巡航','停止巡航','Stop tour'],
+    ['回到起點','回到起点','Reset view'],['飛行速度','飞行速度','Flight speed'],
     ['全螢幕','全屏','Full screen'],['退出穿梭','退出穿梭','Exit'],['上升','上升','Up'],['下降','下降','Down'],
     ['拖動看四周 · W/S 或 ↑/↓ 前後 · A/D 或 ←/→ 左右 · E/Q 升降 · Shift 加速 · Esc 退出',
      '拖动看四周 · W/S 或 ↑/↓ 前后 · A/D 或 ←/→ 左右 · E/Q 升降 · Shift 加速 · Esc 退出',
      'Drag to look · W/S or ↑/↓ move · A/D or ←/→ strafe · E/Q up/down · Shift faster · Esc exit'],
     ['拖動看四周 · 用下方按鈕前進、後退和升降','拖动看四周 · 用下方按钮前进、后退和升降','Drag to look · use the buttons to move'],
-    ['正在載入實景模型…','正在载入实景模型…','Loading the 3D model…'],
+    ['正在載入附近地形與飛行高度…','正在载入附近地形与飞行高度…','Loading nearby terrain and flight clearance…'],
     ['選「現況」和「地形與樓宇」開始穿梭。','选“现况”和“地形与楼宇”开始穿梭。','To fly, choose the present day and Terrain and buildings.']
   ];
   for(const [zh,hans,en] of copy){atlasTranslations['zh-Hans'][zh]??=hans;atlasTranslations.en[zh]??=en;}
@@ -2339,6 +2501,12 @@ $('restart-route').onclick=startPlayback;
   .fly-hud .hint{position:absolute;left:12px;top:12px;max-width:min(560px,70%);font:12px var(--sans);color:#fff;background:#0f1d1799;padding:5px 9px;border-radius:6px;backdrop-filter:blur(4px)}
   .fly-hud .bar{position:absolute;right:12px;bottom:12px;display:flex;gap:6px}
   .fly-hud button{font:600 13px var(--sans);border:0;border-radius:6px;padding:7px 11px;background:#fcfaf3e6;color:#1d3a2e;cursor:pointer}
+  .fly-hud .flight-tools{position:absolute;right:12px;top:12px;display:flex;gap:5px;align-items:center}
+  .fly-hud .bearing{background:#16352ddd;color:white;min-width:64px;text-align:center;border-radius:6px;font:600 12px/32px var(--sans);font-variant-numeric:tabular-nums}
+  .fly-hud .hint{max-width:min(550px,calc(100% - 280px))}
+  .fly-hud .flight-tools button{min-height:32px}
+  .fly-hud button:disabled,.fly-hud:not([data-ready]) .flight-tools{display:none}
+  @media(max-width:650px){.fly-hud .hint{max-width:calc(100% - 24px);font-size:11px}.fly-hud .flight-tools{top:73px}}
   .fly-hud button.on{background:#214839;color:#fff}
   .fly-hud .pad{position:absolute;left:12px;bottom:12px;display:grid;grid-template-columns:repeat(3,44px);grid-template-rows:repeat(2,44px);gap:5px}
   .fly-hud .pad button{padding:0;font-size:18px}
@@ -2353,14 +2521,21 @@ $('restart-route').onclick=startPlayback;
   (document.getElementById('facade-panel')||map).append(enter);
   const hud=document.createElement('div');hud.className='fly-hud';hud.tabIndex=-1;hud.hidden=true;
   hud.innerHTML=`<div class="hint"></div>
+    <div class="flight-tools"><span class="bearing"></span><button data-act="pace"></button><button data-act="reset"></button></div>
     <div class="pad"><span></span><button data-move="mf" aria-label="↑">▲</button><span></span><button data-move="ml" aria-label="←">◀</button><button data-move="mb" aria-label="↓">▼</button><button data-move="mr" aria-label="→">▶</button></div>
     <div class="alt"><button data-move="mu"></button><button data-move="md"></button></div>
     <div class="bar"><button data-act="tour"></button><button data-act="full"></button><button data-act="exit"></button></div>`;
   map.append(hud);
-  const hint=hud.querySelector('.hint');
+  const hint=hud.querySelector('.hint'),bearing=hud.querySelector('.bearing'),pace=hud.querySelector('[data-act=pace]');
+  const rates=[.5,1,2];let rate=1;
+  function syncRate(){
+    const text=rates[rate]+'×';
+    pace.textContent=text;pace.title=tr('飛行速度');pace.setAttribute('aria-label',pace.title+' '+text);
+  }
   function localize(){
     enter.textContent='✈ '+tr('穿梭飛行');
     hint.textContent=tr(coarse?'拖動看四周 · 用下方按鈕前進、後退和升降':'拖動看四周 · W/S 或 ↑/↓ 前後 · A/D 或 ←/→ 左右 · E/Q 升降 · Shift 加速 · Esc 退出');
+    syncRate();hud.querySelector('[data-act=reset]').textContent=tr('回到起點');
     hud.querySelector('[data-move=mu]').textContent=tr('上升');hud.querySelector('[data-move=md]').textContent=tr('下降');
     hud.querySelector('[data-act=tour]').textContent=tr(tour?'停止巡航':'自動巡航');
     hud.querySelector('[data-act=tour]').classList.toggle('on',!!tour);
@@ -2390,7 +2565,7 @@ $('restart-route').onclick=startPlayback;
   }
 
   const cam={pos:[0,0,0],yaw:0,pitch:-.25,fov:1.1};
-  let pinned=false,session=0,active=false,tour=null,last=0,raf=0;
+  let pinned=false,session=0,active=false,requested=6,started=false,tour=null,last=0,raf=0;
   const keys=new Set(),held=new Set(),vel=[0,0,0];
 
   // ---- 自動巡航路線：沿地標的平滑閉合曲線 ----------------------------------------------
@@ -2427,11 +2602,14 @@ $('restart-route').onclick=startPlayback;
     const x=px-fx*back,y=py-fy*back,z=Math.max(groundAt(x,y),groundAt(px,py))+150;
     cam.pos=[x,y,z];cam.yaw=Math.atan2(py-y,px-x);cam.pitch=-Math.atan2(z-groundAt(px,py),back)*.85;
   }
-  function waitReady(){
+  function waitReady(id){
     return new Promise(resolve=>{
-      if(facadeLayer.ready&&facadeLayer.nature!==undefined)return resolve(true);
-      hint.textContent=tr('正在載入實景模型…');
-      const timer=setInterval(()=>{if(facadeLayer.ready){clearInterval(timer);resolve(true)}else if(facadeLayer.error){clearInterval(timer);resolve(false)}},250);
+      if(facadeLayer.flightReady())return resolve(true);
+      hint.textContent=tr('正在載入附近地形與飛行高度…');
+      const timer=setInterval(()=>{
+        if(!active||id!==session||facadeLayer.error){clearInterval(timer);resolve(false)}
+        else if(facadeLayer.flightReady()){clearInterval(timer);resolve(true)}
+      },60);
     });
   }
   function position(which){
@@ -2442,20 +2620,29 @@ $('restart-route').onclick=startPlayback;
     cam.pos=pose.eye.slice();cam.fov=pose.fovRad;cam.yaw=Math.atan2(y,x);cam.pitch=Math.atan2(z,Math.hypot(x,y));
   }
   async function open(which){
-    if(active){if(facadeLayer.ready)position(which);hud.focus({preventScroll:true});return}
+    requested=Number.isInteger(which)?which:6;
+    if(active){
+      facadeLayer.requestFlight(requested);
+      if(started){position(requested);localize()}
+      hud.focus({preventScroll:true});return;
+    }
     const id=++session;
     window.rehearsal?.stop();
     if(typeof resetRoutePlayback==='function')resetRoutePlayback();
     if(typeof setFacade==='function'&&!facadeWanted)setFacade(true);
     if(typeof facadeAllowed==='function'&&!facadeAllowed()){alert(tr('選「現況」和「地形與樓宇」開始穿梭。'));return}
-    active=true;map.classList.add('flying');hud.hidden=false;localize();
-    if(!(await waitReady())){close();return}
-    if(!active||id!==session||!facadeLayer.nature){if(active&&id===session)close();return}
-    localize();position(which);facadeLayer.setFly(cam);
+    active=true;map.classList.add('flying');hud.hidden=false;localize();hud.focus({preventScroll:true});
+    facadeLayer.requestFlight(requested);
+    const ready=await waitReady(id);
+    if(!active||id!==session)return;
+    if(!ready||!facadeLayer.nature){close();return}
+    localize();position(requested);facadeLayer.setFly(cam);
+    started=true;hud.dataset.ready='true';
     hud.focus({preventScroll:true});last=performance.now();raf=requestAnimationFrame(step);
   }
   function close(){
-    session++;active=false;tour=null;cancelAnimationFrame(raf);keys.clear();held.clear();vel.fill(0);
+    drag=null;session++;active=false;started=false;delete hud.dataset.ready;
+    facadeLayer.requestFlight(null);tour=null;cancelAnimationFrame(raf);keys.clear();held.clear();vel.fill(0);
     map.classList.remove('flying');hud.hidden=true;facadeLayer.setFly(null);
     if(document.fullscreenElement===map)document.exitFullscreen?.();
     if(typeof redraw==='function')redraw();
@@ -2468,14 +2655,14 @@ $('restart-route').onclick=startPlayback;
     if(!active)return;
     const dt=Math.min(.05,(now-last)/1000);last=now;
     if(tour){
-      pinned=false;tour.s+=dt*(keys.has('shift')?40:20);
+      pinned=false;tour.s+=dt*rates[rate]*(keys.has('shift')?40:20);
       const p=tourPoint(tour,tour.s),ahead=tourPoint(tour,tour.s+55);
-      cam.pos=p;
+      p[2]=Math.max(p[2],topAt(p[0],p[1],2)+3);cam.pos=p;
       const yaw=Math.atan2(ahead[1]-p[1],ahead[0]-p[0]),pitch=Math.atan2(ahead[2]-p[2]-14,Math.hypot(ahead[0]-p[0],ahead[1]-p[1]));
       let d=yaw-cam.yaw;d=Math.atan2(Math.sin(d),Math.cos(d));
       cam.yaw+=d*Math.min(1,dt*2.2);cam.pitch+=(pitch-cam.pitch)*Math.min(1,dt*2);
     }else{
-      const fast=keys.has('shift')?3:1,speed=(32+Math.max(0,cam.pos[2]-groundAt(cam.pos[0],cam.pos[1]))*.25)*fast;
+      const fast=(keys.has('shift')?3:1)*rates[rate],speed=(32+Math.max(0,cam.pos[2]-groundAt(cam.pos[0],cam.pos[1]))*.25)*fast;
       const on=k=>keys.has(k),h=k=>held.has(k)?1:0;
       const f=(on('w')||on('arrowup')?1:0)-(on('s')||on('arrowdown')?1:0)+h('mf')-h('mb');
       const r=(on('d')||on('arrowright')?1:0)-(on('a')||on('arrowleft')?1:0)+h('mr')-h('ml');
@@ -2487,6 +2674,16 @@ $('restart-route').onclick=startPlayback;
       const p=cam.pos,q=p.map((v,i)=>v+vel[i]*dt);
       q[0]=Math.min(2300,Math.max(-300,q[0]));q[1]=Math.min(2500,Math.max(-300,q[1]));q[2]=Math.min(1400,q[2]);
       const pad=2.5,fits=(x,y,z)=>topAt(x,y,1.5)+pad<=z+Math.max(1.2,32*dt);
+      // Test the swept path in short steps, including accelerated flight on
+      // slower devices. A single endpoint check can step through a thin wall.
+      const n=Math.ceil(Math.hypot(q[0]-p[0],q[1]-p[1])/2);
+      for(let i=1;i<n;i++){
+        const t=i/n;
+        if(!fits(p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t,p[2]+(q[2]-p[2])*t)){
+          for(let j=0;j<3;j++)q[j]=p[j]+(q[j]-p[j])*t;
+          break;
+        }
+      }
       let [x,y]=[q[0],q[1]];
       if(!fits(x,y,q[2])){
         if(fits(q[0],p[1],q[2])){y=p[1];vel[1]=0}
@@ -2496,6 +2693,9 @@ $('restart-route').onclick=startPlayback;
       if(f||r||u||Math.hypot(...vel)>.05)pinned=false;
       if(!pinned)cam.pos=[x,y,Math.max(topAt(x,y,1.5)+pad,q[2])];
     }
+    const deg=(Math.round(cam.yaw*180/Math.PI+90)%360+360)%360;
+    const heading=['N','NE','E','SE','S','SW','W','NW'][Math.round(deg/45)%8]+' '+deg+'°';
+    if(bearing.textContent!==heading)bearing.textContent=heading;
     facadeLayer.paintNow();
     raf=requestAnimationFrame(step);
   }
@@ -2503,7 +2703,7 @@ $('restart-route').onclick=startPlayback;
   // ---- 輸入 ------------------------------------------------------------------------------
   let drag=null;
   hud.addEventListener('pointerdown',e=>{
-    if(e.target.closest('button'))return;
+    if(!started||e.target.closest('button'))return;
     drag={x:e.clientX,y:e.clientY,id:e.pointerId};hud.setPointerCapture(e.pointerId);
   });
   hud.addEventListener('pointermove',e=>{
@@ -2516,16 +2716,22 @@ $('restart-route').onclick=startPlayback;
   const endDrag=e=>{if(drag&&e.pointerId===drag.id)drag=null};
   hud.addEventListener('pointerup',endDrag);hud.addEventListener('pointercancel',endDrag);
   hud.addEventListener('wheel',e=>{
-    e.preventDefault();if(tour)return;
+    e.preventDefault();if(!started||tour)return;
     const d=-Math.max(-200,Math.min(200,e.deltaY))*.6,cp=Math.cos(cam.pitch);
     vel[0]+=Math.cos(cam.yaw)*cp*d;vel[1]+=Math.sin(cam.yaw)*cp*d;vel[2]+=Math.sin(cam.pitch)*d;
   },{passive:false});
   for(const b of hud.querySelectorAll('[data-move]')){
     const k=b.dataset.move;
-    b.addEventListener('pointerdown',e=>{e.preventDefault();held.add(k);if(tour){tour=null;localize()}});
+    b.addEventListener('pointerdown',e=>{e.preventDefault();if(!started)return;held.add(k);if(tour){tour=null;localize()}});
     for(const ev of ['pointerup','pointerleave','pointercancel'])b.addEventListener(ev,()=>held.delete(k));
   }
+  pace.onclick=()=>{rate=(rate+1)%rates.length;syncRate()};
+  hud.querySelector('[data-act=reset]').onclick=()=>{
+    if(!started)return;
+    keys.clear();held.clear();position(requested);localize();hud.focus({preventScroll:true});
+  };
   hud.querySelector('[data-act=tour]').addEventListener('click',()=>{
+    if(!started)return;
     if(tour)tour=null;
     else{
       tour=buildTour();
@@ -2544,6 +2750,7 @@ $('restart-route').onclick=startPlayback;
     if(!active||e.target.closest?.('input,select,textarea'))return;
     const k=e.key.toLowerCase();
     if(k==='escape'){close();return}
+    if(!started)return;
     if(['w','a','s','d','e','q','c',' ','arrowup','arrowdown','arrowleft','arrowright','shift'].includes(k)){
       e.preventDefault();keys.add(k);if(tour&&k!=='shift'){tour=null;localize()}
     }
@@ -2552,6 +2759,6 @@ $('restart-route').onclick=startPlayback;
   addEventListener('blur',()=>keys.clear());
   // 進入／離開全螢幕時畫面尺寸改變，主地圖的 resize 會更新圖層大小。
   document.addEventListener('fullscreenchange',()=>dispatchEvent(new Event('resize')));
-  window.campusFly={open,close,cam,get active(){return active},tour(){hud.querySelector('[data-act=tour]').click()}};
+  window.campusFly={open,close,cam,get active(){return active},get ready(){return started},tour(){hud.querySelector('[data-act=tour]').click()}};
 })();
 ;

@@ -77,7 +77,7 @@ html.terrain-frame, .terrain-frame body, .terrain-frame main, .terrain-frame .at
 #facade-key{display:block!important;pointer-events:auto}#facade-key[hidden]{display:none!important}#period-note:not([hidden])+span{display:none}
 @media (max-width:640px){.facade-panel{top:108px;left:10px;right:auto;width:128px;padding:5px 7px;gap:3px;font-size:11px}.facade-panel button{padding:2px 4px}#facade-status[data-kind=hd]{display:none}}
 </style>
-<link rel="stylesheet" href="atlas-experience.css?v=1213-ground">
+<link rel="stylesheet" href="atlas-experience.css?v=1213-flight2">
 </head>
 <body>
 <header>
@@ -237,7 +237,7 @@ html.terrain-frame, .terrain-frame body, .terrain-frame main, .terrain-frame .at
   <p class="project-credit" lang="en">Conceived and built by Alan WANG and Cindy CHEN (CUHK)</p>
   <p class="project-credit" lang="en">Thank you, Nga Shun and Linfei, for the support.</p>
 </footer>
-<script src="stream/core.js?v=3d93361600a0" data-sources="atlas-data.js building-names.js terrain-dtm.js osm-context.js shortcut-data.js translations.js library-exterior.js building-stories.js building-evidence.js building-story.js campus-photo.js atlas-foundation.js atlas-nature.js atlas-forest.js atlas-paving.js atlas-stream.js atlas-blender.js atlas-3d-layer.js"></script>
+<script src="stream/core.js?v=53cd022bf471" data-sources="atlas-data.js building-names.js terrain-dtm.js osm-context.js shortcut-data.js translations.js library-exterior.js building-stories.js building-evidence.js building-story.js campus-photo.js atlas-foundation.js atlas-nature.js atlas-forest.js atlas-paving.js atlas-stream.js atlas-blender.js atlas-3d-layer.js"></script>
 <script>
 const $ = id => document.getElementById(id);
 const languageButtons=[...document.querySelectorAll('[data-language]')];
@@ -624,7 +624,7 @@ function label(p,text,busy,selected=false,colour) {
   if(text.length>20)text=text.slice(0,19)+'…';
   const w=ctx.measureText(text).width+12, h=19;
   if(p[0]<0||p[0]>width)return;
-  const placements=colour?[[0,-h-5],[10,6],[-10,-2*h-11]]:[[0,-h-5]];
+  const placements=colour?[[0,-h-5],[10,6],[-10,-2*h-11],[w/2+12,-h/2],[-w/2-12,-h/2],[0,h+10]]:[[0,-h-5]];
   const position=placements.map(([dx,dy])=>[clamp(p[0]-w/2+dx,2,width-w-2),p[1]+dy])
     .find(([x,y])=>y>=66&&y<=height-50&&(selected||!busy.some(([bx,by,bw,bh])=>
       x<bx+bw+3&&x+w+3>bx&&y<by+bh+3&&y+h+3>by)));
@@ -1288,7 +1288,7 @@ for(const button of languageButtons)button.addEventListener('click',()=>{
   applyLanguage(next);
 });
 </script>
-<script src="stream/walk.js?v=df23f5d68113" data-sources="engineering-link.js walk-geometry.js walk-network.js drawn-network.js walk-for-green.js place-aliases.js yasumoto-passage.js walk-planner.js walk-search.js walk-guidance.js route-playback.js atmosphere.js fly-mode.js"></script>
+<script src="stream/walk.js?v=d216331dcb6b" data-sources="engineering-link.js walk-geometry.js walk-network.js drawn-network.js walk-for-green.js place-aliases.js yasumoto-passage.js walk-planner.js walk-search.js walk-guidance.js route-playback.js atmosphere.js fly-mode.js"></script>
 <script>
 // 季節時間面板與實景立面面板同在右上角：實景面板排在其下方（窄屏時實景面板在左側，不需調整）。
 (()=>{const panel=$('facade-panel'),atmo=document.querySelector('.atmosphere');if(!atmo)return;
@@ -1312,11 +1312,25 @@ if(linkParams.get('demo')==='station-library'){
   if(['bridge','lee'].includes(linkParams.get('focus'))){
     focusEngineeringLink(linkParams.get('focus')==='lee');
   }else if(linkParams.has('from') && linkParams.has('to')){
-    const endpoints=['from','to'].map(key=>plannerPlaces.find(b=>b.code===linkParams.get(key)));
-    if(endpoints.every(Boolean)){
-      endpoints.forEach(selectPlannerBuilding);
+    // A shared door link must never silently route to a different floor.
+    const floorKey=s=>s.trim().toUpperCase().replace(/\/?F$/,'');
+    picks=['from','to'].map(key=>{
+      const b=plannerPlaces.find(place=>place.code===linkParams.get(key));
+      if(!b)return null;
+      const floor=linkParams.get(key+'Floor');
+      if(floor===null)return plannerBuildingPick(b);
+      const doors=walkEntrances.get(b.code)?.filter(p=>floorKey(p.floor)===floorKey(floor));
+      return doors?.length===1?plannerBuildingPick(b,doors[0]):null;
+    });
+    pickSlot=picks[0]?1:0;
+    computeTrip();
+    if(picks.every(Boolean)){
+      const variant=linkParams.get('variant');
+      const option=variant&&tripOptions.findIndex(o=>o.id===variant&&o.trip);
+      if(option>0)chooseOption(option);
       fitPlannerView();
     }
+    else{pickNotice='missingDoor';refreshPlanner();}
   }
 }
 else if(['bridge','lee'].includes(linkParams.get('focus')))focusEngineeringLink(linkParams.get('focus')==='lee');
@@ -1328,6 +1342,6 @@ if(linkParams.get('layer')==='3d')setFacade(true);
 const viewParam=(linkParams.get('view')||'').split(',').map(Number);
 if(viewParam.length===5&&viewParam.every(Number.isFinite)){const [x,y,zoom,angle,tilt]=viewParam;view={...view,x,y,zoom,angle,tilt};redraw();}
 </script>
-<script src="stream/interface.js?v=67088ca06b48" data-sources="atlas-experience.js walk-guide.js walk-rehearsal.js"></script>
+<script src="stream/interface.js?v=710d83b403e3" data-sources="atlas-experience.js walk-guide.js walk-rehearsal.js"></script>
 </body>
 </html>

@@ -93,8 +93,36 @@ async function checkPriority(original){
   assert([...route.distances.values()].some(d=>d===0));
   console.log(used.size,'identical vertex/index buffers,',images.size,'identical source images,',index.models.length,'period links, 5 ground zones');
 }
+async function checkSurfaceCells(){
+  const cells=json('stream/surface/index.json'),ids=new Set(),decoder=api.surfaceDecoder(scene);
+  assert.equal(cells.source,scene.sourceSHA256);assert.equal(cells.texels,scene.texels);
+  const counts=scene.batches.map(()=>0),atlas=Buffer.alloc(3520*4096*3);
+  let size=0;
+  for(const cell of cells.cells){
+    assert(!ids.has(cell.key));ids.add(cell.key);
+    const data=read('stream/'+cell.file);
+    assert.equal(data.length,cell.size);assert(cell.file.includes(hash(data).slice(0,12)));
+    const {rows,pages}=await decoder.load(cell);
+    for(const {id,batch,xyz,raw} of rows){
+      assert.equal(batch.family,0);counts[id]+=raw.length;
+      for(let i=0;i<xyz.length;i+=8)for(let j=0;j<3;j++){
+        assert(xyz[i+j]>=cell.bounds[0][j]&&xyz[i+j]<=cell.bounds[1][j]);
+      }
+    }
+    for(const {x,y,w,h,pixels} of pages){
+      size+=pixels.length;
+      for(let j=0;j<h;j++)atlas.set(pixels.subarray(j*w*3,(j+1)*w*3),((y+j)*3520+x)*3);
+    }
+  }
+  decoder.close();
+  assert.deepEqual(counts,scene.batches.map(b=>b.family===0?b.indices:0));
+  assert.equal(size,atlas.length);assert.equal(hash(atlas),scene.texels);
+  const bad=cells.cells[0],bytes=Uint8Array.from(read('stream/'+bad.file)).buffer;
+  await assert.rejects(api.decodeSurfaceCell(bytes,{...bad,bytes:bad.bytes+1},scene),/Incomplete surface/);
+  console.log(ids.size,'surface cells decoded by the browser loader, page hash, bounds and index totals match');
+}
 async function test(){
-  checkGround();
+  checkGround();await checkSurfaceCells();
   assert.equal(scene.sourceSHA256,forest.sourceSHA256);
   assert.equal(scene.sourceSHA256,sites.sourceSHA256);
   assert.equal(scene.stride,32);assert.equal(scene.parts.length,6);

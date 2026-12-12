@@ -5,7 +5,7 @@
   const bar=document.createElement('div');bar.id='atlas-tools';
   bar.innerHTML=`<div class="dimension"><button id="flat-view">2D</button><button id="solid-view">3D</button></div>
     <span id="layer-state"></span><button id="fresh-walk"></button><div class="destinations">
-    <button id="archive-open"></button><select id="camera-select"></select><button id="film-open"></button>
+    <button id="archive-open"></button><button id="fast-flight"></button><select id="camera-select"></select><button id="film-open"></button>
     <button id="settings-open" aria-expanded="false" aria-controls="facade-panel"></button></div>`;
   document.querySelector('.atlas').before(bar);
   const dialog=(id,body)=>{
@@ -101,6 +101,7 @@
     document.documentElement.classList.toggle('flat-map',flatMap);
     $('fresh-walk').hidden=!!window.rehearsal?.active||!!trip&&mode==='route';
     settings.hidden=flatMap;
+    $('fast-flight').hidden=!!window.rehearsal?.active;
     if(flatMap)configure(false);
     const scene=$('scene-3d').dataset,periodNote=$('period-note');
     periodNote.hidden=current||!literal;
@@ -156,6 +157,7 @@
     $('fresh-walk').textContent='▶ '+tr('新生試走','新生试走','First walk');
     $('fresh-walk').title=tr('大學站至大學圖書館','大学站至大学图书馆','University Station to Library');
     $('flat-view').title=tr('平面地圖','平面地图','Plan view');
+    $('fast-flight').textContent=tr('自由飛行','自由飞行','Free flight');
     $('solid-view').title=tr('立體地圖','立体地图','3D view');
     $('archive-open').textContent=tr('校舍年表','校舍年表','Buildings');
     $('archive-title').textContent=tr('校舍興建與變遷','校舍兴建与变迁','Building histories');
@@ -210,6 +212,7 @@
     const card=$('building-story-card');if(card)card.hidden=true;
     campusFly.open(i);map.scrollIntoView({block:'nearest'});
   }
+  $('fast-flight').onclick=()=>visit(6);
   select.onchange=()=>{const i=+select.value;select.selectedIndex=0;visit(i)};
   const routeFoot=document.createElement('p');routeFoot.id='route-foot';routeFoot.className='hint';$('pick-status').after(routeFoot);
   function endpointDistance(i){
@@ -220,9 +223,71 @@
     const gap=endpointDistance(1);
     return gap>8?tr('到達步道終點','到达步道终点','End of path')+' · '+tr('距定位點','距定位点','Map pin')+' '+gap+' m':'';
   }
+  // Only share reproducible routes. No local edits, search terms, URL
+  // fragments or arbitrary coordinates are copied to a link.
+  const share=document.createElement('button'),urlField=document.createElement('input');
+  share.id='route-link';share.type='button';share.hidden=true;$('pick-reset').after(share);
+  urlField.id='route-url';urlField.readOnly=true;urlField.hidden=true;
+  share.parentElement.after(urlField);
+  function routeLink(){
+    if(!trip||greenRoute||!picks.every(p=>p?.b?.code&&!p.reader&&!p.link&&!p.example))return;
+    const url=new URL(location.href);url.search='';url.hash='';
+    const q=url.searchParams;
+    q.set('walk','points');
+    if(netMode!=='proposed')q.set('net',netMode);
+    for(const [i,key] of ['from','to'].entries()){
+      const p=picks[i];q.set(key,p.b.code);
+      if(p.port)q.set(key+'Floor',p.port.floor.replace(/\/F$/,''));
+    }
+    const option=tripOptions[chosenOption];
+    if(chosenOption&&option?.id)q.set('variant',option.id);
+    q.set('layer',flatMap?'2d':'3d');
+    return url.href;
+  }
+  share.onclick=async()=>{
+    const href=routeLink();if(!href)return;
+    try{
+      await navigator.clipboard.writeText(href);
+      if(href===routeLink())share.textContent=tr('已複製','已复制','Copied');
+    }catch{
+      urlField.hidden=false;urlField.value=href;urlField.focus();urlField.select();
+    }
+  };
+  const rail=document.createElement('div');rail.id='lift-itinerary';$('pick-summary').after(rail);
+  const references=document.createElement('div');references.id='entrance-refs';$('pick-evidence').after(references);
+  // CUHK WACC entrance tables, checked 2026-12-13. Listed floors are
+  // documentary references, independent of graph connectivity or door pins.
+  const tables={
+    C38:['lower','G/F, 4/F'],C12:['lower','G/F, 1/F'],
+    H32:['central','G/F, 9/F'],H24:['central','LG1/F, G/F, R/F'],
+    H30:['central','G/F'],H3:['central','G/F'],H23A:['central','LG/F, 3/F'],
+    U11:['upper','G/F, 10/F']
+  };
   function routeNotice(){
-    routeFoot.replaceChildren();
+    routeFoot.replaceChildren();rail.replaceChildren();references.replaceChildren();
+    share.hidden=!routeLink();urlField.hidden=true;
+    share.textContent=tr('複製路線','复制路线','Copy route');
+    urlField.setAttribute('aria-label',share.textContent);
+    const transfers=trip?.points.filter(isTransfer)||[];
+    if(transfers.length){
+      rail.append(section('strong',tr('分段試走','分段试走','Preview a transfer')));
+      transfers.forEach((p,i)=>{
+        const b=walkOwners.get(p.code);
+        const name=b?buildingName(b):p.name||p.code||t('樓層轉換中');
+        const jump=document.createElement('button');jump.type='button';
+        jump.textContent=(i+1)+' · '+(p.code||name)+'  '+floorLabel(p);
+        jump.title=name+' · '+floorLabel(p);
+        jump.setAttribute('aria-label',(i+1)+' '+jump.title);
+        jump.onclick=()=>window.rehearsal?.start({stopIndex:i});
+        rail.append(jump);
+      });
+    }
     const codes=picks.map(p=>p?.b?.code);
+    for(const code of new Set([...codes,...transfers.map(p=>p.code)])){
+      const row=tables[code];if(!row)continue;
+      if(!references.childNodes.length)references.append(tr('校方入口表','校方入口表','CUHK entrance lists'));
+      references.append(external(code+' · '+row[1],'https://wacc.osa.cuhk.edu.hk/wp-content/uploads/SENS/accessibility-accessible-entrance-'+row[0]+'.pdf'));
+    }
     const pair=codes.includes('XMTRN')&&codes.some(c=>c==='S7'||c==='H1A');
     // A separate OSM calculation is available for two outlying destinations.
     // Never join graphs by distance or equate a nearby point with a door.

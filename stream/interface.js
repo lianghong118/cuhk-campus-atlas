@@ -8,7 +8,7 @@
   const bar=document.createElement('div');bar.id='atlas-tools';
   bar.innerHTML=`<div class="dimension"><button id="flat-view">2D</button><button id="solid-view">3D</button></div>
     <span id="layer-state"></span><button id="fresh-walk"></button><div class="destinations">
-    <button id="archive-open"></button><select id="camera-select"></select><button id="film-open"></button>
+    <button id="archive-open"></button><button id="fast-flight"></button><select id="camera-select"></select><button id="film-open"></button>
     <button id="settings-open" aria-expanded="false" aria-controls="facade-panel"></button></div>`;
   document.querySelector('.atlas').before(bar);
   const dialog=(id,body)=>{
@@ -104,6 +104,7 @@
     document.documentElement.classList.toggle('flat-map',flatMap);
     $('fresh-walk').hidden=!!window.rehearsal?.active||!!trip&&mode==='route';
     settings.hidden=flatMap;
+    $('fast-flight').hidden=!!window.rehearsal?.active;
     if(flatMap)configure(false);
     const scene=$('scene-3d').dataset,periodNote=$('period-note');
     periodNote.hidden=current||!literal;
@@ -159,6 +160,7 @@
     $('fresh-walk').textContent='▶ '+tr('新生試走','新生试走','First walk');
     $('fresh-walk').title=tr('大學站至大學圖書館','大学站至大学图书馆','University Station to Library');
     $('flat-view').title=tr('平面地圖','平面地图','Plan view');
+    $('fast-flight').textContent=tr('自由飛行','自由飞行','Free flight');
     $('solid-view').title=tr('立體地圖','立体地图','3D view');
     $('archive-open').textContent=tr('校舍年表','校舍年表','Buildings');
     $('archive-title').textContent=tr('校舍興建與變遷','校舍兴建与变迁','Building histories');
@@ -213,6 +215,7 @@
     const card=$('building-story-card');if(card)card.hidden=true;
     campusFly.open(i);map.scrollIntoView({block:'nearest'});
   }
+  $('fast-flight').onclick=()=>visit(6);
   select.onchange=()=>{const i=+select.value;select.selectedIndex=0;visit(i)};
   const routeFoot=document.createElement('p');routeFoot.id='route-foot';routeFoot.className='hint';$('pick-status').after(routeFoot);
   function endpointDistance(i){
@@ -223,9 +226,71 @@
     const gap=endpointDistance(1);
     return gap>8?tr('到達步道終點','到达步道终点','End of path')+' · '+tr('距定位點','距定位点','Map pin')+' '+gap+' m':'';
   }
+  // Only share reproducible routes. No local edits, search terms, URL
+  // fragments or arbitrary coordinates are copied to a link.
+  const share=document.createElement('button'),urlField=document.createElement('input');
+  share.id='route-link';share.type='button';share.hidden=true;$('pick-reset').after(share);
+  urlField.id='route-url';urlField.readOnly=true;urlField.hidden=true;
+  share.parentElement.after(urlField);
+  function routeLink(){
+    if(!trip||greenRoute||!picks.every(p=>p?.b?.code&&!p.reader&&!p.link&&!p.example))return;
+    const url=new URL(location.href);url.search='';url.hash='';
+    const q=url.searchParams;
+    q.set('walk','points');
+    if(netMode!=='proposed')q.set('net',netMode);
+    for(const [i,key] of ['from','to'].entries()){
+      const p=picks[i];q.set(key,p.b.code);
+      if(p.port)q.set(key+'Floor',p.port.floor.replace(/\/F$/,''));
+    }
+    const option=tripOptions[chosenOption];
+    if(chosenOption&&option?.id)q.set('variant',option.id);
+    q.set('layer',flatMap?'2d':'3d');
+    return url.href;
+  }
+  share.onclick=async()=>{
+    const href=routeLink();if(!href)return;
+    try{
+      await navigator.clipboard.writeText(href);
+      if(href===routeLink())share.textContent=tr('已複製','已复制','Copied');
+    }catch{
+      urlField.hidden=false;urlField.value=href;urlField.focus();urlField.select();
+    }
+  };
+  const rail=document.createElement('div');rail.id='lift-itinerary';$('pick-summary').after(rail);
+  const references=document.createElement('div');references.id='entrance-refs';$('pick-evidence').after(references);
+  // CUHK WACC entrance tables, checked 2026-12-13. Listed floors are
+  // documentary references, independent of graph connectivity or door pins.
+  const tables={
+    C38:['lower','G/F, 4/F'],C12:['lower','G/F, 1/F'],
+    H32:['central','G/F, 9/F'],H24:['central','LG1/F, G/F, R/F'],
+    H30:['central','G/F'],H3:['central','G/F'],H23A:['central','LG/F, 3/F'],
+    U11:['upper','G/F, 10/F']
+  };
   function routeNotice(){
-    routeFoot.replaceChildren();
+    routeFoot.replaceChildren();rail.replaceChildren();references.replaceChildren();
+    share.hidden=!routeLink();urlField.hidden=true;
+    share.textContent=tr('複製路線','复制路线','Copy route');
+    urlField.setAttribute('aria-label',share.textContent);
+    const transfers=trip?.points.filter(isTransfer)||[];
+    if(transfers.length){
+      rail.append(section('strong',tr('分段試走','分段试走','Preview a transfer')));
+      transfers.forEach((p,i)=>{
+        const b=walkOwners.get(p.code);
+        const name=b?buildingName(b):p.name||p.code||t('樓層轉換中');
+        const jump=document.createElement('button');jump.type='button';
+        jump.textContent=(i+1)+' · '+(p.code||name)+'  '+floorLabel(p);
+        jump.title=name+' · '+floorLabel(p);
+        jump.setAttribute('aria-label',(i+1)+' '+jump.title);
+        jump.onclick=()=>window.rehearsal?.start({stopIndex:i});
+        rail.append(jump);
+      });
+    }
     const codes=picks.map(p=>p?.b?.code);
+    for(const code of new Set([...codes,...transfers.map(p=>p.code)])){
+      const row=tables[code];if(!row)continue;
+      if(!references.childNodes.length)references.append(tr('校方入口表','校方入口表','CUHK entrance lists'));
+      references.append(external(code+' · '+row[1],'https://wacc.osa.cuhk.edu.hk/wp-content/uploads/SENS/accessibility-accessible-entrance-'+row[0]+'.pdf'));
+    }
     const pair=codes.includes('XMTRN')&&codes.some(c=>c==='S7'||c==='H1A');
     // A separate OSM calculation is available for two outlying destinations.
     // Never join graphs by distance or equate a nearby point with a door.
@@ -352,6 +417,7 @@ function drawWalkGuide(ctx,x,y,direction,stride,scale){
       </label>
       <div class="walk-zoom"><button id="walk-out">−</button><button id="walk-reset">100%</button><button id="walk-in">+</button></div>
     </section></div>
+    <div id="walk-shaft" aria-hidden="true" hidden><b></b><i><span></span></i><b></b></div>
     <div id="walk-stops"></div>
     <div class="walk-bottom"><div class="walk-readout"><span id="walk-done"></span><label class="lift-auto"><input type="checkbox" id="walk-pause-lift" checked><span id="walk-pause-label"></span></label><span id="walk-left"></span></div>
     <input type="range" id="walk-progress" min="0" max="10000" value="0">
@@ -411,7 +477,7 @@ function drawWalkGuide(ctx,x,y,direction,stride,scale){
     if(!run||!a){gesture=null;return}
     if(contacts.size>1){gesture={span:span(),zoom:run.zoom};return}
     gesture={x:a.clientX,y:a.clientY,plan:!run.perspective,angle:run.planAngle,
-      yaw:run.orbit?.yaw??run.cam.yaw,tilt:run.orbit?.tilt??Math.atan2(flightHeight,run.cam.boom||0)};
+      yaw:run.orbit?.yaw??run.cam.yaw,tilt:run.orbit?.tilt??(run.exterior?-run.cam.pitch:Math.atan2(flightHeight,run.cam.boom||0))};
   }
   layer.onpointerdown=e=>{
     if(!run||e.button!==0)return;
@@ -503,6 +569,8 @@ function drawWalkGuide(ctx,x,y,direction,stride,scale){
     zoomTo(resume?.zoom??1);
     if(resume&&Number.isFinite(resume.at)){
       run.at=Math.min(total,resume.at);run.playing=resume.playing;
+    }else if(Number.isInteger(resume?.stopIndex)&&stops[resume.stopIndex]){
+      run.at=stops[resume.stopIndex].start+.01;run.playing=false;
     }
     hud.hidden=false;map.classList.add('rehearsing');map.classList.remove('show-settings');
     $('settings-open').setAttribute('aria-expanded',false);
@@ -593,11 +661,45 @@ function drawWalkGuide(ctx,x,y,direction,stride,scale){
     }
     return limit;
   }
+  // View an actual building from the side of its upper approach. The lift
+  // diagram carries vertical progress, never project the route onto a roof.
+  function exteriorLift(stop){
+    const [x,y]=stop.a,cam=run.cam;
+    if(!walkOwners.has(stop.transfer.code)||!facadeLayer.walkReady(x,y))return false;
+    facadeLayer.walkPatch(x,y);
+    const roof=facadeLayer.nature.walkAt(x,y,5);
+    const foot=Math.min(stop.a[2],stop.b[2])/verticalExaggeration;
+    if(!Number.isFinite(roof)||!Number.isFinite(foot)||roof<foot-1)return false;
+    const high=stop.transfer.down?stop.a:stop.b;
+    const approach=sample(clamp(stop.distance+(stop.transfer.down?-16:16),0,run.length));
+    const axis=Math.hypot(approach[0]-x,approach[1]-y)>2?Math.atan2(y-approach[1],x-approach[0]):-1.7;
+    const yaw=run.orbit?.yaw??(run.angle==='above'?-Math.PI/2:axis+.36+presets[run.angle]);
+    const tilt=run.orbit?.tilt??(run.angle==='above'?Math.PI/2:.73);
+    const z=foot+.56*(Math.max(roof,high[2]/verticalExaggeration)-foot);
+    const narrow=layer.clientWidth<500;
+    const distance=clamp((roof-foot)*1.5+52,68,151)*(narrow?1.22:1);
+    const boom=distance*Math.cos(tilt),cx=x-boom*Math.cos(yaw),cy=y-boom*Math.sin(yaw);
+    const top=facadeLayer.nature.walkAt(cx,cy,2)??-Infinity;
+    const altitude=Math.max(z+distance*Math.sin(tilt),top+8,roof+9);
+    cam.pos=[cx,cy,altitude];cam.yaw=yaw;cam.boom=boom;cam.distance=null;
+    cam.pitch=-Math.min(1.5706,Math.atan2(altitude-z,boom));
+    cam.fov=2*Math.atan(Math.tan(.51)/run.zoom);
+    cam.excludeTrees=null;cam.treeCount=-1;run.exterior=cam.exterior=true;
+    if(!run.perspective||run.width!==layer.clientWidth||run.height!==layer.clientHeight)facadeLayer.setFly(cam);
+    else facadeLayer.paintNow();
+    return true;
+  }
   function follow(p,d,bearing){
+    run.exterior=run.cam.exterior=false;
     if(!run.profile||run.revision!==facadeLayer.revision)run.profile=new Map();
     run.revision=facadeLayer.revision;run.error=facadeLayer.error;
     const ready=!flatMap&&facadeWanted&&facadeLayer.walkReady(p[0],p[1]);
-    if(!ready||!facadeLayer.nature||run.step.transfer||run.step.uncertain||run.at>=run.total)return false;
+    if(!ready||!facadeLayer.nature||run.step.uncertain||run.at>=run.total)return false;
+    const indoor=picks[0]?.port&&picks[0].port.lift===picks[1]?.port?.lift;
+    if(run.step.transfer||indoor){
+      const lift=run.step.transfer?run.step:run.stops[0];
+      return lift?.transfer.kind==='lift'&&exteriorLift(lift)||false;
+    }
     facadeLayer.walkPatch(p[0],p[1]);
     const z=floorAt(p);
     if(z==null)return false;
@@ -783,26 +885,43 @@ function drawWalkGuide(ctx,x,y,direction,stride,scale){
     if(layer.width!==Math.round(w*ratio)||layer.height!==Math.round(h*ratio)){
       layer.width=Math.round(w*ratio);layer.height=Math.round(h*ratio);
     }
-    g.setTransform(ratio,0,0,ratio,0,0);g.clearRect(0,0,w,h);if(perspective)trail(w,h,p,d);plan(p,d,yaw,w,h,perspective);
+    g.setTransform(ratio,0,0,ratio,0,0);g.clearRect(0,0,w,h);if(perspective&&!run.exterior)trail(w,h,p,d);plan(p,d,yaw,w,h,perspective);
     const landing=s.transfer&&!run.playing&&f<.002;
     const kind=s.transfer?tr('第 '+(stops.indexOf(s)+1)+' 站 · 換層','第 '+(stops.indexOf(s)+1)+' 站 · 换层','Stop '+(stops.indexOf(s)+1)+' · Floors'):
+      run.exterior?tr('3D · 樓宇外景','3D · 楼宇外景','3D · Exterior'):
       perspective?(facadeLayer.ready?'3D · '+(run.angle==='follow'?tr('空中跟隨','空中跟随','Aerial follow'):angles.selectedOptions[0].text):tr('3D · 空中預覽','3D · 空中预览','3D · Aerial preview')):
       flatMap?(run.planAngle?tr('2D · 自由旋轉','2D · 自由旋转','2D · Rotated'):tr('2D · 正北向上','2D · 正北向上','2D · North up')):
       facadeLayer.error?tr('3D 暫不可用 · 平面圖','3D 暂不可用 · 平面图','3D offline · Plan'):
       facadeWanted&&!facadeLayer.ready?tr('3D 載入中 · 先看平面圖','3D 载入中 · 先看平面图','Loading 3D · Plan'):
       tr('平面圖','平面图','Plan view');
-    $('walk-camera').hidden=flatMap||!!s.transfer||time===total;
+    $('walk-camera').hidden=flatMap||!!s.transfer&&!run.exterior||time===total;
+    hud.dataset.camera=run.exterior?'exterior':perspective?'follow':'plan';
     north.hidden=perspective||!$('walk-camera').hidden;
     if(!north.hidden)north.firstChild.style.transform='rotate('+run.planAngle+'rad)';
     hud.dataset.view=s.transfer?'transfer':perspective?'perspective':'plan';
-    write('walk-kind',kind+(s.transfer&&!landing?' · '+(s.transfer.down?'↓ ':'↑ ')+Math.floor(f*100)+'%':''));
+    // Show only the two mapped landings. The marker follows rehearsal
+    // progress, without inventing other stops or modelling a lift interior.
+    const shaft=$('walk-shaft'),lift=s.transfer;
+    shaft.hidden=!(lift?.kind==='lift'&&lift.from&&lift.to);
+    if(!shaft.hidden){
+      const upper=lift.down?lift.from:lift.to,lower=lift.down?lift.to:lift.from;
+      if(shaft.firstChild.textContent!==upper)shaft.firstChild.textContent=upper;
+      if(shaft.lastChild.textContent!==lower)shaft.lastChild.textContent=lower;
+      shaft.style.setProperty('--ride',((lift.down?f:1-f)*100).toFixed(2)+'%');
+      shaft.dataset.direction=lift.down?'down':'up';
+    }
+    write('walk-kind',kind+(run.exterior&&s.transfer?tr(' · 樓外',' · 楼外',' · Exterior'):'')+(s.transfer&&!landing?' · '+(s.transfer.down?'↓ ':'↑ ')+Math.floor(f*100)+'%':''));
     write('walk-cue',cue(s,d,yaw,next));
     let target=next?Math.ceil(next.distance-d)+' m → '+title(next.transfer)+' · '+floors(next.transfer):'→ '+pickName(picks[1]);
     if(s.transfer){
       const side=s.transfer.exit?.side;
       const direction=sample(d+8);
       const bearingOut=compass(bearing({x:p[0],y:p[1]},{x:direction[0],y:direction[1]}));
-      if(side)target=tr('出口方向','出口方向','Exit')+' · '+t(side);
+      if(s.transfer.drawn&&s.transfer.exit?.label){
+        const {from,to,entry,exit}=s.transfer;
+        target=from+' '+doorText(entry)+' → '+to+' '+doorText(exit);
+        if(side)target+=' · '+t(side);
+      }else if(side)target=tr('出口方向','出口方向','Exit')+' · '+t(side);
       else if(Math.hypot(direction[0]-p[0],direction[1]-p[1])>2)target=tr('出梯後沿線往','出梯后沿线往','On leaving, head ')+bearingOut+' · '+target;
     }
     write('walk-target',time===total?'':target);

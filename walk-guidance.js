@@ -120,7 +120,7 @@ function runLegs(run){
 function runSteps(run,heading){
   const steps=[];
   for(const leg of runLegs(run)){
-    const turn=heading===null?'':turnWord(leg.heading-heading),dir=compass(leg.heading),n=metres(leg.len);
+    const turn=heading===null?'':turnWord(leg.heading-heading),dir=compass(leg.heading),n=leg.len<5?Math.max(1,Math.round(leg.len)):metres(leg.len);
     const up=leg.climb-leg.descent;
     const slope=leg.bridge?'':leg.climb>=3&&up>=0?t('（上坡約 {0} 米）',Math.round(leg.climb)):leg.descent>=3&&up<0?t('（下坡約 {0} 米）',Math.round(leg.descent)):'';
     let text;
@@ -132,25 +132,58 @@ function runSteps(run,heading){
   }
   return {steps,heading};
 }
+function doorLabel(label,fallback){
+  const numbered=/^(出入口|入|出)(\d+)$/.exec(label||'');
+  if(!numbered)return t(label||fallback);
+  const kind=numbered[1]==='出入口'?'出入口 {0}':numbered[1]==='入'?'入口 {0}':'出口 {0}';
+  return t(kind,numbered[2]);
+}
+function doorText(p,fallback='入口'){
+  const role=p.role==='in'?walkText('只入','只进','entry only'):p.role==='out'?walkText('只出','只出','exit only'):'';
+  return [doorLabel(p.label,fallback),role].filter(Boolean).join(' · ');
+}
+function doorSource(p){
+  if(p.proposed)return walkText('推定接駁，現場待核','推定连接，现场待核','Inferred link · unverified');
+  if(p.estimated)return walkText('手繪樓層，門位推定，現場待核','手绘楼层，门位推定，现场待核','Drawn floor · estimated door · unverified');
+  return walkText('手繪出入口，現場待核','手绘出入口，现场待核','Drawn door · unverified');
+}
+function entranceNotice(){
+  const [a,b]=picks.map(p=>p?.port);
+  if(!a||!b||a.lift!==b.lift)return '';
+  if(a===b)return walkText('已選同一出入口，請改選另一樓層。','已选同一出入口，请改选另一楼层。',
+    'Same door selected. Choose a different floor.');
+  if(!tripGap?.oneWay)return '';
+  const blocked=b.role==='in'?b:a.role==='out'?a:null;
+  if(!blocked)return '';
+  return blocked.code+' '+blocked.floor+' · '+doorText(blocked)+walkText(
+    '。手繪圖不支援此方向，請改選出入口。','。手绘图不支持此方向，请改选出入口。',
+    '. This direction is unavailable in the drawing. Choose a different door.');
+}
+function transferNotes(points){
+  const lifts=points.filter(p=>p.drawn&&isTransfer(p));
+  const has=(code,floor)=>lifts.some(p=>p.code===code&&(!floor||p.from===floor||p.to===floor));
+  const notes=[];
+  if(has('U11')&&netMode==='proposed')notes.push(walkText('陳震夏宿舍門位及陳橋標高為推定，請向宿舍確認通行安排。',
+    '陈震夏宿舍门位及陈桥标高为推定，请向宿舍确认通行安排。',
+    'Hostel door positions and Chan Bridge elevation are estimated. Check access with Chan Chun Ha Hostel.'));
+  if(has('H32','4/F')&&netMode==='proposed')notes.push(walkText('工程大樓 4/F 接口高度為推定，轉層請看路牌。',
+    '工程大楼 4/F 接口高度为推定，换层请看路牌。',
+    'The engineering 4/F landing height is estimated. Follow signs to change levels.'));
+  if(lifts.some(p=>p.entry?.role==='in'))notes.push(walkText('手繪圖標示只入，實際方向待核。',
+    '手绘图标示只进，实际方向待核。','Entry-only markings come from the drawing. Check signs on site.'));
+  return notes.join(' ');
+}
 function liftSteps(p,before,after){
   const owner=walkOwners.get(p.code),guide=liftGuides[p.code],name=owner?buildingName(owner):p.name||t('升降機');
   if(p.kind==='level')return [name+' · '+t('樓層轉換中')+' '+floorLabel(p)];
   if(guide&&!p.drawn)return (p.down?guide.down:guide.up).map(text=>t(text));
-  // Drawn lifts with named ports: 「由北側入口（入1）進升降機，按 7 樓；出1 出門，往新亞。」
   if(p.drawn&&p.entry&&p.exit&&(p.entry.label||p.exit.label)){
-    const press=f=>{const m=String(f).match(/^(\d+)\/F$/i);return m?t('{0} 樓',m[1]):f;};
-    const portLabel=(label,fallback)=>{
-      const numbered=/^(出入口|入|出)(\d+)$/.exec(label||'');
-      if(!numbered)return t(label||fallback);
-      const kind=numbered[1]==='出入口'?'出入口 {0}':numbered[1]==='入'?'入口 {0}':'出口 {0}';
-      return t(kind,numbered[2]);
-    };
-    // A hand-drawn side note describes an exit. Do not tell a traveller
-    // entering on that side to head back to the same destination.
-    const entrySide=p.entry.side&&!/往|天橋/.test(p.entry.side)?p.entry.side:'';
-    const door=portLabel(p.entry.label,'入口');
-    const entry=t('{0}（{1}）',entrySide?t('{0}（{1}）',t(entrySide),door):door,p.from||t('待核'));
-    return [t('在{0}從{1}乘升降機到 {2}，經{3}離開{4}。',name,entry,press(p.to||'?'),portLabel(p.exit.label,'出口'),p.exit.side?t('，{0}',t(p.exit.side)):'')];
+    const entry=doorText(p.entry),exit=doorText(p.exit,'出口');
+    const ride=t(p.down?'乘升降機下行':'乘升降機上行');
+    // Side labels identify a door. Reaching that door does not entail crossing the bridge.
+    const side=p.exit.side?' · '+t(p.exit.side):'';
+    const approach=p.entry.side&&!/往|天橋/.test(p.entry.side)?t(p.entry.side)+' · ':'';
+    return [name+' · '+ride+' · '+p.from+' ('+approach+entry+') → '+p.to+' ('+exit+')'+side];
   }
   const exit=after?' '+t('出升降機後往{0}。',compass(bearing(p,after))):'';
   return [t(p.down?'在{0}乘升降機下行，{1} → {2}。':'在{0}乘升降機上行，{1} → {2}。',name,p.from||t('待核'),p.to||t('待核'))+exit];

@@ -256,8 +256,10 @@ function walkEdgeSamples(a,b,start,end,type){
     const leeWalk=(a.deck==='lee'||a.code==='H23A')&&(b.deck==='lee'||b.code==='H23A');
     const collegeWalk=collegeLinks[a.deck||a.code]&&(a.deck||a.code)===(b.deck||b.code);
     const upperWalk=(a.yasumoto && b.yasumoto)||collegeWalk||leeWalk||(a.deck==='engineering'||engineeringUpper(a))&&(b.deck==='engineering'||engineeringUpper(b));
+    const onLanding=(a.doorFloor&&isTransfer(b)&&a.doorFloor===b.from)||
+      (b.doorFloor&&isTransfer(a)&&b.doorFloor===a.to);
     const fixed=a.absolute&&b.absolute;
-    const h=fixed||upperWalk||type!=='walk'||length<8 ? start+(end-start)*f :
+    const h=fixed||onLanding||upperWalk||type!=='walk'||length<8 ? start+(end-start)*f :
       z+wa*(start-ground(a.x,a.y)-.7)+wb*(end-ground(b.x,b.y)-.7);
     return fixed||(f===0&&a.absolute)||(f===1&&b.absolute)?[x,y,h,true]:[x,y,h];
   });
@@ -410,6 +412,9 @@ function prepareWalkNetwork(source){
   // path at the surveyed bridgehead. Never merge crossing lines by proximity.
   const chan=lift('U11');
   Object.assign(chan,collegeLinks.U11.shaft);
+  // Door coordinates here follow the model, not a field measurement. Keep
+  // that distinction separate from the graph's proposed-link count.
+  stop('U11','G/F').estimatedDoor=stop('U11','10/F').estimatedDoor=true;
   stop('U11','G/F').door=[588.42,749.48];
   stop('U11','10/F').door=[616.43,750.30];
   points[1824]=[619,750.30];set(1824,142.89,'U11');
@@ -420,6 +425,7 @@ function prepareWalkNetwork(source){
   set(1946,94.28,'mmw-low');set(1414,134.35,'H30');
   fixedAnchors['13233153897']=1946;fixedAnchors['13674323070']=1414;
   fixedAnchors['2389077300']=1269;fixedAnchors['2275708282']=1730;
+  stop('H23A','3/F').estimatedDoor=true;
   stop('H23A','3/F').door=[498.822,971.42];
   return network;
 }
