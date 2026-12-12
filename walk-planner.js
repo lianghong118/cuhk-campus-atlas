@@ -384,7 +384,10 @@ const classRides=[
   {code:'H32',from:['G/F'],to:'9/F'},
   {code:'H24',from:['LG/F','LG1/F'],to:'R/F'}
 ];
-const reverseClassRides=classRides.slice().reverse().map(r=>({code:r.code,from:[r.to],to:r.from[0],down:true}));
+const reverseClassRides=classRides.slice().reverse().map(r=>({
+  code:r.code,from:[r.to],down:true,
+  to:r.from.find(f=>liftByCode(r.code)?.stops.some(s=>s.floor===f))||r.from[0]
+}));
 const classRouteName='課堂示範 · 四部升降機';
 const pathKey=t=>t.points.map(p=>[p.x,p.y,p.kind,p.incoming,p.code,p.from,p.to].join(',')).join(';');
 function liftByCode(code){return usingDrawn?activeNetwork.lifts.find(l=>l.code===code):null;}

@@ -65,6 +65,7 @@ for(const mode of ['proposed','raw','osm'])runTest(mode,`
     check(o.trip);n++;
     if(o.id==='foot')assert(!o.trip.points.some(isTransfer));
   }
+  if(netMode==='raw')assert.equal(reverseClassRides[0].to,'LG/F');
   if(netMode==='osm'){
     for(const [a,b] of [['XMTRN','H24'],['H3','XUCWT'],['H1','H3'],['H32','H25']]){
       const t=curatedTrip(pick(a).b,pick(b).b);
@@ -76,6 +77,7 @@ for(const mode of ['proposed','raw','osm'])runTest(mode,`
     assert(demo.classDemo&&demo.shortLibraryJoin&&demo.proposed===1);
     assert.equal(rideText(demo),'C38 G/F→4/F C41B LG5/F→LG1/F H32 G/F→9/F H24 LG1/F→R/F');
     assert(demo.points.some(p=>p.deck==='mall-join'));
+    assert.equal(reverseClassRides[0].to,'LG1/F');
     const down=testPair('H3','XMTRN');
     assert(down[0].trip&&down.some(o=>o.id==='class'&&!o.trip&&o.missing[0].includes('只入')));
     assert(!down.some(o=>o.trip?.points.some(p=>p.code==='H32'&&p.to==='G/F')));
@@ -104,7 +106,9 @@ for(const mode of ['proposed','raw','osm'])runTest(mode,`
     assert.equal(drawnNetwork.proposed.points[1824][0],599.82);
     assert(!liftByCode('H34').stops.length);
     let reached=0,unsnapped=0;
-    const origin=pick('XMTRN').snap;
+    const origin=pick('XMTRN').snap,a8=pick('A8').snap;
+    assert.equal(outdoorTrip(origin,a8)?.proposed,2);
+    assert(!outdoorTrip(origin,a8,{drawnOnly:true}));
     for(const b of plannerPlaces){
       if(b.code==='XMTRN')continue;
       const snap=pick(b.code).snap;
@@ -113,6 +117,7 @@ for(const mode of ['proposed','raw','osm'])runTest(mode,`
       if(!t||t.length<.5)continue;
       check(t);reached++;
     }
+    assert(reached>=162&&unsnapped<=14);
     console.log('From University Station',reached,'routes of',plannerPlaces.length-1,'other places;',unsnapped,'without a nearby line');
   }
   console.log(netMode,n,'tested options');

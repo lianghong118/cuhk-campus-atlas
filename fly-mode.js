@@ -38,7 +38,7 @@
   const enter=document.createElement('button');enter.type='button';enter.className='fly-enter';enter.dataset.source='穿梭飛行';
   enter.textContent='✈ '+tr('穿梭飛行');
   (document.getElementById('facade-panel')||map).append(enter);
-  const hud=document.createElement('div');hud.className='fly-hud';hud.hidden=true;
+  const hud=document.createElement('div');hud.className='fly-hud';hud.tabIndex=-1;hud.hidden=true;
   hud.innerHTML=`<div class="hint"></div>
     <div class="pad"><span></span><button data-move="mf" aria-label="↑">▲</button><span></span><button data-move="ml" aria-label="←">◀</button><button data-move="mb" aria-label="↓">▼</button><button data-move="mr" aria-label="→">▶</button></div>
     <div class="alt"><button data-move="mu"></button><button data-move="md"></button></div>
@@ -123,7 +123,7 @@
     cam.pos=pose.eye.slice();cam.fov=pose.fovRad;cam.yaw=Math.atan2(y,x);cam.pitch=Math.atan2(z,Math.hypot(x,y));
   }
   async function open(which){
-    if(active){if(facadeLayer.ready)position(which);return}
+    if(active){if(facadeLayer.ready)position(which);hud.focus({preventScroll:true});return}
     const id=++session;
     window.rehearsal?.stop();
     if(typeof resetRoutePlayback==='function')resetRoutePlayback();
@@ -133,7 +133,7 @@
     if(!(await waitReady())){close();return}
     if(!active||id!==session||!facadeLayer.nature){if(active&&id===session)close();return}
     localize();position(which);facadeLayer.setFly(cam);
-    hud.focus?.();last=performance.now();raf=requestAnimationFrame(step);
+    hud.focus({preventScroll:true});last=performance.now();raf=requestAnimationFrame(step);
   }
   function close(){
     session++;active=false;tour=null;cancelAnimationFrame(raf);keys.clear();held.clear();vel.fill(0);
