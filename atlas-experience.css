@@ -114,3 +114,35 @@ html:not(.terrain-frame) .intro h1{font-size:clamp(34px,4.1vw,58px)}
  #map.walk-mode:not(.flying,.show-settings,.rehearsing):has(#library-caption[hidden]) #quick-walk{display:block}
 }
 #route-foot{color:#774018}#route-foot span{display:block;margin-top:4px}
+
+/* Walk controls stay within the map, including on narrow phones. */
+#atlas-tools #fresh-walk{background:#214839;color:white;border-color:#214839;margin-left:auto}
+#rehearsal .walk-top .walk-actions{display:grid;gap:6px;background:none;padding:0;border:0;box-shadow:none;pointer-events:auto}
+#walk-layer,#walk-exit{min-width:68px;min-height:36px;padding:6px 8px;border-radius:7px;font-weight:650}
+#walk-layer{background:var(--green);border:1px solid #fffdf3;color:white;box-shadow:0 1px 5px #0c261731}
+.walk-top>div:first-child{min-width:0;overflow-wrap:anywhere}
+.walk-readout{align-items:center;font-variant-numeric:tabular-nums}
+.lift-auto{display:flex;align-items:center;gap:4px;cursor:pointer;font-weight:500}
+.lift-auto input{accent-color:var(--green);width:15px;height:15px;margin:0}
+.walk-controls :is(button,select){min-height:34px}
+#walk-stops{scrollbar-width:thin;overscroll-behavior:contain}
+#walk-stops:empty{display:none}
+#walk-cue{line-height:1.2}
+#map.rehearsing .walk-top small{letter-spacing:.02em}
+@media(max-width:640px){
+ #map.rehearsing{min-height:clamp(430px,68svh,660px)}
+ #walk-stops{bottom:111px;scrollbar-width:none}
+ #walk-stops button{min-height:34px}
+ .walk-controls{gap:4px}
+ .walk-controls :is(button,select){font-size:12px;min-height:38px;padding:4px;white-space:nowrap}
+ #walk-layer,#walk-exit{min-width:58px;min-height:36px;padding:6px}
+ .walk-readout{gap:3px}
+ #walk-progress{height:23px}
+ #layer-state{max-width:calc(100% - 120px);margin:0}
+ #atlas-tools:has(#fresh-walk:not([hidden])) #layer-state{display:none}
+ #map.rehearsing .walk-top>div:first-child{max-width:calc(100% - 67px)}
+}
+@media(max-width:370px){
+ .walk-controls :is(button,select){font-size:11px;padding:2px}
+ #rehearsal{font-size:10px}
+}

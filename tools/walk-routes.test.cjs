@@ -76,6 +76,17 @@ for(const mode of ['proposed','raw','osm'])runTest(mode,`
     const up=testPair('XMTRN','H3'),demo=up[0].trip;
     assert(demo.classDemo&&demo.shortLibraryJoin&&demo.proposed===1);
     assert.equal(rideText(demo),'C38 G/F→4/F C41B LG5/F→LG1/F H32 G/F→9/F H24 LG1/F→R/F');
+    assert(demo.pondPavement&&demo.points.some(p=>p.deck==='pwl-approach'&&p.absolute));
+    for(const code of ['XMTRN','XMTRW']){
+      const out=testPair(code,'C11')[0].trip,back=testPair('C11',code)[0].trip;
+      check(out);check(back);assert(out.pondPavement&&back.pondPavement);
+      assert(Math.abs(out.length-back.length)<.01);
+      assert(out.points.some(p=>p.pavementWay===923320395));
+      if(code==='XMTRN'){
+        assert(out.points.some(p=>p.pavementWay===923320387));
+        assert.equal(out.points.filter(p=>p.sidewalkEstimate).length,6);
+      }
+    }
     assert(demo.points.some(p=>p.deck==='mall-join'));
     assert.equal(reverseClassRides[0].to,'LG1/F');
     const down=testPair('H3','XMTRN');

@@ -2,7 +2,7 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const vm=require('node:vm'),{gunzipSync}=require('node:zlib'),{createHash}=require('node:crypto');
 const read=f=>fs.readFileSync(path.join(__dirname,'..',f)),text=f=>read(f).toString();
-const html=text('index.html'),files=[...html.matchAll(/<script src="([^"?]+)/g)].map(m=>m[1]);
+const html=text('index.html'),files=require('./pack-page.cjs')(true);
 for(const name of files)new vm.Script(text(name),{filename:name});
 for(const m of html.matchAll(/<script>([\s\S]*?)<\/script>/g))new vm.Script(m[1]);
 for(const [a,b] of [['atlas-blender','atlas-3d-layer'],['building-evidence','building-story'],['route-playback','walk-rehearsal']]){
@@ -35,15 +35,19 @@ assert(records.b32.phases.done.includes(2008)&&records.b32.phases.open.includes(
 assert(records.b173.phases.done.includes(2018)&&records.b173.phases.ceremony.includes(2019));
 assert(!records.b78.phases.done.includes(1972));
 console.log(meta.ids,'entries,',meta.units,'units,',events,'events,',verifiedDates,'with a documented completion');
-const manifest=JSON.parse(text('blender/manifest.json')),region=JSON.parse(text('blender/region.json'));
+const manifest=JSON.parse(text('blender/native/manifest.json')),region=JSON.parse(text('stream/film.json'));
 assert.equal(region.cameras.length,6);
-assert.equal(region.trees.length,5000);
+assert.equal(manifest.sourceSHA256,region.sourceSHA256);
 for(const c of region.cameras)assert([...c.eye,...c.target,c.fovRad].every(Number.isFinite)&&c.fovRad>0);
-for(const m of [...manifest.groups,region.mesh]){
+for(const m of manifest.groups){
   const gz=read('blender/'+m.file),raw=gunzipSync(gz);
   assert.equal(gz.length,m.compressedBytes);assert.equal(raw.length,m.bytes);
   assert.equal(raw.length,m.vertices*20);assert.equal(m.vertices,m.triangles*3);
   assert.equal(createHash('sha256').update(gz).digest('hex'),m.sha256);
   for(let i=0;i<raw.length;i+=20)for(let j=0;j<12;j+=4)assert(Number.isFinite(raw.readFloatLE(i+j)));
+  assert.equal(m.triangles,m.sourceTriangles);
+  const stream=read('blender/'+m.normals.file),normals=gunzipSync(stream);
+  assert.equal(createHash('sha256').update(stream).digest('hex'),m.normals.sha256);
+  assert.equal(normals.length,m.vertices*12);
   console.log(m.id,m.triangles,'triangles');
 }

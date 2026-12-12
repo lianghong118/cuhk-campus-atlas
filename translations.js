@@ -1427,7 +1427,7 @@ for(const [source,hans,en] of [
 for(const [source,hans,en] of [
   ['近看終點圖書館','近看终点图书馆','View the library in 3D'],
   ['課堂示範：大學站 → 大學圖書館（四部升降機）','课堂演示：大学站 → 大学图书馆（四部电梯）','Class demo: University Station → University Library via four lifts'],
-  ['課堂示範 · 四部升降機','课堂演示 · 四部电梯','Class demo · Four lifts'],
+  ['新生路線 · 四部升降機','新生路线 · 四部电梯','First walk · Four lifts'],
   ['依次乘搭龐萬倫學生中心、龔約翰學生中心、蒙民偉工程學大樓及邵逸夫夫人樓的升降機。樓層及出入口來自本次手繪補錄。','依次乘搭庞万伦学生中心、龚约翰学生中心、蒙民伟工程学大楼及邵逸夫夫人楼的电梯。楼层及出入口来自本次手绘补录。','Take the lifts at Pommerenke Student Centre, Kunkle Student Centre, William M.W. Mong Engineering Building and Lady Shaw Building, in that order. Floors and lift entrances come from the updated hand-drawn map.'],
   ['龔約翰學生中心已補錄 LG5/F 及 LG1/F 出入口。','龚约翰学生中心已补录 LG5/F 及 LG1/F 出入口。','The hand-drawn route records the LG5/F and LG1/F landings at Kunkle Student Centre.'],
   ['李兆基樓升降機的樓層及出入口來自手繪補錄。3/F 天橋接聯合路，橋頭位置參考既有地圖。','李兆基楼电梯的楼层及出入口来自手绘补录。3/F 天桥接联合路，桥头位置参考既有地图。','The team mapped the lift doors and floors at Lee Shau Kee Building by hand. The 3/F footbridge leads to United Road. Its road-side endpoint comes from the existing map.'],
@@ -1459,7 +1459,7 @@ for(const [source,hans,en] of [
   ['正在補入原始高清紋理…','正在补入原始高清纹理…','Loading original HD textures…'],
   ['近景高清 · {0} 個建築模型','近景高清 · {0} 个建筑模型','Close-up HD · {0} building models'],
   ['放大或選擇建築，載入原始高清紋理','放大或选择建筑，载入原始高清纹理','Zoom in or pick a building to load original HD textures'],
-  ['地政總署三維單體模型 · 高清原圖；AI 材質為示意配色，非實測立面','地政总署三维单体模型 · 高清原图；AI 材质为示意配色，非实测立面','Lands Department 3D building models · original HD images; AI materials are an illustrative palette, not surveyed facades'],
+  ['Blender · 地政總署三維單體模型及正射影像','Blender · 地政总署三维单体模型及正射影像','Blender · Lands Department building models and orthophotos'],
   ['模型來源與核對 ↗','模型来源与核对 ↗','Model sources and checks ↗']
 ]){
   atlasTranslations.en[source]=en;atlasTranslations['zh-Hans'][source]=hans;

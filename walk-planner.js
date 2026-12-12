@@ -388,7 +388,7 @@ const reverseClassRides=classRides.slice().reverse().map(r=>({
   code:r.code,from:[r.to],down:true,
   to:r.from.find(f=>liftByCode(r.code)?.stops.some(s=>s.floor===f))||r.from[0]
 }));
-const classRouteName='課堂示範 · 四部升降機';
+const classRouteName='新生路線 · 四部升降機';
 const pathKey=t=>t.points.map(p=>[p.x,p.y,p.kind,p.incoming,p.code,p.from,p.to].join(',')).join(';');
 function liftByCode(code){return usingDrawn?activeNetwork.lifts.find(l=>l.code===code):null;}
 function viaLifts(a,b,codes){
@@ -432,7 +432,92 @@ function viaYasumoto(a,b,stairs=false){
   const length=points.slice(1).reduce((sum,p,i)=>sum+distance(points[i],p),0);
   return {points,length,type:'outdoor',yasumoto:stairs?'stairs':'escalators',proposed:approach.proposed+onward.proposed};
 }
+function pondLibraryTrip(a,b,base){
+  if(netMode!=='proposed'||!base||base.type!=='outdoor'||base.proposed||
+    a.reader||b.reader||a.link||b.link||base.points.some(p=>isTransfer(p)||p.incoming&&p.incoming!=='walk'))return null;
+  const reverse=a.b?.code==='C11';
+  if((reverse?b:a).b?.code==='C11'||(reverse?a:b).b?.code!=='C11')return null;
+  const station=(reverse?b:a).b?.code;
+  if(station!=='XMTRN'&&station!=='XMTRW')return null;
+  return pondApproach(base,reverse,station);
+}
+// Reuse the verified node chain in the four-lift demo up to the existing
+// PWL approach. No edits to the underlying drawing, lift doors or levels.
+function pondApproach(base,reverse,station,join=-1){
+  const north=station==='XMTRN',points=[];
+  const point=k=>{const xy=footNetwork.points[k];return xy&&{x:xy[0],y:xy[1],kind:'walk'};};
+  const way=id=>footNetwork.ways.find(w=>w[0]===id&&w[1]===0&&w[2]==='walk')?.[3];
+  // Reuse actual bidirectional node chains. Reject a broken chain, a one-way
+  // replacement or a changed input, without introducing a new junction.
+  let at;
+  const leg=(id,first,last)=>{
+    const nodes=way(id),i=nodes?.indexOf(first)??-1,j=nodes?.indexOf(last)??-1;
+    if(i<0||j<0||i===j||(at!=null&&at!==first))return false;
+    const sign=i<j?1:-1;
+    if(!points.length)points.push(point(first));
+    for(let k=i;k!==j;k+=sign){
+      // The 48 m unsegmented OSM chord in front of C12 cuts to the road.
+      // Keep both endpoints and shape the centre of its available sidewalk
+      // between the C12 exterior and Pond Crescent. Intermediate XY estimated.
+      if(id===923320395&&nodes[k]===2165&&nodes[k+sign]===2164){
+        if(distance(point(2165),{x:1118.48,y:1341.12})>.02||distance(point(2164),{x:1070.16,y:1335.39})>.02)return false;
+        for(const [x,y] of [[1113.2,1339.56],[1102.5,1338.03],[1095,1337.13],[1091.8,1336.76],[1081.2,1335.84],[1075,1335.55]])
+          points.push({x,y,kind:'walk',incoming:'walk',sidewalkEstimate:true});
+      }
+      points.push({...point(nodes[k+sign]),incoming:'walk',pavementWay:id});
+    }
+    at=last;return true;
+  };
+  if(north){
+    // 1442185703 unmarked crossing; 923320387 uncontrolled crossing. Neither
+    // is a verified zebra. No station-centroid chord, no added road crossing.
+    if(!leg(1442185703,1442,3672)||!leg(1442185702,3672,2143)||
+       !leg(923320387,2143,2141)||!leg(923320418,2141,2146))return null;
+  }else{
+    const [id,start,end]=[923320414,1673,2326];
+    const nodes=way(id);
+    if(!nodes||nodes.indexOf(start)<0||Math.abs(nodes.indexOf(start)-nodes.indexOf(end))!==1)return null;
+    const path=reverse?reverseWalk(base.points):base.points;
+    const u=point(start),v=point(end);
+    if(!u||!v)return null;
+    const ex=v.x-u.x,ey=v.y-u.y;
+    for(let k=1;k<path.length;k++){
+      const p=path[k-1],q=path[k],dx=q.x-p.x,dy=q.y-p.y;
+      const det=dx*ey-dy*ex;
+      if(Math.abs(det)<1e-7)continue;
+      const f=((u.x-p.x)*ey-(u.y-p.y)*ex)/det;
+      const g=((u.x-p.x)*dy-(u.y-p.y)*dx)/det;
+      if(f<=0||f>=1||g<0||g>=1)continue;
+      points.push(...path.slice(0,k),{x:p.x+f*dx,y:p.y+f*dy,kind:'walk',incoming:'walk'},
+        {...v,incoming:'walk',pavementWay:id});
+      at=end;break;
+    }
+    if(at!==end||!leg(id,end,2194)||!leg(923320405,2194,2192)||!leg(923320406,2192,584))return null;
+  }
+  if(join>=0){
+    if(!leg(923320395,2146,2162))return null;
+    const a=point(2162),b=point(1296),p=base.points[join];
+    const t=(p.x-a.x)/(b.x-a.x),y=a.y+t*(b.y-a.y);
+    if(!(t>0&&t<1&&Math.abs(p.y-y)<1.5))return null;
+    points.push({x:p.x,y,kind:'walk',incoming:'walk',sidewalkEstimate:true},
+      {...p,sidewalkEstimate:true},...base.points.slice(join+1));
+    const length=points.slice(1).reduce((sum,p,i)=>sum+distance(points[i],p),0);
+    return {...base,points,length,seconds:base.seconds+(length-base.length)/1.32,pondPavement:true};
+  }
+  if(!leg(923320395,north?2146:584,2155)||!leg(1561388756,2155,3790))return null;
+  const route=reverse?reverseWalk(points):points;
+  const length=route.slice(1).reduce((sum,p,i)=>sum+distance(route[i],p),0);
+  return {type:'outdoor',points:route,length,proposed:0,pondPavement:true};
+}
+function withPondApproach(a,trip){
+  if(netMode!=='proposed'||a.b?.code!=='XMTRN'||a.reader||a.link||!trip)return trip;
+  const join=trip.points.findIndex(p=>p.deck==='pwl-approach'&&p.x===1054.31&&p.y===1335.2);
+  if(join<1||trip.points.slice(0,join).some(p=>isTransfer(p)||p.viaProposed||p.incoming&&p.incoming!=='walk'))return trip;
+  return pondApproach(trip,false,'XMTRN',join)||trip;
+}
 function routeOptions(a,b,base){
+  const pond=pondLibraryTrip(a,b,base);
+  if(pond)return [{id:'best',name:walkText('經池旁路行人路','经池旁路人行道','Pond Crescent pavement'),trip:pond,alias:[]}];
   const options=[];
   const reverseClass=a.b?.code==='H3'&&b.b?.code==='XMTRN';
   if(usingDrawn&&(reverseClass||(a.b?.code==='XMTRN'&&b.b?.code==='H3'))&&!a.reader&&!b.reader){
@@ -482,6 +567,7 @@ function routeOptions(a,b,base){
   const seen=new Map();
   const unique=options.filter(o=>{
     if(!o.trip)return true;
+    o.trip=withPondApproach(a,o.trip);
     const k=pathKey(o.trip),existing=seen.get(k);
     if(existing){
       const centresAlreadyNamed=viaCentres&&existing.id==='best'&&o.id==='pwl';
@@ -672,6 +758,8 @@ function refreshPlanner(){
     const liftExample=picks[0]?.example&&picks[0].example===picks[1]?.example?collegeLinks[picks[0].example]:null;
     if(trip.classDemo){
       evidence.textContent=trip.downhillDemo?trip.points.filter(isTransfer).map(p=>buildingName(walkOwners.get(p.code))).join(' → '):t('依次乘搭龐萬倫學生中心、龔約翰學生中心、蒙民偉工程學大樓及邵逸夫夫人樓的升降機。樓層及出入口來自本次手繪補錄。');
+    }else if(trip.pondPavement){
+      evidence.textContent=walkText('沿現有步道至圖書館附近，入口待核。','沿现有步道至图书馆附近，入口待核。','Path to the library vicinity. Entrance unconfirmed.');
     }else if(trip.yasumoto){
       evidence.append(t('康本段參考地政總署三維行人道路網及善衡書院的步行指引，之後沿手繪路網前往新亞。'),' ',
         external('路線參考','https://www.shho.cuhk.edu.hk/sc/map-and-location/'));
@@ -679,6 +767,12 @@ function refreshPlanner(){
       evidence.textContent=t('李兆基樓升降機的樓層及出入口來自手繪補錄。3/F 天橋接聯合路，橋頭位置參考既有地圖。');
     }else if(liftExample)evidence.append(external('路線參考',liftExample.url));
     else evidence.textContent=t(usingDrawn?'只沿手繪路網計算；樓宇端點取附近的手繪線，入口和室內樓層待核。':'沿已標示可步行的道路計算；樓宇端點取附近道路，入口和室內樓層待核。');
+    if(trip.pondPavement&&picks.some(p=>p?.b?.code==='XMTRW'))evidence.append(walkText(
+      ' 大學站西面首段沿用手繪線，銜接待核。',' 大学站西面首段沿用手绘线，衔接待核。',' The west station approach follows a sketch. Check the junction on site.'));
+    if(trip.pondPavement)evidence.append(' ',external('© OpenStreetMap','https://www.openstreetmap.org/way/923320395'),walkText(
+      ' · 池旁路行人路依地圖線位，局部走向與銜接為估算。請按現場指示過路。',
+      ' · 池旁路人行道依地图线位，局部走向与衔接为估算。请按现场指示过路。',
+      ' · Mapped Pond Crescent footpath. Local alignment and joins are estimated. Follow crossing signs.'));
     if(trip.shortLibraryJoin)evidence.append(' '+t('邵逸夫夫人樓天台往圖書館的一段含一處約 1 米的推算接駁，位置待核。'));
     else if(trip.proposed)evidence.append(' '+t('路線用了 {0} 處推斷接駁（升降機停靠層或相距不足 5 米的線端），待確認。',trip.proposed));
     if(trip.points.some(p=>p.deck==='mall-join'))evidence.append(' '+walkText(

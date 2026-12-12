@@ -4,7 +4,7 @@
   const tr=(tc,sc,en)=>language==='en'?en:language==='zh-Hans'?sc:tc;
   const bar=document.createElement('div');bar.id='atlas-tools';
   bar.innerHTML=`<div class="dimension"><button id="flat-view">2D</button><button id="solid-view">3D</button></div>
-    <span id="layer-state"></span><div class="destinations">
+    <span id="layer-state"></span><button id="fresh-walk"></button><div class="destinations">
     <button id="archive-open"></button><select id="camera-select"></select><button id="film-open"></button>
     <button id="settings-open" aria-expanded="false" aria-controls="facade-panel"></button></div>`;
   document.querySelector('.atlas').before(bar);
@@ -99,16 +99,21 @@
     $('flat-view').setAttribute('aria-pressed',flatMap);
     $('solid-view').setAttribute('aria-pressed',!flatMap);
     document.documentElement.classList.toggle('flat-map',flatMap);
+    $('fresh-walk').hidden=!!window.rehearsal?.active||!!trip&&mode==='route';
     settings.hidden=flatMap;
     if(flatMap)configure(false);
-    const ids=facadeLayer.blender?.ids||[];
+    const scene=$('scene-3d').dataset;
     let note=flatMap?tr('正北向上 · 拖動平移','正北向上 · 拖动平移','North up · Drag to pan')
       :!current?tr('歷史體量示意','历史体量示意','Period massing')
       :!literal?tr('體量示意 · 拖動旋轉','体量示意 · 拖动旋转','Massing · Drag to orbit')
       :facadeLayer.error?tr('實景未載入 · 體量示意','实景未载入 · 体量示意','Models unavailable · Massing')
-      :!facadeLayer.ready?tr('載入三維校園','载入三维校园','Loading 3D')+' '+(facadeLoad.percent||0)+'%'
-      :ids.length===4?tr('Blender 地標 · 拖動旋轉','Blender 地标 · 拖动旋转','Blender landmarks · Drag to orbit')
-      :tr('部分模型未載入','部分模型未载入','Some models unavailable');
+      :!facadeLayer.ready?(facadeLayer.stage==='route'?tr('沿線已就緒 · 全校','沿线已就绪 · 全校','Route ready · Campus'):
+       facadeLayer.stage==='station'?tr('車站已就緒 · 全校','车站已就绪 · 全校','Station ready · Campus'):
+       tr('載入三維校園','载入三维校园','Loading 3D'))+' '+(facadeLoad.percent||0)+'%'
+      :['forest','landmarks','paving','region'].some(k=>scene[k]==='failed')||scene.textures==='partial'?tr('部分資源載入失敗','部分资源载入失败','Some assets unavailable')
+      :scene.textures==='loading'?tr('原始材質 ','原始材质 ','Materials ')+scene.materials
+      :facadeLoad.key==='loading'||!scene.blender?.includes('region')?tr('載入遠景','载入远景','Loading surroundings')
+      :tr('Blender · 拖動旋轉','Blender · 拖动旋转','Blender · Drag to orbit');
     if(labels.textContent!==note)labels.textContent=note;
   }
   const here=document.createElement('button');here.id='walk-here';$('library-focus').after(here);
@@ -121,9 +126,9 @@
   };
   function localize(){
     details.textContent=tr(
-      'Blender 地標與山海於 2026 年 12 月 13 日由同一工程匯出。未圓湖 6.86 mPD 與合一亭池面 141.75 mPD 屬估算。樹位、橋高、立面與雕塑細節為示意。試走時隱藏沿線遮擋視線的示意樹。',
-      'Blender 地标与山海于 2026 年 12 月 13 日由同一工程导出。未圆湖 6.86 mPD 与合一亭池面 141.75 mPD 属估算。树位、桥高、立面与雕塑细节为示意。试走时隐藏沿线挡住视线的示意树。',
-      'The Blender landmarks and regional mesh were exported together on 13 December 2026. Lake and pool levels of 6.86 and 141.75 mPD are estimates. Trees, bridge heights, facades and sculpture details are illustrative. Trees obscuring the path are hidden during rehearsal.');
+      'Blender 地標與山海於 2026 年 12 月 13 日由同一工程匯出。未圓湖 6.86 mPD 與合一亭池面 141.75 mPD 屬估算。路寬、鋪裝、樹位、橋高、立面與雕塑細節為示意。試走時隱藏沿線遮擋視線的示意樹。',
+      'Blender 地标与山海于 2026 年 12 月 13 日由同一工程导出。未圆湖 6.86 mPD 与合一亭池面 141.75 mPD 属估算。路宽、铺装、树位、桥高、立面与雕塑细节为示意。试走时隐藏沿线挡住视线的示意树。',
+      'The Blender landmarks and regional mesh were exported together on 13 December 2026. Lake and pool levels of 6.86 and 141.75 mPD are estimates. Road widths, surfacing, trees, bridge heights, facades and sculpture details are illustrative. Trees obscuring the path are hidden during rehearsal.');
     info.textContent=tr('地標模型說明 ↗','地标模型说明 ↗','Landmark model notes ↗');
     details.append(' ',info);
     here.textContent=tr('由大學站步行至此','由大学站步行至此','Walk here from University Station');
@@ -131,6 +136,8 @@
     $('route-mode').textContent=tr('步行找路','步行找路','Walking');
     document.querySelector('#route-panel h2').textContent=tr('規劃步行路線','规划步行路线','Plan your walk');
     $('class-example').textContent=tr('新生路線 · 大學站 → 圖書館（四梯）','新生路线 · 大学站 → 图书馆（四梯）','University Station → Library · 4 lifts');
+    $('fresh-walk').textContent='▶ '+tr('新生試走','新生试走','First walk');
+    $('fresh-walk').title=tr('大學站至大學圖書館','大学站至大学图书馆','University Station to Library');
     $('flat-view').title=tr('平面地圖','平面地图','Plan view');
     $('solid-view').title=tr('立體地圖','立体地图','3D view');
     $('archive-open').textContent=tr('校舍年表','校舍年表','Buildings');
@@ -143,7 +150,8 @@
     $('archive-filter').setAttribute('aria-label',tr('按年代資料篩選','按年代资料筛选','Filter by evidence'));
     $('film-title').textContent=tr('山城漫遊','山城漫游','Around the campus')+'  /  Blender';
     $('film-open').textContent='▶ '+tr('漫遊','漫游','Film')+' 30s';
-    $('film-note').textContent=tr('Blender 場景 · Metal 渲染 · 網頁版 1080p。即時地圖採用簡化模型與材質。','Blender 场景 · Metal 渲染 · 网页版 1080p。实时地图采用简化模型与材质。','Blender scene · Metal render · 1080p web edition. The live map uses lighter meshes and materials.');
+    $('source-film').textContent=tr('Blender · 原始材質','Blender · 原始材质','Blender · Source materials');
+    $('film-note').textContent=tr('影片由 Metal 渲染，網頁版為 1080p。現況 3D 按區載入同一 Blender 工程的原始網格和貼圖。光影、水面與玻璃由 WebGL 即時計算，效果有別。','影片由 Metal 渲染，网页版为 1080p。现况 3D 按区载入同一 Blender 工程的原始网格和贴图。光影、水面与玻璃由 WebGL 实时计算，效果有别。','1080p web film rendered in Metal. The present-day map streams original meshes and textures from the same Blender scene. WebGL lighting, water and glass differ.');
     for(const x of document.querySelectorAll('.dialog-top button'))x.setAttribute('aria-label',t('關閉'));
     settings.textContent=tr('光影與圖層','光影与图层','Layers');
     const names=[tr('現況機位','现况机位','Views today'),tr('山城鳥瞰','山城鸟瞰','Campus from above'),tr('未圓湖 · 曲橋','未圆湖 · 曲桥','Lake Ad Excellentiam'),tr('未圓湖 · 獅子亭','未圆湖 · 狮子亭','Lions Pavilion'),tr('仲門','仲门','The Gate of Wisdom'),tr('百萬大道','百万大道','The University Mall'),tr('天人合一','天人合一','Pavilion of Harmony'),tr('自由穿梭','自由穿梭','Free flight')];
@@ -169,6 +177,10 @@
     if(resume)rehearsal.start(resume);
   }
   let sessionAngle=[startView.angle,startView.tilt];
+  $('fresh-walk').onclick=()=>{
+    if(!flatMap)dimension(true);
+    openClassRoute();window.rehearsal?.start();
+  };
   $('flat-view').onclick=()=>dimension(true);
   $('solid-view').onclick=()=>dimension(false);
   settings.onclick=()=>configure(!map.classList.contains('show-settings'));
@@ -216,12 +228,12 @@
   window.atlasTools={sync,localize,phaseList,dimension,visit,tr,routeNotice,arrival};
   if(mode==='route')refreshPlanner();
   localize();updateBuilding();redraw();
-  // The cover opens the current main map. Avoid downloading 3D assets on a
-  // narrow screen or a metered connection unless a 3D layer was requested.
+  // Plan first. A 3D link, saved explicit opt-in or camera selection
+  // still opens the model. Avoid downloading the world to browse a timeline.
   if(linkParams.has('atlas')&&!linkParams.has('layer')&&!linkParams.has('year')&&mode==='history'){
-    let lite=matchMedia('(max-width:700px)').matches||navigator.connection?.saveData;
-    try{lite=lite||localStorage.getItem('cuhk-atlas-facade')==='off'}catch{}
-    dimension(!!lite);
+    let optIn=false;
+    try{optIn=localStorage.getItem('cuhk-atlas-facade')==='on'}catch{}
+    dimension(!optIn||matchMedia('(max-width:700px)').matches||!!navigator.connection?.saveData);
   }
   if(mode==='history'&&linkParams.has('year')){
     const y=snapshots.findIndex(s=>s.year===Number(linkParams.get('year')));
