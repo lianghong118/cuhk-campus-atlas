@@ -2558,7 +2558,7 @@ void main(){
   }
   environment();
   function updateShadow(drawScene,cam){
-    // Preserve the source meshes. Focus the depth map on the path at eye level.
+    // Focus the depth map on the path during a route rehearsal.
     if(!!cam.walk!==!!shadow.center||cam.walk&&Math.hypot(...sub(cam.eye,shadow.center))>30)shadowDirty=true;
     if(!shadowDirty)return;shadowDirty=false;
     shadow.center=cam.walk?cam.eye.slice():null;
@@ -2612,7 +2612,8 @@ void main(){
     // 某點（mPD）的頂面高程，取周邊半徑 r 米內最高者；無資料時為 null。
     walkPatch(x,y,draw){
       const a=walkingSurface;
-      if(!a||Math.abs(x-a.ox-64)>46||Math.abs(y-a.oy-64)>46)
+      // Leave 32 metres around the walker for the trailing camera and its lookahead.
+      if(!a||Math.abs(x-a.ox-64)>32||Math.abs(y-a.oy-64)>32)
         readSurface(draw,[128,128],[Math.round(x),Math.round(y)]);
     },
     walkAt(x,y,r=0){

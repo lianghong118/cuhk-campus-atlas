@@ -1,5 +1,5 @@
 'use strict';
-// A local, north-up plan and an eye-level camera share the planner's sampled path.
+// A local, north-up plan and an elevated follow camera share the planner's sampled path.
 // No GPS, inferred indoor halls, or claim of access to a particular doorway.
 (()=>{
   if(!window.atlasTools)return;
@@ -67,7 +67,8 @@
       s.end=total;
     }
     const stops=samples.filter(s=>s.transfer);
-    run={samples,stops,length,total,at:0,last:performance.now(),playing:true,cam:{fov:1.15,walk:true},perspective:false};
+    const boundaries=samples.filter(s=>s.transfer||s.uncertain);
+    run={samples,stops,boundaries,length,total,at:0,last:performance.now(),playing:true,cam:{fov:1.02,walk:true},perspective:false};
     if(resume&&Number.isFinite(resume.at)){
       run.at=Math.min(total,resume.at);run.playing=resume.playing;
     }
@@ -76,11 +77,12 @@
     $('play-route').disabled=true;button.disabled=true;
     makeStops();atlasTools.sync();
     write('walk-layer',flatMap?'3D':'2D');
-    $('walk-layer').title=flatMap?tr('切至步行視角','切至步行视角','Use eye level'):tr('切至平面圖','切至平面图','Use plan');
+    $('walk-layer').title=flatMap?tr('切至空中跟隨','切至空中跟随','Follow from above'):tr('切至平面圖','切至平面图','Use plan');
     map.scrollIntoView({block:'nearest'});paint();raf=requestAnimationFrame(tick);
   }
   function seek(t,pause=false){
     if(!run)return;
+    if(Math.abs(t-run.at)>.01)run.cam.distance=null;
     run.at=clamp(t,0,run.total);run.last=performance.now();
     if(pause||run.at>=run.total)run.playing=false;
     paint();
@@ -136,49 +138,123 @@
     });
     return excluded;
   }
-  function follow(p,ahead,yaw){
+  // All distances are in map metres. Keep the original point and floor for
+  // guidance, and use a longer direction baseline only for the camera.
+  const flightHeight=14;
+  function heading(d,lo,hi,fallback){
+    const back=sample(Math.max(lo,d-7)),front=sample(Math.min(hi,d+11));
+    const dx=front[0]-back[0],dy=front[1]-back[1];
+    return Math.hypot(dx,dy)>1?Math.atan2(dy,dx):fallback;
+  }
+  // Restrict the entire sight line, including the space behind the walker.
+  // Retract towards an overhead view instead of flying through a façade.
+  function setback(p,z,yaw){
+    const dx=Math.cos(yaw),dy=Math.sin(yaw);
+    let limit=flightHeight*.76;
+    for(let k=.5;k<=limit+.5;k+=.5){
+      const roof=facadeLayer.nature.walkAt(p[0]-dx*k,p[1]-dy*k,.22);
+      if(roof>z+.65)limit=Math.min(limit,Math.max(0,k-.5)*flightHeight/(roof-z+.8));
+    }
+    return limit;
+  }
+  function follow(p,d,bearing){
+    if(run.revision!==facadeLayer.revision)run.profile=new Map();
     run.revision=facadeLayer.revision;run.error=facadeLayer.error;
     const ready=!flatMap&&facadeWanted&&facadeLayer.walkReady(p[0],p[1]);
     if(!ready||!facadeLayer.nature||run.step.transfer||run.step.uncertain||run.at>=run.total)return false;
     facadeLayer.walkPatch(p[0],p[1]);
-    const z=floorAt(p),aim=floorAt(ahead);
-    if(z==null||aim==null||Math.abs(aim-z)>4)return false;
-    for(const k of [1,2.5,4]){
-      const x=p[0]+Math.cos(yaw)*k,y=p[1]+Math.sin(yaw)*k;
-      if(facadeLayer.nature.walkAt(x,y,.25)>z+1.25+k*.25)return false;
+    const z=floorAt(p);
+    if(z==null)return false;
+    const cam=run.cam,prev=run.boundaries.findLast(s=>s.end<=run.at);
+    const lo=prev?prev.distance+(prev.transfer?0:prev.metres):0;
+    const hi=run.boundaries.find(s=>s.start>run.at)?.distance??run.length;
+    cam.until=hi;
+    let clearStart=lo,clearEnd=hi;
+    const delta=run.perspective&&cam.distance!=null?d-cam.distance:Infinity;
+    let yaw=heading(d,lo,hi,bearing);
+    if(delta>=0&&delta<7){
+      const turn=yaw-cam.yaw;
+      yaw=cam.yaw+clamp(Math.atan2(Math.sin(turn),Math.cos(turn)),-.12*delta,.12*delta);
     }
-    const cam=run.cam;cam.excludeTrees??=blockedTrees();cam.pos=[p[0],p[1],z+1.62];cam.yaw=yaw;
-    cam.pitch=clamp(Math.atan2(aim-z,7)-.11,-.46,.24);
+    let boom=setback(p,z,yaw),height=0,weight=0;
+    // A fixed half-metre sampling grid makes the motion independent of the
+    // playback rate. Each obstruction limits how far out the camera can be
+    // in the approach and departure. Cache only the current route.
+    for(let i=Math.ceil(2*Math.max(lo,d-18));i<=2*Math.min(hi,d+18);i++){
+      const t=i/2;
+      if(t<=lo||t>=hi)continue;
+      if(!run.profile.has(i)){
+        const q=sample(t),level=floorAt(q);
+        run.profile.set(i,level==null?null:{level,limit:setback(q,level,heading(t,lo,hi,yaw))});
+      }
+      const check=run.profile.get(i);
+      if(!check){
+        if(t<d)clearStart=t;
+        else if(t>d)clearEnd=Math.min(clearEnd,t);
+        continue;
+      }
+      const diff=Math.abs(t-d);
+      boom=Math.min(boom,check.limit+.6*diff);
+      // Smooth paving seams and small changes in gradient on this floor.
+      if(diff<6){
+        const factor=6-diff;
+        height+=check.level*factor;weight+=factor;
+      }
+    }
+    // A brief gap between roofs would flash the 3D view for a few frames.
+    if(clearEnd-clearStart<6&&clearEnd-clearStart<hi-lo)return false;
+    if(delta>=0&&delta<7)boom=Math.min(boom,cam.boom+.6*delta);
+    const base=weight?clamp(height/weight,z-1.5,z+1.5):z;
+    cam.distance=d;cam.boom=boom;cam.yaw=yaw;
+    cam.excludeTrees??=blockedTrees();
+    cam.pos=[p[0]-Math.cos(yaw)*boom,p[1]-Math.sin(yaw)*boom,base+flightHeight];
+    cam.pitch=-Math.atan2(flightHeight,boom)+(layer.clientWidth<500?.075:.15);
     if(!run.perspective||run.width!==layer.clientWidth||run.height!==layer.clientHeight)facadeLayer.setFly(cam);
     else facadeLayer.paintNow();
     return true;
   }
-  // Project the next few metres onto the actual eye-level camera. Stop at a
-  // landing, occluder or missing surface instead of drawing a line through walls.
-  function trail(w,h,d,next){
+  function visibleFromCamera(pt,z){
+    const [x,y,h]=run.cam.pos;
+    const steps=Math.ceil(Math.hypot(pt[0]-x,pt[1]-y)/.65);
+    for(let i=1;i<steps;i++){
+      const f=i/steps;
+      if(facadeLayer.nature.walkAt(x+(pt[0]-x)*f,y+(pt[1]-y)*f)>h+(z-h)*f+.25)return false;
+    }
+    return true;
+  }
+  // Project the route into the same perspective as the WebGL camera.
+  // Stop at a lift, unverified connection, obstruction or missing surface.
+  function trail(w,h,p,d){
     const {yaw,pitch,pos,fov}=run.cam,cos=Math.cos(yaw),sin=Math.sin(yaw);
     const focal=h/(2*Math.tan(fov/2)),cp=Math.cos(pitch),sp=Math.sin(pitch);
     const points=[];
-    for(let m=1;m<=Math.min(20,run.length-d,(next?.distance??Infinity)-d);m+=.8){
-      const pt=sample(d+m),z=floorAt(pt);
-      if(z===null)break;
+    const span=Math.min(flightHeight*3,run.cam.until-d);
+    for(let m=0;m<=span;m+=.8){
+      const pt=m===0?p:sample(d+m);
+      const z=floorAt(pt);
+      if(z==null||m>0&&!visibleFromCamera(pt,z))break;
       const x=pt[0]-pos[0],y=pt[1]-pos[1],dz=z-pos[2]+.09;
       const along=x*cos+y*sin,depth=along*cp+dz*sp;
       if(depth<.4)break;
       points.push([w/2+focal*(y*cos-x*sin)/depth,h/2+focal*(along*sp-dz*cp)/depth]);
     }
-    if(points.length<2)return;
+    if(!points.length)return;
     g.save();g.lineCap='round';g.lineJoin='round';g.beginPath();
     points.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));
-    g.strokeStyle='#fffbeece';g.lineWidth=8;g.stroke();
+    g.strokeStyle='#fffbeeeb';g.lineWidth=8;g.stroke();
     g.strokeStyle='#c14d17';g.lineWidth=4;g.stroke();
-    for(let k=3;k<points.length;k+=6){
-      const [x,y]=points[k],last=points[k-1],size=clamp(13-k*.42,5,12);
+    for(let k=6;k<points.length;k+=9){
+      const [x,y]=points[k],last=points[k-1],size=clamp(12-k*.18,5,11);
       g.save();g.translate(x,y);g.rotate(Math.atan2(y-last[1],x-last[0]));
       g.beginPath();g.moveTo(-size,-size*.83);g.lineTo(0,0);g.lineTo(-size,size*.83);
       g.strokeStyle='#fffbee';g.lineWidth=7;g.stroke();g.strokeStyle='#b74b16';g.lineWidth=3.5;g.stroke();g.restore();
     }
-    g.restore();
+    const [x,y]=points[0],q=points[Math.min(2,points.length-1)];
+    g.translate(x,y);g.rotate(points.length>1?Math.atan2(q[1]-y,q[0]-x):-Math.PI/2);
+    g.beginPath();g.arc(0,0,19,0,2*Math.PI);g.fillStyle='#fffbee69';g.fill();
+    g.beginPath();g.moveTo(14,0);g.lineTo(-10,10);g.lineTo(-6,0);g.lineTo(-10,-10);g.closePath();
+    g.shadowColor='#39230b78';g.shadowBlur=5;g.strokeStyle='#fffbee';g.lineWidth=6;g.stroke();
+    g.shadowBlur=0;g.fillStyle='#c14d17';g.fill();g.restore();
   }
   function plan(p,d,yaw,w,h,small){
     const size=small?Math.min(168,w*.34,h*.31):Math.min(w,h);
@@ -247,7 +323,7 @@
     const d=run.metres=s.distance+s.metres*f,ahead=sample(d+6),back=sample(Math.max(0,d-1.5));
     const yaw=Math.atan2(ahead[1]-back[1],ahead[0]-back[0]);
     const next=stops.find(k=>k.start>time);
-    const perspective=follow(p,ahead,yaw);
+    const perspective=follow(p,d,yaw);
     if(run.perspective&&!perspective)facadeLayer.setFly(null);
     run.perspective=perspective;
     const w=run.width=layer.clientWidth,h=run.height=layer.clientHeight,ratio=Math.min(devicePixelRatio||1,2);
@@ -255,10 +331,10 @@
     if(layer.width!==Math.round(w*ratio)||layer.height!==Math.round(h*ratio)){
       layer.width=Math.round(w*ratio);layer.height=Math.round(h*ratio);
     }
-    g.setTransform(ratio,0,0,ratio,0,0);g.clearRect(0,0,w,h);if(perspective)trail(w,h,d,next);plan(p,d,yaw,w,h,perspective);
+    g.setTransform(ratio,0,0,ratio,0,0);g.clearRect(0,0,w,h);if(perspective)trail(w,h,p,d);plan(p,d,yaw,w,h,perspective);
     const landing=s.transfer&&!run.playing&&f<.002;
     const kind=s.transfer?tr('第 '+(stops.indexOf(s)+1)+' 站 · 換層','第 '+(stops.indexOf(s)+1)+' 站 · 换层','Stop '+(stops.indexOf(s)+1)+' · Floors'):
-      perspective?(facadeLayer.ready?tr('3D · 步行視角','3D · 步行视角','3D · Eye level'):tr('3D · 沿線預覽','3D · 沿线预览','3D · Route preview')):
+      perspective?(facadeLayer.ready?tr('3D · 空中跟隨','3D · 空中跟随','3D · Aerial follow'):tr('3D · 空中預覽','3D · 空中预览','3D · Aerial preview')):
       flatMap?tr('2D · 正北向上','2D · 正北向上','2D · North up'):
       facadeLayer.error?tr('3D 暫不可用 · 平面圖','3D 暂不可用 · 平面图','3D offline · Plan'):
       facadeWanted&&!facadeLayer.ready?tr('3D 載入中 · 先看平面圖','3D 载入中 · 先看平面图','Loading 3D · Plan'):
