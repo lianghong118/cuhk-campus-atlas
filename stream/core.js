@@ -3551,7 +3551,15 @@ float groundGrain(vec2 p){
 }
 void main(){
  vec3 V=toEye(world),n=normalize(N+vec3(0.,0.,.00001));
- if(dot(n,V)<0.)n=-n;
+ // A kerb can share normals with an adjoining vertical wall. At grazing
+ // angles keep the exposed surface facing up, using its actual triangle.
+ vec3 face=cross(dFdx(world),dFdy(world));
+ if(terrain&&dot(face,face)>1.e-13){
+    face=normalize(face);
+    if(face.z<0.)face=-face;
+    if(face.z>.78&&(n.z<.72||dot(n,V)<0.))n=face;
+ }
+ if(dot(n,V)<0.&&(!terrain||abs(n.z)<.65))n=-n;
  float dist=length(world-eye);
  vec2 q=vec2(world.x,-world.y);
  float sh=sunShadow(world,n);
