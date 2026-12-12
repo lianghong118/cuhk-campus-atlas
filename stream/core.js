@@ -3570,6 +3570,14 @@ function filmInFrame(m,box){
 // the unmodified source on zoom. Never select a replacement facade atlas.
 function createFilmTextures(gl,canvas,schedule,report){
   const packs=new Map();
+  // Reserve the first transfer window for geometry, terrain and first colour.
+  // Ten simultaneous detail requests could delay the first visible cell.
+  let waitingForCell=false;
+  function cellReady(){
+    if(!waitingForCell)return;
+    waitingForCell=false;
+    pump();
+  }
   // An early mip for every material prevents untextured white shells. This
   // is separate from the selected level and never qualifies as HD-ready.
   async function prepare(scene,index){
@@ -3577,6 +3585,7 @@ function createFilmTextures(gl,canvas,schedule,report){
     try{
       const catalog=index;
       if(catalog.source!==scene.sourceSHA256)throw Error('Material index mismatch');
+      waitingForCell=true;
       if(catalog.sets){packs.clear();group(catalog,scene)}
       const decode=async(pack,priority)=>{
         const bytes=await filmInflate(await atlasBytes('stream/mips/'+pack.file,null,priority));
@@ -3605,7 +3614,7 @@ function createFilmTextures(gl,canvas,schedule,report){
       const rows=await decode(catalog.first,'high');
       for(const row of rows)row.e.first=uploadMip(row);
       canvas.dataset.preview=String(rows.length);schedule();
-    }catch(e){canvas.dataset.preview='originals';console.warn('Loading directly from source images',e)}
+    }catch(e){cellReady();canvas.dataset.preview='originals';console.warn('Loading directly from source images',e)}
   }
   function uploadMip({w,h,pixels}){
     const tex=setup();gl.texImage2D(unit,0,gl.RGBA8,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,pixels);
@@ -3742,7 +3751,7 @@ function createFilmTextures(gl,canvas,schedule,report){
         if(e.level===e.packed&&e.mip)nativeLevels++;else originals++;
         continue;
       }
-      if(e.loading||busy>=(focus?10:7))continue;
+      if(waitingForCell||e.loading||busy>=(focus?10:7))continue;
       // Do not occupy multiple request slots waiting for the same pack.
       if(useMip(e,level)){
         if(!e.mip&&e.group.pending)continue;
@@ -3750,7 +3759,7 @@ function createFilmTextures(gl,canvas,schedule,report){
       load(e,focus?'high':priority<3000?'auto':'low');
     }
     const count=wanted.size;
-    if(loaded+missing===count){
+    if(!waitingForCell&&loaded+missing===count){
       for(const e of preload.values()){
         if(background>=2)break;
         if(e.source||e.loading||e.failed||packs.get(e.file)?.pending)continue;
@@ -3804,7 +3813,7 @@ function createFilmTextures(gl,canvas,schedule,report){
     }
     pump();
   }
-  return {group,prepare,patch,flush,select,get:b=>{
+  return {group,prepare,cellReady,patch,flush,select,get:b=>{
       if(b.terrain)return ground;
       const e=entries.get(b.file);return e?.tex||e?.first;
     },
@@ -4330,6 +4339,7 @@ void main(){float d=clamp((world.z+50.)/600.,0.,1.)*16777215.;c=vec4(floor(d/655
       }
     }
     engine.batches.sort((a,b)=>a.family-b.family);
+    if(engine.batches.length)engine.textures.cellReady();
     if(next==='region')regionReady=true;
     else{
       const first=stage==='index';

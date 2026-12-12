@@ -300,6 +300,7 @@ void main(){float d=clamp((world.z+50.)/600.,0.,1.)*16777215.;c=vec4(floor(d/655
       }
     }
     engine.batches.sort((a,b)=>a.family-b.family);
+    if(engine.batches.length)engine.textures.cellReady();
     if(next==='region')regionReady=true;
     else{
       const first=stage==='index';
