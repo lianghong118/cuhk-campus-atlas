@@ -126,9 +126,9 @@
   };
   function localize(){
     details.textContent=tr(
-      'Blender 地標與山海於 2026 年 12 月 13 日由同一工程匯出。未圓湖 6.86 mPD 與合一亭池面 141.75 mPD 屬估算。路寬、鋪裝、樹位、橋高、立面與雕塑細節為示意。試走時隱藏沿線遮擋視線的示意樹。',
-      'Blender 地标与山海于 2026 年 12 月 13 日由同一工程导出。未圆湖 6.86 mPD 与合一亭池面 141.75 mPD 属估算。路宽、铺装、树位、桥高、立面与雕塑细节为示意。试走时隐藏沿线挡住视线的示意树。',
-      'The Blender landmarks and regional mesh were exported together on 13 December 2026. Lake and pool levels of 6.86 and 141.75 mPD are estimates. Road widths, surfacing, trees, bridge heights, facades and sculpture details are illustrative. Trees obscuring the path are hidden during rehearsal.');
+      'Blender 場景匯出於 2026 年 12 月 13 日。未圓湖 6.86 mPD 與合一亭池面 141.75 mPD 屬估算。路寬、鋪裝、樹位、橋高、立面與雕塑細節為示意。試走時隱藏擋路的樹木。',
+      'Blender 场景导出于 2026 年 12 月 13 日。未圆湖 6.86 mPD 与合一亭池面 141.75 mPD 属估算。路宽、铺装、树位、桥高、立面与雕塑细节为示意。试走时隐藏挡路的树木。',
+      'Blender export dated 13 December 2026. Lake and pool levels of 6.86 and 141.75 mPD are estimates. Road widths, surfacing, trees, bridge heights, facades and sculpture details are illustrative. Trees obscuring the path are hidden during rehearsal.');
     info.textContent=tr('地標模型說明 ↗','地标模型说明 ↗','Landmark model notes ↗');
     details.append(' ',info);
     here.textContent=tr('由大學站步行至此','由大学站步行至此','Walk here from University Station');
@@ -142,7 +142,7 @@
     $('solid-view').title=tr('立體地圖','立体地图','3D view');
     $('archive-open').textContent=tr('校舍年表','校舍年表','Buildings');
     $('archive-title').textContent=tr('校舍興建與變遷','校舍兴建与变迁','Building histories');
-    $('archive-note').textContent=tr('校圖首見只表示已收錄圖版中最早可辨的年份。待查表示現有資料不足。','校图首见只表示已收录图版中最早可辨的年份。待查表示现有资料不足。','First map means the earliest identifiable appearance in the collected maps. Unknown dates need further evidence.');
+    $('archive-note').textContent=tr('「校圖首見」指已收錄校圖中最早可辨的年份。竣工與啟用年份另列。','“校图首见”指已收录校图中最早可辨的年份。竣工与启用年份另列。','First map gives the earliest identifiable appearance in the collected maps. Completion and opening dates are listed separately.');
     $('archive-query').value='';
     $('archive-query').placeholder=tr('樓宇編號、中英文名稱','楼宇编号、中英文名称','Building code or name');
     $('archive-query').setAttribute('aria-label',$('archive-query').placeholder);
@@ -151,7 +151,7 @@
     $('film-title').textContent=tr('山城漫遊','山城漫游','Around the campus')+'  /  Blender';
     $('film-open').textContent='▶ '+tr('漫遊','漫游','Film')+' 30s';
     $('source-film').textContent=tr('Blender · 原始材質','Blender · 原始材质','Blender · Source materials');
-    $('film-note').textContent=tr('影片由 Metal 渲染，網頁版為 1080p。現況 3D 按區載入同一 Blender 工程的原始網格和貼圖。光影、水面與玻璃由 WebGL 即時計算，效果有別。','影片由 Metal 渲染，网页版为 1080p。现况 3D 按区载入同一 Blender 工程的原始网格和贴图。光影、水面与玻璃由 WebGL 实时计算，效果有别。','1080p web film rendered in Metal. The present-day map streams original meshes and textures from the same Blender scene. WebGL lighting, water and glass differ.');
+    $('film-note').textContent=tr('山城漫遊和 3D 地圖共用 Blender 模型與貼圖。影片以 Metal 渲染，網頁播放為 1080p。地圖以 WebGL 即時呈現光影、水面和玻璃。','山城漫游和 3D 地图共用 Blender 模型与贴图。影片用 Metal 渲染，网页播放为 1080p。地图用 WebGL 实时呈现光影、水面和玻璃。','The film and map share Blender models and textures. The 1080p web film uses Metal. The map renders light, water and glass in real time with WebGL.');
     for(const x of document.querySelectorAll('.dialog-top button'))x.setAttribute('aria-label',t('關閉'));
     settings.textContent=tr('光影與圖層','光影与图层','Layers');
     const names=[tr('現況機位','现况机位','Views today'),tr('山城鳥瞰','山城鸟瞰','Campus from above'),tr('未圓湖 · 曲橋','未圆湖 · 曲桥','Lake Ad Excellentiam'),tr('未圓湖 · 獅子亭','未圆湖 · 狮子亭','Lions Pavilion'),tr('仲門','仲门','The Gate of Wisdom'),tr('百萬大道','百万大道','The University Mall'),tr('天人合一','天人合一','Pavilion of Harmony'),tr('自由穿梭','自由穿梭','Free flight')];
@@ -221,7 +221,7 @@
     }
     if(trip){
       const offsets=[0,1].filter(i=>endpointDistance(i)>8).map(i=>t(i?'終點':'起點')+' '+endpointDistance(i)+' m');
-      if(offsets.length)routeFoot.append(section('span',tr('路端與定位點相距','路端与定位点相距','Path to pin')+' · '+offsets.join(' / ')+tr('。入口待核。','。入口待核。','. Entrance unconfirmed.')));
+      if(offsets.length)routeFoot.append(section('span',tr('步道距定位點','步道距定位点','Path to pin')+' · '+offsets.join(' / ')+(trip.classDemo?tr(' · 入口待核',' · 入口待核',' · Entrances unconfirmed'):'')));
     }
     routeFoot.hidden=!routeFoot.childNodes.length;
   }

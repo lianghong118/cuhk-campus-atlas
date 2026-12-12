@@ -77,7 +77,7 @@ html.terrain-frame, .terrain-frame body, .terrain-frame main, .terrain-frame .at
 #facade-key{display:block!important;pointer-events:auto}#facade-key[hidden]{display:none!important}
 @media (max-width:640px){.facade-panel{top:108px;left:10px;right:auto;width:128px;padding:5px 7px;gap:3px;font-size:11px}.facade-panel button{padding:2px 4px}#facade-status[data-kind=hd]{display:none}}
 </style>
-<link rel="stylesheet" href="atlas-experience.css?v=1213-fast">
+<link rel="stylesheet" href="atlas-experience.css?v=1213-lens">
 </head>
 <body>
 <header>
@@ -124,7 +124,7 @@ html.terrain-frame, .terrain-frame body, .terrain-frame main, .terrain-frame .at
         <div id="terrain-key"><span><i style="background:#93a983"></i>山坡地形</span><span><i style="background:#d4c5a8"></i>樓宇輪廓</span><span><i style="background:#b17e98"></i>施工／規劃</span></div>
         <div id="college-key" hidden><span><i class="colour-swatch"></i>書院與分區</span><span><i style="background:#b17e98"></i>施工／規劃</span><span><i style="background:#6c867c;border-radius:100%"></i>位置點</span></div>
         <div id="history-key" hidden><span><i style="background:#d8cbb0"></i>已有記錄</span><span><i style="background:#d19346"></i>首見／完工／翻新</span><span><i style="background:#b17e98"></i>施工／規劃</span><span><i style="background:#6c867c;border-radius:100%"></i>位置點</span></div>
-        <div id="route-key" hidden><span><i style="background:#c27226"></i>示意步行段</span><span><i style="background:#176558"></i>樓層轉換</span><span id="bridge-key" hidden><i style="background:#176b83"></i>天橋</span><span id="escalator-key" hidden><i style="background:#514894"></i>扶手電梯</span><span id="stairs-key" hidden><i style="background:#92517a"></i>樓梯</span><span id="branch-key" hidden>虛線 · 支路示意</span><span id="green-key" hidden><i style="background:#7a3d9a"></i>校方建議線</span><span id="gap-key" hidden><i style="background:#c0392b;border-radius:100%"></i>資料缺口</span></div>
+        <div id="route-key" hidden><span><i style="background:#c27226"></i>步行路段</span><span><i style="background:#176558"></i>樓層轉換</span><span id="bridge-key" hidden><i style="background:#176b83"></i>天橋</span><span id="escalator-key" hidden><i style="background:#514894"></i>扶手電梯</span><span id="stairs-key" hidden><i style="background:#92517a"></i>樓梯</span><span id="branch-key" hidden>虛線 · 支路示意</span><span id="green-key" hidden><i style="background:#7a3d9a"></i>校方建議線</span><span id="gap-key" hidden><i style="background:#c0392b;border-radius:100%"></i>資料缺口</span></div>
         <div id="facade-key" hidden><span>Blender · 地政總署三維單體模型及正射影像</span> <a href="isometric/review.html" target="_blank" rel="noopener">模型來源與核對 ↗</a></div>
         <p id="map-help">拖動旋轉 · Shift＋拖動平移 · 地政總署／CSDI · © OpenStreetMap</p>
       </div>
@@ -157,7 +157,7 @@ html.terrain-frame, .terrain-frame body, .terrain-frame main, .terrain-frame .at
           <button type="button" id="walk-library-focus" hidden>近看終點圖書館</button>
           <button type="button" id="restart-route" hidden>重新播放</button><span id="playback-status" role="status"></span></div>
         <section id="two-point-panel">
-          <p class="hint">輸入名稱、樓宇編號或簡稱，或點地圖。兩端選好即自動計算。</p>
+          <p class="hint">輸入樓名、編號或簡稱，也可在地圖上點選起終點。</p>
           <div class="endpoints">
             <div class="endpoint"><label for="pick-input-a">起點</label>
               <div class="endpoint-row"><input id="pick-input-a" type="search" role="combobox" aria-expanded="false" aria-controls="pick-list-a" aria-autocomplete="list" autocomplete="off" spellcheck="false" placeholder="例如 蒙民偉、H30、MMW"><button type="button" id="pick-a" class="map-pick" title="在地圖點選起點">點地圖</button></div>
@@ -214,8 +214,8 @@ html.terrain-frame, .terrain-frame body, .terrain-frame main, .terrain-frame .at
   <details class="about">
     <summary>來源、地理精度與覆蓋範圍</summary>
     <p>書院與分區配色參考中大本科入學資訊日 2026 校園圖。</p>
-    <p>名錄以中大官網校圖與校園發展處公開名錄的聯集為準，另含圖例地標和年報項目。校圖圖號可包含多座樓，也可標示同一組建築的不同部分。2019 以圖例逐號核對，其他節點按校曆、年報、書院紀錄和可辨識圖版整理。早期覆蓋按可定位證據逐步補齊。地形沿用現況，多數樓形以現況輪廓作歷史對照，竹苑、松苑、柏苑按舊圖約略對位。校圖首見、落成、啟用與翻新分別記錄。</p>
-    <p>樓宇輪廓與高度來源為香港特別行政區政府地政總署及空間數據共享平台（CSDI）。資料知識產權屬政府及相關機構，按 CSDI 使用條款提供。地形取樣自地政總署 5 米數碼地形模型（DTM），經約 8 米輕度平滑，顯示作輕度垂直誇張。道路使用地政總署道路中心線及中大官方校巴路段。未圓湖、東鐵軌道，以及第39區教學科研大樓和伍宜孫新宿舍工地參考 OpenStreetMap。運動場和捷徑的幾何仍為示意。街景連結在 Google Maps 開啟附近視角，影像可用性和拍攝日期以 Google 顯示為準。</p>
+    <p>名錄綜合中大校圖、校園發展處名錄與年報。一個圖號可涵蓋多座樓或同一建築的不同部分。2019 年按圖例逐號核對，其他年份參考校曆、年報、書院紀錄和歷年校圖。歷史地圖沿用現況地形和多數樓宇的現有輪廓，竹苑、松苑、柏苑按舊圖約略定位。</p>
+    <p>樓宇輪廓與高度取自香港特別行政區政府地政總署及空間數據共享平台（CSDI）。資料知識產權屬政府及相關機構，按 CSDI 使用條款提供。地形採用地政總署 5 米數碼地形模型，經約 8 米平滑處理，略為放大高差。道路參考地政總署道路中心線及校巴路線。未圓湖、東鐵、第 39 區及伍宜孫新宿舍工地參考 OpenStreetMap。運動場和捷徑為示意。街景及拍攝日期見 Google Maps。</p>
     <a href="https://www.cuhk.edu.hk/english/campus/cuhk-campus-map.html" target="_blank" rel="noopener">中大官網校圖 ↗</a>
     <a href="https://cuhk.edu.hk/cdo/bldgdir.htm" target="_blank" rel="noopener">校園發展處名錄 ↗</a>
     <a href="https://www.iso.cuhk.edu.hk/english/publications/annual-report/index.aspx" target="_blank" rel="noopener">中大年報 ↗</a>
@@ -237,7 +237,7 @@ html.terrain-frame, .terrain-frame body, .terrain-frame main, .terrain-frame .at
   <p class="project-credit" lang="en">Conceived and built by Alan WANG and Cindy CHEN (CUHK)</p>
   <p class="project-credit" lang="en">Thank you, Nga Shun and Linfei, for the support.</p>
 </footer>
-<script src="stream/core.js?v=4f13a2edd67d" data-sources="atlas-data.js building-names.js terrain-dtm.js osm-context.js shortcut-data.js translations.js library-exterior.js building-stories.js building-evidence.js building-story.js campus-photo.js atlas-nature.js atlas-forest.js atlas-paving.js atlas-stream.js atlas-blender.js atlas-3d-layer.js"></script>
+<script src="stream/core.js?v=873888f9cef2" data-sources="atlas-data.js building-names.js terrain-dtm.js osm-context.js shortcut-data.js translations.js library-exterior.js building-stories.js building-evidence.js building-story.js campus-photo.js atlas-nature.js atlas-forest.js atlas-paving.js atlas-stream.js atlas-blender.js atlas-3d-layer.js"></script>
 <script>
 const $ = id => document.getElementById(id);
 const languageButtons=[...document.querySelectorAll('[data-language]')];
@@ -413,7 +413,7 @@ function updateFacadeUi(facade){
     else if(facadeLayer.error)message=t('實景模型未能載入，維持平面地圖。');
     else if(!facadeLayer.ready)message=t('正在載入實景模型 {0}%',facadeLoad.percent??0);
     else if(mode==='photo')message='';
-    else if(!facadeAllowed())message=t('實景模型只反映現況；請切回「現況」及「地形與樓宇」配色。');
+    else if(!facadeAllowed())message=t('選「現況」和「地形與樓宇」查看實景。');
     else message=hdStatusText(facadeHd);
   }
   $('facade-status').dataset.kind=facade?'hd':'';
@@ -988,7 +988,7 @@ function renderChanges() {
     if(!events.length&&st&&st!==old){
       const fromDirectory=st==='registry';
       const kind=fromDirectory?'名錄補錄':st==='mapped'?statusNames.mapped:st==='historic'?'舊址／重建':previous?'本期來源可辨':'基準圖版';
-      const note=fromDirectory?'官網或校園發展處名錄中可查，建成年代待核。':
+      const note=fromDirectory?'校方名錄收錄，建成年份待查。':
         st==='historic'?'舊職員宿舍 E 座位於 Project E 重建地點。':
         b.legend.length&&now.year===2019?t('2019 圖例 {0}。',b.legend.map(mapNumber).join(language==='en'?', ':'、')):'本期圖版或校方文獻可辨。';
       records.push({b,kind,note,url:fromDirectory?(b.source==='directory'?directory:officialMap):b.observations.find(([year])=>year===now.year)?.[1]||(st==='mapped'?window.buildingEvidence?.records[b.id]?.map?.[1]:null)||now.source});
@@ -1055,7 +1055,7 @@ function updateHistory() {
   $('map-caption').textContent=t(snapshot.caption);
   $('history-kicker').textContent=t('節點 {0} / {1}',active+1,snapshots.length);
   $('history-title').textContent=t(snapshot.label)+' · '+t(snapshot.caption);
-  $('history-text').textContent=t(snapshot.text)+' '+t('以有據可核的年代為節點。');
+  $('history-text').textContent=t(snapshot.text);
   $('year-control').value=active;
   $('year-picker').value=active;
   $('year-control').setAttribute('aria-valuetext',t(snapshot.label)+' '+t(snapshot.caption));
@@ -1269,7 +1269,7 @@ for(const button of languageButtons)button.addEventListener('click',()=>{
   applyLanguage(next);
 });
 </script>
-<script src="stream/walk.js?v=a084483e6560" data-sources="engineering-link.js walk-geometry.js walk-network.js drawn-network.js walk-for-green.js place-aliases.js yasumoto-passage.js walk-planner.js walk-search.js walk-guidance.js route-playback.js atmosphere.js fly-mode.js"></script>
+<script src="stream/walk.js?v=fdff2c255594" data-sources="engineering-link.js walk-geometry.js walk-network.js drawn-network.js walk-for-green.js place-aliases.js yasumoto-passage.js walk-planner.js walk-search.js walk-guidance.js route-playback.js atmosphere.js fly-mode.js"></script>
 <script>
 // 季節時間面板與實景立面面板同在右上角：實景面板排在其下方（窄屏時實景面板在左側，不需調整）。
 (()=>{const panel=$('facade-panel'),atmo=document.querySelector('.atmosphere');if(!atmo)return;
@@ -1309,6 +1309,6 @@ if(linkParams.get('layer')==='3d')setFacade(true);
 const viewParam=(linkParams.get('view')||'').split(',').map(Number);
 if(viewParam.length===5&&viewParam.every(Number.isFinite)){const [x,y,zoom,angle,tilt]=viewParam;view={...view,x,y,zoom,angle,tilt};redraw();}
 </script>
-<script src="stream/interface.js?v=27ddf57584a2" data-sources="atlas-experience.js walk-rehearsal.js"></script>
+<script src="stream/interface.js?v=dda5f98e258e" data-sources="atlas-experience.js walk-rehearsal.js"></script>
 </body>
 </html>

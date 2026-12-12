@@ -12,8 +12,8 @@
     ['季節','季节','Season'],['時間','时间','Time'],['跟隨現在','跟随现在','Now'],
     ['春','春','Spring'],['夏','夏','Summer'],['秋','秋','Autumn'],['冬','冬','Winter'],
     ['清晨','清晨','Dawn'],['白天','白天','Day'],['黃昏','黄昏','Dusk'],['夜晚','夜晚','Night'],
-    ['季節與時間只改變光線與植物顏色，作示意之用；樹木位置亦屬示意。','季节与时间只改变光线与植物颜色，作示意之用；树木位置亦属示意。',
-      'Season and time change only light and plant colours, for illustration. Tree positions are illustrative too.']
+    ['切換季節與時間，看看光影和樹色的變化。','切换季节与时间，看看光影和树色的变化。',
+      'Change the season and time to see the light and foliage shift.']
   ];
   for(const [zh,hans,en] of copy){atlasTranslations['zh-Hans'][zh]??=hans;atlasTranslations.en[zh]??=en;}
   const tr=value=>typeof t==='function'?t(value):value;
@@ -150,7 +150,7 @@
   addEventListener('resize',place);place();
   function localize(){
     for(const node of panel.querySelectorAll('[data-source]'))node.textContent=tr(node.dataset.source);
-    panel.title=tr('季節與時間只改變光線與植物顏色，作示意之用；樹木位置亦屬示意。');
+    panel.title=tr('切換季節與時間，看看光影和樹色的變化。');
   }
   function update(){
     const {season,time}=resolved();

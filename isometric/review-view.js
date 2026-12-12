@@ -14,8 +14,8 @@ function select(k){
  if(a)imgs.append(photo(a.file,'地政總署正射影像 · 屋頂及平面參考，航攝日期未載',a.tiles[0]));
  const original=REVIEW.models[k]||REVIEW.models[scope(k)[0]];
  if(original?.images?.length)imgs.append(photo(original.images[0],'地政原模型紋理圖集 · 含各面的舊影像，採集日期未載',original.images[0]));
- if(REVIEW.models[k]){$('desc').textContent='沿用地政總署實景紋理模型。'+(REVIEW.models[k].atlas?'已配對館冊 '+REVIEW.models[k].atlas+'。':'項目未能核實此模型的正式樓名。');}
- else $('desc').textContent=p.note||({H3A:'田家炳樓按校方照片及使用者現況描述改繪白色立面與橫向窗帶。幾何保持原位。背立面、窗距和入口細節仍為近似。',N12:'梅雲堂採 CSDI 占地、基底 123.3 mPD、建築高度 24.6 米。OSM 記七層，校園發展處照片顯示白色翼樓及有節奏的直窗。三個翼樓與高架連橋按正射圖和落成照分區；西翼屋頂低約兩層為照片推算，橋底及各翼標高待實測。',C31:'文林堂保留原模型 63.09–78.40 mPD。舊模型的高、低牆腳重疊，公開照片主要顯示面路一側。'}[k]||({model:'沿用原生地政紋理模型。影像供對照，立面逐面現況仍需核實。',volume:'有已知輪廓及高度，細部屬示意。',point:'館冊只有地點依據。',colocated:'同址有模型，名稱與個別建築的配對仍待核。'}[p.type]||''));
+ if(REVIEW.models[k]){$('desc').textContent='沿用地政總署實景紋理模型。'+(REVIEW.models[k].atlas?'已配對館冊 '+REVIEW.models[k].atlas+'。':'正式樓名待核。');}
+ else $('desc').textContent=p.note||({H3A:'田家炳樓按校方照片及使用者現況描述改繪白色立面與橫向窗帶。幾何保持原位。背立面、窗距和入口細節仍為近似。',N12:'梅雲堂採 CSDI 占地、基底 123.3 mPD、建築高度 24.6 米。OSM 記七層，校園發展處照片顯示白色翼樓及有節奏的直窗。三個翼樓與高架連橋按正射圖和落成照分區；西翼屋頂低約兩層為照片推算，橋底及各翼標高待實測。',C31:'文林堂保留原模型 63.09–78.40 mPD。舊模型的高、低牆腳重疊，公開照片主要顯示面路一側。'}[k]||({model:'地政總署紋理模型。可對照照片查看立面變化。',volume:'有已知輪廓及高度，細部屬示意。',point:'館冊地點標記。',colocated:'同址模型與樓名的配對待核。'}[p.type]||''));
  const gaps={E13:'同名的校方接收站照片所標位置相距約 821 米，已排除。',IH5:'館冊寫 H18 職工宿舍第三座，舊照標為第一座，尚待確認。',H21A:'校方館冊有運動場一號室條目，未附單體照片。',H46:'校方館冊有物業管理處總部條目，未附單體照片。',C29A:'廣場範圍與港鐵各出口分開記錄。',XMTRN:'北面出口的館冊標記與 OSM 出入口並非同點，入口外觀仍待核實。'};
  if(gaps[k])$('desc').textContent+=' '+gaps[k];
  if(!ref)$('desc').textContent+=' 此項暫缺可直接歸屬的地面實物圖。';
@@ -29,7 +29,7 @@ function select(k){
  const supplement=(REVIEW.buildings?.items||[]).find(r=>r.code===k), connection=(REVIEW.connections?.items||[]).find(r=>r.key===k);
  if(supplement)s.append(link('書院現行介紹 ↗',supplement.source),document.createTextNode('　'));
  if(connection)s.append(link('入口與連橋依據 ↗',connection.source),document.createTextNode('　'+connection.elevationBasis+'　'));
- if(k==='U9')imgs.append(photo('evidence/field-review/u9-court.jpg','聯合書院庭院實景；階梯存在可核，尺寸未測','https://www.uc.cuhk.edu.hk/wp-content/uploads/Courtyard_01.jpg'));
+ if(k==='U9')imgs.append(photo('evidence/field-review/u9-court.jpg','聯合書院庭院階梯，尺寸待測','https://www.uc.cuhk.edu.hk/wp-content/uploads/Courtyard_01.jpg'));
  if(k==='C39A')imgs.append(photo('evidence/field-review/yia--01.jpg','校方實景：大階梯及柱下通道','https://www.cdo.cuhk.edu.hk/wp-content/uploads/2021/07/TITB-01.jpg'));
  if(scope(k).length)s.append(document.createTextNode('模型 '+scope(k).join('、')));
 }

@@ -11,7 +11,7 @@
      'Drag to look · W/S or ↑/↓ move · A/D or ←/→ strafe · E/Q up/down · Shift faster · Esc exit'],
     ['拖動看四周 · 用下方按鈕前進、後退和升降','拖动看四周 · 用下方按钮前进、后退和升降','Drag to look · use the buttons to move'],
     ['正在載入實景模型…','正在载入实景模型…','Loading the 3D model…'],
-    ['穿梭需要實景立面；請切回「現況」及「地形與樓宇」配色。','穿梭需要实景立面；请切回「现况」及「地形与楼宇」配色。','Fly mode needs the 3D model: switch back to the present-day terrain view.']
+    ['選「現況」和「地形與樓宇」開始穿梭。','选“现况”和“地形与楼宇”开始穿梭。','To fly, choose the present day and Terrain and buildings.']
   ];
   for(const [zh,hans,en] of copy){atlasTranslations['zh-Hans'][zh]??=hans;atlasTranslations.en[zh]??=en;}
   const tr=v=>typeof t==='function'?t(v):v;
@@ -128,7 +128,7 @@
     window.rehearsal?.stop();
     if(typeof resetRoutePlayback==='function')resetRoutePlayback();
     if(typeof setFacade==='function'&&!facadeWanted)setFacade(true);
-    if(typeof facadeAllowed==='function'&&!facadeAllowed()){alert(tr('穿梭需要實景立面；請切回「現況」及「地形與樓宇」配色。'));return}
+    if(typeof facadeAllowed==='function'&&!facadeAllowed()){alert(tr('選「現況」和「地形與樓宇」開始穿梭。'));return}
     active=true;map.classList.add('flying');hud.hidden=false;localize();
     if(!(await waitReady())){close();return}
     if(!active||id!==session||!facadeLayer.nature){if(active&&id===session)close();return}

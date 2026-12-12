@@ -62,13 +62,13 @@ function createCampusPhotoView(get, translate) {
       widget.scene.screenSpaceCameraController.maximumZoomDistance = 4500;
       widget.scene.screenSpaceCameraController.enableTranslate = false;
       widget.scene.screenSpaceCameraController.enableCollisionDetection = false;
-      widget.scene.renderError.addEventListener(() => setStatus('此裝置或網絡暫未能開啟航拍模型。可切換至校園圖層，或開啟官方地圖。'));
+      widget.scene.renderError.addEventListener(() => setStatus('航拍模型載入失敗。可改看校園變遷或官方地圖。'));
       const tiles = await C.Cesium3DTileset.fromUrl('campus-photo-tileset.json', {
         maximumScreenSpaceError: 8, cacheBytes: 160 * 1024 * 1024,
       });
       tiles.tileFailed.addEventListener(() => {
         failed = true;
-        setStatus('部分圖幅未能載入。可切換至校園圖層繼續瀏覽。');
+        setStatus('部分圖幅載入失敗。可改看校園變遷。');
       });
       tiles.allTilesLoaded.addEventListener(() => {
         if (!loaded) {
@@ -80,7 +80,7 @@ function createCampusPhotoView(get, translate) {
       focus();
     } catch (error) {
       console.error('Campus aerial model:', error);
-      setStatus('此裝置或網絡暫未能開啟航拍模型。可切換至校園圖層，或開啟官方地圖。');
+      setStatus('航拍模型載入失敗。可改看校園變遷或官方地圖。');
       if (widget) {
         widget.destroy();
         widget = undefined;

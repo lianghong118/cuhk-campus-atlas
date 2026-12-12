@@ -349,12 +349,12 @@ function computeTrip(){
   const [a,b]=picks;
   if(a&&b){
     if((a.b&&a.b===b.b&&!a.reader&&!b.reader&&!a.link&&!b.link)||distance(a.point,b.point)<.5)pickNotice='起點與終點相同，請另選終點。';
-    else if(!a.snap||!b.snap)pickNotice=!a.snap?'起點附近沒有已收錄的步行線，這一端仍缺資料。':'終點附近沒有已收錄的步行線，這一端仍缺資料。';
+    else if(!a.snap||!b.snap)pickNotice=!a.snap?'起點附近未標步道。試選附近的路口。':'終點附近未標步道。試選附近的路口。';
     else {
       trip=(usingDrawn?null:curatedTrip(a.b,b.b))||outdoorTrip(a.snap,b.snap);
       if(!trip){
         tripGap=networkGap(a.snap,b.snap);
-        pickNotice=tripGap?.oneWay?'兩點在同一路網，但沿途有單向路段，暫無可走方向。':'兩點之間暫無已收錄的連通路線。';
+        pickNotice=tripGap?.oneWay?'這個方向受單向路段限制。試選其他入口。':'兩點之間暫無已收錄的連通路線。';
       }
       else if(trip.type==='outdoor'&&trip.length<.5){trip=null;pickNotice='兩點對應同一路網位置，請重新選點。';}
     }
@@ -535,8 +535,8 @@ function routeOptions(a,b,base){
     else {
       const inOnly=reverseClass&&liftByCode('H32')?.stops.some(s=>s.floor==='G/F'&&s.role==='in');
       options.push({id:'class',name:classRouteName,missing:[inOnly?
-        walkText('手繪圖把蒙民偉工程學大樓 G/F 標為只入，未核實可由此出樓，請選其他下山路線。',
-          '手绘图把蒙民伟工程学大楼 G/F 标为只入，未核实可由此出楼，请选其他下山路线。',
+        walkText('手繪圖把蒙民偉工程學大樓 G/F 標為只入。下山請選其他路線。',
+          '手绘图把蒙民伟工程学大楼 G/F 标为只入。下山请选其他路线。',
           'The drawing marks the G/F door of William M.W. Mong Engineering Building as entry only. Choose another downhill route.'):'經這些升降機的路段在手繪路網中未接通']});
     }
   }
@@ -605,7 +605,7 @@ function renderOptions(){
   if(missing.length){
     const list=document.createElement('ul');list.className='option-missing';
     for(const o of missing){const li=section('li',o.name);li.append('：'+o.missing.map(m=>t(m)).join('；'));list.append(li);}
-    box.append(section('p','未能計算，手繪路網尚欠：','fine'),list);
+    box.append(section('p','未接通的路段','fine'),list);
   }
 }
 // Frame a computed trip, or the two ends of a network gap, after a typed choice.
@@ -720,7 +720,7 @@ function refreshPlanner(){
     if(greenRoute)$('green-route').value=walkForGreen.routes.indexOf(greenRoute);
     const green=$('green-guide');
     green.replaceChildren(section('p',greenNote),section('p','李兆基樓 3/F 天橋與蒙民偉樓 7/F 是兩個不同的拍卡點。'),
-      section('p','綠色方格是 10 個拍卡點，只作定位；拍卡機運作、門禁及無障礙情況以現場為準。'),
+      section('p','綠色方格標出 10 個拍卡點。使用前請留意門禁、讀卡機和無障礙通道的現場指示。'),
       section('p','龔約翰學生中心已補錄 LG5/F 及 LG1/F 出入口。'),
       external('校方拍卡點',readerURL),document.createTextNode(' · '),external('校方步行圖',guideURL),document.createTextNode(' · '),external('jengmap','https://jengmap.com/'));
   }
@@ -739,7 +739,7 @@ function refreshPlanner(){
     const lines=[t('由{0}出發。',pickName(start)),...tripGuidance(trip),window.atlasTools?.arrival?.()||t('到達{0}。',pickName(end))];
     steps.replaceChildren(...lines.map(text=>{const li=document.createElement('li');li.textContent=capitalise(text);return li;}));
   }else if(tripGap&&!tripGap.oneWay){
-    summary.textContent=t('起點和終點位於兩段互不相連的步行網（{0} 及 {1} 個節點）。兩段最接近處相距約 {2} 米，見地圖紅圈；該處可能缺少樓梯、入口或天橋資料。',tripGap.sizes[0],tripGap.sizes[1],Math.round(tripGap.length));
+    summary.textContent=t('紅圈標出兩段步道的缺口，相距約 {0} 米。試選同一段步道上的位置。',Math.round(tripGap.length));
   }
   const compare=$('green-compare');compare.replaceChildren();
   if(greenRoute){
@@ -757,29 +757,24 @@ function refreshPlanner(){
   }else if(trip){
     const liftExample=picks[0]?.example&&picks[0].example===picks[1]?.example?collegeLinks[picks[0].example]:null;
     if(trip.classDemo){
-      evidence.textContent=trip.downhillDemo?trip.points.filter(isTransfer).map(p=>buildingName(walkOwners.get(p.code))).join(' → '):t('依次乘搭龐萬倫學生中心、龔約翰學生中心、蒙民偉工程學大樓及邵逸夫夫人樓的升降機。樓層及出入口來自本次手繪補錄。');
+      evidence.textContent=t('升降機樓層和出入口取自手繪路線。');
     }else if(trip.pondPavement){
-      evidence.textContent=walkText('沿現有步道至圖書館附近，入口待核。','沿现有步道至图书馆附近，入口待核。','Path to the library vicinity. Entrance unconfirmed.');
+      evidence.textContent=walkText('圖書館入口待核。','图书馆入口待核。','Library entrance unconfirmed.');
     }else if(trip.yasumoto){
       evidence.append(t('康本段參考地政總署三維行人道路網及善衡書院的步行指引，之後沿手繪路網前往新亞。'),' ',
         external('路線參考','https://www.shho.cuhk.edu.hk/sc/map-and-location/'));
     }else if(usingDrawn&&usesLeeFootbridge(trip)){
       evidence.textContent=t('李兆基樓升降機的樓層及出入口來自手繪補錄。3/F 天橋接聯合路，橋頭位置參考既有地圖。');
     }else if(liftExample)evidence.append(external('路線參考',liftExample.url));
-    else evidence.textContent=t(usingDrawn?'只沿手繪路網計算；樓宇端點取附近的手繪線，入口和室內樓層待核。':'沿已標示可步行的道路計算；樓宇端點取附近道路，入口和室內樓層待核。');
+    else evidence.textContent=t(usingDrawn?'手繪路線接到樓旁步道。入口及室內樓層待核。':'路線接到樓旁步道。入口及室內樓層待核。');
     if(trip.pondPavement&&picks.some(p=>p?.b?.code==='XMTRW'))evidence.append(walkText(
       ' 大學站西面首段沿用手繪線，銜接待核。',' 大学站西面首段沿用手绘线，衔接待核。',' The west station approach follows a sketch. Check the junction on site.'));
     if(trip.pondPavement)evidence.append(' ',external('© OpenStreetMap','https://www.openstreetmap.org/way/923320395'),walkText(
-      ' · 池旁路行人路依地圖線位，局部走向與銜接為估算。請按現場指示過路。',
-      ' · 池旁路人行道依地图线位，局部走向与衔接为估算。请按现场指示过路。',
-      ' · Mapped Pond Crescent footpath. Local alignment and joins are estimated. Follow crossing signs.'));
-    if(trip.shortLibraryJoin)evidence.append(' '+t('邵逸夫夫人樓天台往圖書館的一段含一處約 1 米的推算接駁，位置待核。'));
-    else if(trip.proposed)evidence.append(' '+t('路線用了 {0} 處推斷接駁（升降機停靠層或相距不足 5 米的線端），待確認。',trip.proposed));
-    if(trip.points.some(p=>p.deck==='mall-join'))evidence.append(' '+walkText(
-      '邵逸夫夫人樓北橋至百萬大道的高差接段待核，請按現場指示轉層。',
-      '邵逸夫夫人楼北桥至百万大道的高差接段待核，请按现场指示转层。',
-      'The level change from the Lady Shaw north bridge to the Mall needs confirmation. Follow signs on site.'));
-    for(const lift of trip.points.filter(isTransfer))evidence.append(' '+(walkOwners.get(lift.code)?buildingName(walkOwners.get(lift.code)):lift.name||t('升降機'))+' '+floorLabel(lift));
+      ' · 池旁路部分路段及接駁為估算。過路請看現場指示。',
+      ' · 池旁路部分路段及连接为估算。过路请看现场指示。',
+      ' · Parts of the Pond Crescent path are estimated. Follow crossing signs.'));
+    if(trip.shortLibraryJoin)evidence.append(' '+t('邵逸夫夫人樓天台至圖書館有約 1 米的推算接駁。'));
+    else if(trip.proposed)evidence.append(' '+t('沿途有 {0} 處推算接駁，涉及升降機停靠層或不足 5 米的缺口。',trip.proposed));
     if(trip.classDemo)evidence.append(' · ',external('路線參考','https://www.cuhk.edu.hk/ics/21c/media/articles/c196-202303005.pdf#page=4'));
   }
   window.atlasTools?.routeNotice();

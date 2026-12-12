@@ -9,7 +9,7 @@ const cache=new Map(), thumbs=new Map();
 const view={mode:'color',factor:1,cx:W/2,cy:H/2,district:'',place:'',q:''};
 let detailCode='H3';
 let width=1,height=1,ratio=1,raf=0,hitLabels=[],pins=new Map(),gesture=null;
-const descriptions={landmark:'依 OSM 幾何及校方照片補繪。',model:'地政總署紋理模型，已對應館冊。',volume:'依已知占地、高度和基底高程建立體量。立面與屋頂細節待核。',point:'僅沿用 Atlas 地點位置。',complex:'由同一建築群的實景模型一併呈現。',colocated:'此占地已有地政模型，模型與設施名稱的對應待核。'};
+const descriptions={landmark:'依 OSM 幾何及校方照片補繪。',model:'地政總署紋理模型，已對應館冊。',volume:'按占地、高度和基底標高建模。立面及屋頂待核。',point:'Atlas 地點標記。',complex:'由同一建築群的實景模型一併呈現。',colocated:'此占地已有地政模型，模型與設施名稱的對應待核。'};
 const modes={color:'實景紋理',bare:'隱藏樹木',relief:'地形白模'};
 const norm=s=>String(s||'').normalize('NFKC').toLowerCase().replace(/[\s·・（）()’'-]/g,'');
 function title(p){return p.name;}
@@ -179,7 +179,7 @@ $('h3mode').onclick=()=>{const toBare=$('h3img').getAttribute('src').includes('c
 $('model-count').textContent=ATLAS.models;
 $('coverage').textContent='圖中共 '+ATLAS.models+' 個實景紋理模型。索引有 '+ATLAS.places.length+' 個可定位設施，分布於 '+ATLAS.districts.length+' 個書院及分區。同一建築群可容納多個設施。';
 $('ground-note').textContent='逐段核對 '+ATLAS.groundQA.samples+' 個牆腳與渲染坡面的接點，'+ATLAS.groundQA.over50cm+' 處相差超過 0.5 米。局部坡面相對原網格最多下調 '+ATLAS.maxCut+' 米、上調 '+ATLAS.maxFill+' 米，這是地形重建差值。H32、H34、C38、C39B 的低層基座另外比對了 CSDI 占地與基底標高。';
-$('tree-note').textContent='植被採 OSM 林地與單樹、未圓湖原型的樹位和固定種子。保留 '+ATLAS.trees.shown+' 株示意樹；樹根貼坡，建築前方會縮小或略去整株樹。此取捨只用於插畫，逐株樹高與冠幅為示意。';
+$('tree-note').textContent='依 OSM 林地、單樹和未圓湖原型，按固定種子配置 '+ATLAS.trees.shown+' 株樹木。樹高及冠幅為示意，樓前部分樹木縮小或隱藏。';
 $('tile-note').textContent='整圖 '+W+' × '+H+' px。每張圖幅 1024 × 1024 px，重疊 512 px。三種底圖均逐像素核對重疊區及校園全圖，原尺寸已檢查樹木與建築的遮擋。';
 function localEvent(e){const r=canvas.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top];}
 function touchSummary(){

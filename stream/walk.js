@@ -1118,12 +1118,12 @@ function computeTrip(){
   const [a,b]=picks;
   if(a&&b){
     if((a.b&&a.b===b.b&&!a.reader&&!b.reader&&!a.link&&!b.link)||distance(a.point,b.point)<.5)pickNotice='起點與終點相同，請另選終點。';
-    else if(!a.snap||!b.snap)pickNotice=!a.snap?'起點附近沒有已收錄的步行線，這一端仍缺資料。':'終點附近沒有已收錄的步行線，這一端仍缺資料。';
+    else if(!a.snap||!b.snap)pickNotice=!a.snap?'起點附近未標步道。試選附近的路口。':'終點附近未標步道。試選附近的路口。';
     else {
       trip=(usingDrawn?null:curatedTrip(a.b,b.b))||outdoorTrip(a.snap,b.snap);
       if(!trip){
         tripGap=networkGap(a.snap,b.snap);
-        pickNotice=tripGap?.oneWay?'兩點在同一路網，但沿途有單向路段，暫無可走方向。':'兩點之間暫無已收錄的連通路線。';
+        pickNotice=tripGap?.oneWay?'這個方向受單向路段限制。試選其他入口。':'兩點之間暫無已收錄的連通路線。';
       }
       else if(trip.type==='outdoor'&&trip.length<.5){trip=null;pickNotice='兩點對應同一路網位置，請重新選點。';}
     }
@@ -1304,8 +1304,8 @@ function routeOptions(a,b,base){
     else {
       const inOnly=reverseClass&&liftByCode('H32')?.stops.some(s=>s.floor==='G/F'&&s.role==='in');
       options.push({id:'class',name:classRouteName,missing:[inOnly?
-        walkText('手繪圖把蒙民偉工程學大樓 G/F 標為只入，未核實可由此出樓，請選其他下山路線。',
-          '手绘图把蒙民伟工程学大楼 G/F 标为只入，未核实可由此出楼，请选其他下山路线。',
+        walkText('手繪圖把蒙民偉工程學大樓 G/F 標為只入。下山請選其他路線。',
+          '手绘图把蒙民伟工程学大楼 G/F 标为只入。下山请选其他路线。',
           'The drawing marks the G/F door of William M.W. Mong Engineering Building as entry only. Choose another downhill route.'):'經這些升降機的路段在手繪路網中未接通']});
     }
   }
@@ -1374,7 +1374,7 @@ function renderOptions(){
   if(missing.length){
     const list=document.createElement('ul');list.className='option-missing';
     for(const o of missing){const li=section('li',o.name);li.append('：'+o.missing.map(m=>t(m)).join('；'));list.append(li);}
-    box.append(section('p','未能計算，手繪路網尚欠：','fine'),list);
+    box.append(section('p','未接通的路段','fine'),list);
   }
 }
 // Frame a computed trip, or the two ends of a network gap, after a typed choice.
@@ -1489,7 +1489,7 @@ function refreshPlanner(){
     if(greenRoute)$('green-route').value=walkForGreen.routes.indexOf(greenRoute);
     const green=$('green-guide');
     green.replaceChildren(section('p',greenNote),section('p','李兆基樓 3/F 天橋與蒙民偉樓 7/F 是兩個不同的拍卡點。'),
-      section('p','綠色方格是 10 個拍卡點，只作定位；拍卡機運作、門禁及無障礙情況以現場為準。'),
+      section('p','綠色方格標出 10 個拍卡點。使用前請留意門禁、讀卡機和無障礙通道的現場指示。'),
       section('p','龔約翰學生中心已補錄 LG5/F 及 LG1/F 出入口。'),
       external('校方拍卡點',readerURL),document.createTextNode(' · '),external('校方步行圖',guideURL),document.createTextNode(' · '),external('jengmap','https://jengmap.com/'));
   }
@@ -1508,7 +1508,7 @@ function refreshPlanner(){
     const lines=[t('由{0}出發。',pickName(start)),...tripGuidance(trip),window.atlasTools?.arrival?.()||t('到達{0}。',pickName(end))];
     steps.replaceChildren(...lines.map(text=>{const li=document.createElement('li');li.textContent=capitalise(text);return li;}));
   }else if(tripGap&&!tripGap.oneWay){
-    summary.textContent=t('起點和終點位於兩段互不相連的步行網（{0} 及 {1} 個節點）。兩段最接近處相距約 {2} 米，見地圖紅圈；該處可能缺少樓梯、入口或天橋資料。',tripGap.sizes[0],tripGap.sizes[1],Math.round(tripGap.length));
+    summary.textContent=t('紅圈標出兩段步道的缺口，相距約 {0} 米。試選同一段步道上的位置。',Math.round(tripGap.length));
   }
   const compare=$('green-compare');compare.replaceChildren();
   if(greenRoute){
@@ -1526,29 +1526,24 @@ function refreshPlanner(){
   }else if(trip){
     const liftExample=picks[0]?.example&&picks[0].example===picks[1]?.example?collegeLinks[picks[0].example]:null;
     if(trip.classDemo){
-      evidence.textContent=trip.downhillDemo?trip.points.filter(isTransfer).map(p=>buildingName(walkOwners.get(p.code))).join(' → '):t('依次乘搭龐萬倫學生中心、龔約翰學生中心、蒙民偉工程學大樓及邵逸夫夫人樓的升降機。樓層及出入口來自本次手繪補錄。');
+      evidence.textContent=t('升降機樓層和出入口取自手繪路線。');
     }else if(trip.pondPavement){
-      evidence.textContent=walkText('沿現有步道至圖書館附近，入口待核。','沿现有步道至图书馆附近，入口待核。','Path to the library vicinity. Entrance unconfirmed.');
+      evidence.textContent=walkText('圖書館入口待核。','图书馆入口待核。','Library entrance unconfirmed.');
     }else if(trip.yasumoto){
       evidence.append(t('康本段參考地政總署三維行人道路網及善衡書院的步行指引，之後沿手繪路網前往新亞。'),' ',
         external('路線參考','https://www.shho.cuhk.edu.hk/sc/map-and-location/'));
     }else if(usingDrawn&&usesLeeFootbridge(trip)){
       evidence.textContent=t('李兆基樓升降機的樓層及出入口來自手繪補錄。3/F 天橋接聯合路，橋頭位置參考既有地圖。');
     }else if(liftExample)evidence.append(external('路線參考',liftExample.url));
-    else evidence.textContent=t(usingDrawn?'只沿手繪路網計算；樓宇端點取附近的手繪線，入口和室內樓層待核。':'沿已標示可步行的道路計算；樓宇端點取附近道路，入口和室內樓層待核。');
+    else evidence.textContent=t(usingDrawn?'手繪路線接到樓旁步道。入口及室內樓層待核。':'路線接到樓旁步道。入口及室內樓層待核。');
     if(trip.pondPavement&&picks.some(p=>p?.b?.code==='XMTRW'))evidence.append(walkText(
       ' 大學站西面首段沿用手繪線，銜接待核。',' 大学站西面首段沿用手绘线，衔接待核。',' The west station approach follows a sketch. Check the junction on site.'));
     if(trip.pondPavement)evidence.append(' ',external('© OpenStreetMap','https://www.openstreetmap.org/way/923320395'),walkText(
-      ' · 池旁路行人路依地圖線位，局部走向與銜接為估算。請按現場指示過路。',
-      ' · 池旁路人行道依地图线位，局部走向与衔接为估算。请按现场指示过路。',
-      ' · Mapped Pond Crescent footpath. Local alignment and joins are estimated. Follow crossing signs.'));
-    if(trip.shortLibraryJoin)evidence.append(' '+t('邵逸夫夫人樓天台往圖書館的一段含一處約 1 米的推算接駁，位置待核。'));
-    else if(trip.proposed)evidence.append(' '+t('路線用了 {0} 處推斷接駁（升降機停靠層或相距不足 5 米的線端），待確認。',trip.proposed));
-    if(trip.points.some(p=>p.deck==='mall-join'))evidence.append(' '+walkText(
-      '邵逸夫夫人樓北橋至百萬大道的高差接段待核，請按現場指示轉層。',
-      '邵逸夫夫人楼北桥至百万大道的高差接段待核，请按现场指示转层。',
-      'The level change from the Lady Shaw north bridge to the Mall needs confirmation. Follow signs on site.'));
-    for(const lift of trip.points.filter(isTransfer))evidence.append(' '+(walkOwners.get(lift.code)?buildingName(walkOwners.get(lift.code)):lift.name||t('升降機'))+' '+floorLabel(lift));
+      ' · 池旁路部分路段及接駁為估算。過路請看現場指示。',
+      ' · 池旁路部分路段及连接为估算。过路请看现场指示。',
+      ' · Parts of the Pond Crescent path are estimated. Follow crossing signs.'));
+    if(trip.shortLibraryJoin)evidence.append(' '+t('邵逸夫夫人樓天台至圖書館有約 1 米的推算接駁。'));
+    else if(trip.proposed)evidence.append(' '+t('沿途有 {0} 處推算接駁，涉及升降機停靠層或不足 5 米的缺口。',trip.proposed));
     if(trip.classDemo)evidence.append(' · ',external('路線參考','https://www.cuhk.edu.hk/ics/21c/media/articles/c196-202303005.pdf#page=4'));
   }
   window.atlasTools?.routeNotice();
@@ -1805,7 +1800,7 @@ const liftGuides={
     down:['由何善衡工程學大樓 5/F 平台經天橋進入蒙民偉工程學大樓 9/F。','乘快速升降機按地下（G/F）。','出升降機後往苗圃徑方向下山。']},
   H30:{up:['由國際生舍堂一側入口進入蒙民偉樓。','乘升降機按 7 樓。','出升降機穿過大樓，由新亞書院側出口離開，直行往新亞書院。往合一亭可出門右轉上坡。'],
     down:['由新亞書院一側在 7/F 進入蒙民偉樓。','乘升降機到地面入口層（社群資料稱地下，待核）。','出升降機後由國際生舍堂一側離開。']},
-  U11:{up:['由和聲書院一側 G/F 入口進入陳震夏宿舍。','乘快速升降機按 10 樓。','出升降機經陳橋，到湯若望宿舍一側的橋頭（橋頭不等於進入湯若望宿舍室內）。'],
+  U11:{up:['由和聲書院一側 G/F 入口進入陳震夏宿舍。','乘快速升降機按 10 樓。','出升降機後過陳橋，到湯若望宿舍旁的橋頭。'],
     down:['由湯若望宿舍一側橋頭經陳橋進入陳震夏宿舍 10/F。','乘升降機按 G/F。','出升降機由和聲書院一側 G/F 入口離開。']},
   C34B:{up:['由大學道旁行人路的入口進入五旬節會樓低座。','乘升降機按 4 樓。','出升降機經 4/F 天橋向西離開。'],
     down:['由西面天橋進入五旬節會樓低座 4/F。','乘升降機按地下（G/F）。','出升降機由大學道一側入口離開。']}
@@ -1930,14 +1925,16 @@ function liftSteps(p,before,after){
     const press=f=>{const m=String(f).match(/^(\d+)\/F$/i);return m?t('{0} 樓',m[1]):f;};
     const portLabel=(label,fallback)=>{
       const numbered=/^(出入口|入|出)(\d+)$/.exec(label||'');
-      return numbered?t(numbered[1]+'{0}',numbered[2]):t(label||fallback);
+      if(!numbered)return t(label||fallback);
+      const kind=numbered[1]==='出入口'?'出入口 {0}':numbered[1]==='入'?'入口 {0}':'出口 {0}';
+      return t(kind,numbered[2]);
     };
     // A hand-drawn side note describes an exit. Do not tell a traveller
     // entering on that side to head back to the same destination.
     const entrySide=p.entry.side&&!/往|天橋/.test(p.entry.side)?p.entry.side:'';
     const door=portLabel(p.entry.label,'入口');
     const entry=t('{0}（{1}）',entrySide?t('{0}（{1}）',t(entrySide),door):door,p.from||t('待核'));
-    return [t('在{0}：由{1}進升降機，按 {2}；由{3}出升降機{4}。',name,entry,press(p.to||'?'),portLabel(p.exit.label,'出口'),p.exit.side?t('，{0}',t(p.exit.side)):'')];
+    return [t('在{0}從{1}乘升降機到 {2}，經{3}離開{4}。',name,entry,press(p.to||'?'),portLabel(p.exit.label,'出口'),p.exit.side?t('，{0}',t(p.exit.side)):'')];
   }
   const exit=after?' '+t('出升降機後往{0}。',compass(bearing(p,after))):'';
   return [t(p.down?'在{0}乘升降機下行，{1} → {2}。':'在{0}乘升降機上行，{1} → {2}。',name,p.from||t('待核'),p.to||t('待核'))+exit];
@@ -1954,7 +1951,7 @@ function tripGuidance(trip){
     const p=pts[i];run.push(p);
     if(p.deck==='mall-join'){
       flush();
-      out.push(walkText('北橋與百萬大道之間有高差，轉層方式待核，請跟隨現場指示。','北桥与百万大道之间有高差，转层方式待核，请跟随现场指示。','There is a level change between the north bridge and the Mall. The transfer is unverified. Follow signs on site.'));
+      out.push(walkText('北橋與百萬大道有高差。轉層位置待核，請看路牌。','北桥与百万大道有高差。换层位置待核，请看路牌。','Follow signs between the north bridge and the Mall. The level change is unverified.'));
       heading=null;run=[p];continue;
     }
     if(p.yasumoto){
@@ -2158,8 +2155,8 @@ $('restart-route').onclick=startPlayback;
     ['季節','季节','Season'],['時間','时间','Time'],['跟隨現在','跟随现在','Now'],
     ['春','春','Spring'],['夏','夏','Summer'],['秋','秋','Autumn'],['冬','冬','Winter'],
     ['清晨','清晨','Dawn'],['白天','白天','Day'],['黃昏','黄昏','Dusk'],['夜晚','夜晚','Night'],
-    ['季節與時間只改變光線與植物顏色，作示意之用；樹木位置亦屬示意。','季节与时间只改变光线与植物颜色，作示意之用；树木位置亦属示意。',
-      'Season and time change only light and plant colours, for illustration. Tree positions are illustrative too.']
+    ['切換季節與時間，看看光影和樹色的變化。','切换季节与时间，看看光影和树色的变化。',
+      'Change the season and time to see the light and foliage shift.']
   ];
   for(const [zh,hans,en] of copy){atlasTranslations['zh-Hans'][zh]??=hans;atlasTranslations.en[zh]??=en;}
   const tr=value=>typeof t==='function'?t(value):value;
@@ -2296,7 +2293,7 @@ $('restart-route').onclick=startPlayback;
   addEventListener('resize',place);place();
   function localize(){
     for(const node of panel.querySelectorAll('[data-source]'))node.textContent=tr(node.dataset.source);
-    panel.title=tr('季節與時間只改變光線與植物顏色，作示意之用；樹木位置亦屬示意。');
+    panel.title=tr('切換季節與時間，看看光影和樹色的變化。');
   }
   function update(){
     const {season,time}=resolved();
@@ -2328,7 +2325,7 @@ $('restart-route').onclick=startPlayback;
      'Drag to look · W/S or ↑/↓ move · A/D or ←/→ strafe · E/Q up/down · Shift faster · Esc exit'],
     ['拖動看四周 · 用下方按鈕前進、後退和升降','拖动看四周 · 用下方按钮前进、后退和升降','Drag to look · use the buttons to move'],
     ['正在載入實景模型…','正在载入实景模型…','Loading the 3D model…'],
-    ['穿梭需要實景立面；請切回「現況」及「地形與樓宇」配色。','穿梭需要实景立面；请切回「现况」及「地形与楼宇」配色。','Fly mode needs the 3D model: switch back to the present-day terrain view.']
+    ['選「現況」和「地形與樓宇」開始穿梭。','选“现况”和“地形与楼宇”开始穿梭。','To fly, choose the present day and Terrain and buildings.']
   ];
   for(const [zh,hans,en] of copy){atlasTranslations['zh-Hans'][zh]??=hans;atlasTranslations.en[zh]??=en;}
   const tr=v=>typeof t==='function'?t(v):v;
@@ -2445,7 +2442,7 @@ $('restart-route').onclick=startPlayback;
     window.rehearsal?.stop();
     if(typeof resetRoutePlayback==='function')resetRoutePlayback();
     if(typeof setFacade==='function'&&!facadeWanted)setFacade(true);
-    if(typeof facadeAllowed==='function'&&!facadeAllowed()){alert(tr('穿梭需要實景立面；請切回「現況」及「地形與樓宇」配色。'));return}
+    if(typeof facadeAllowed==='function'&&!facadeAllowed()){alert(tr('選「現況」和「地形與樓宇」開始穿梭。'));return}
     active=true;map.classList.add('flying');hud.hidden=false;localize();
     if(!(await waitReady())){close();return}
     if(!active||id!==session||!facadeLayer.nature){if(active&&id===session)close();return}

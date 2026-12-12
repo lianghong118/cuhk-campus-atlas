@@ -9,7 +9,14 @@
   const note=document.createElement('p');note.id='rehearsal-note';panel.after(note);
   const hud=document.createElement('div');hud.id='rehearsal';hud.hidden=true;
   hud.innerHTML=`<canvas id="walk-view" aria-hidden="true"></canvas>
-    <div class="walk-top"><div><small id="walk-kind"></small><strong id="walk-cue"></strong><span id="walk-target"></span></div><div class="walk-actions"><button id="walk-layer"></button><button id="walk-exit"></button></div></div>
+    <div class="walk-top"><div><small id="walk-kind"></small><strong id="walk-cue"></strong><span id="walk-target"></span></div><div class="walk-actions"><button id="walk-layer"></button><button id="walk-exit"></button></div>
+    <section class="walk-lens">
+      <label id="walk-camera">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 6h3l2-3h6l2 3h3a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2Z"/><circle cx="12" cy="13" r="4"/></svg>
+        <select id="walk-angle"></select>
+      </label>
+      <div class="walk-zoom"><button id="walk-out">−</button><button id="walk-reset">100%</button><button id="walk-in">+</button></div>
+    </section></div>
     <div id="walk-stops"></div>
     <div class="walk-bottom"><div class="walk-readout"><span id="walk-done"></span><label class="lift-auto"><input type="checkbox" id="walk-pause-lift" checked><span id="walk-pause-label"></span></label><span id="walk-left"></span></div>
     <input type="range" id="walk-progress" min="0" max="10000" value="0">
@@ -18,6 +25,48 @@
   map.append(hud);
   const layer=$('walk-view'),g=layer.getContext('2d'),bar=$('walk-progress');
   let run=null,raf=0;
+  const angles=$('walk-angle'),zoomSteps=[.65,.8,1,1.25,1.5,1.75,2,2.25,2.5];
+  const minZoom=zoomSteps[0],maxZoom=zoomSteps.at(-1);
+  const presets={follow:0,above:0,left:Math.PI/3,right:-Math.PI/3};
+  function zoomTo(value){
+    if(!run||!Number.isFinite(value))return;
+    run.zoom=clamp(value,minZoom,maxZoom);
+    write('walk-reset',Math.round(run.zoom*100)+'%');
+    $('walk-in').disabled=run.zoom>=maxZoom;
+    $('walk-out').disabled=run.zoom<=minZoom;
+    // Batch trackpad and pinch events into the next animation frame, even on pause.
+    run.dirty=true;
+  }
+  function perspectiveChange(){
+    if(!run)return;
+    // The clearance profile belongs to one viewing direction.
+    run.angle=angles.value;run.profile.clear();run.cam.distance=null;
+    run.dirty=true;
+  }
+  angles.onchange=perspectiveChange;
+  $('walk-in').onclick=()=>zoomTo(zoomSteps.find(z=>z>run.zoom+.005)??maxZoom);
+  $('walk-out').onclick=()=>zoomTo(zoomSteps.findLast(z=>z<run.zoom-.005)??minZoom);
+  $('walk-reset').onclick=()=>zoomTo(1);
+  function overMap(target){return target===hud||target===layer}
+  hud.addEventListener('wheel',e=>{
+    if(!run||!overMap(e.target)||!e.deltaY)return;
+    e.preventDefault();
+    const pixels=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?layer.clientHeight:1);
+    zoomTo(run.zoom*Math.exp(clamp(-pixels*(e.ctrlKey ? .009 : .002),-.32,.32)));
+  },{passive:false});
+  let pinch=null;
+  function pinchSpan([a,b]){return Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)}
+  hud.addEventListener('touchstart',e=>{
+    pinch=null;
+    if(!run||e.touches.length!==2||!Array.from(e.touches).every(t=>overMap(t.target)))return;
+    e.preventDefault();
+    pinch={span:Math.max(1,pinchSpan(e.touches)),zoom:run.zoom};
+  },{passive:false});
+  hud.addEventListener('touchmove',e=>{
+    if(!pinch||e.touches.length!==2)return;
+    e.preventDefault();zoomTo(pinch.zoom*pinchSpan(e.touches)/pinch.span);
+  },{passive:false});
+  for(const evt of ['touchend','touchcancel'])hud.addEventListener(evt,()=>{pinch=null});
   const title=p=>walkOwners.get(p.code)?buildingName(walkOwners.get(p.code)):p.name||p.code||t(p.kind==='level'?'樓層轉換中':'升降機');
   const floors=p=>p.from&&p.to?p.from+' → '+p.to:tr('樓層待核','楼层待核','Floors unconfirmed');
   const write=(id,value)=>{const el=$(id);if(el.textContent!==value)el.textContent=value};
@@ -25,9 +74,14 @@
     if(run)stop();
     write('rehearse',tr('沿途試走','沿途试走','Rehearse'));
     quick.textContent='▶ '+button.textContent;
-    note.textContent=tr('到升降機時，按目標樓層繼續。室內或遮擋處顯示平面示意。路線僅供預習，請核對現場指示及門禁。',
-      '到电梯口时，按目标楼层继续。室内或遮挡处显示平面示意。路线仅供预习，请核对现场指示及门禁。',
-      'At lifts, tap the destination floor to continue. Indoors and obstructions use a plan. Indicative only. Check access, signs and lift service on site.');
+    note.textContent=tr('按 ＋／− 或雙指縮放。切到 3D 可選視角。遇到升降機，按目標樓層繼續。',
+      '按 ＋／− 或双指缩放。切到 3D 可选视角。遇到电梯，按目标楼层继续。',
+      'Pinch or use + / − to zoom. Choose a view in 3D. At lifts, tap your floor to continue.');
+    const names=[tr('空中跟隨','空中跟随','Follow'),tr('正上方','正上方','Top down'),tr('左側','左侧','Left side'),tr('右側','右侧','Right side')];
+    angles.replaceChildren(...Object.keys(presets).map((k,i)=>new Option(names[i],k)));
+    for(const [el,label] of [[angles,tr('切換視角','切换视角','Camera angle')],[$('walk-in'),tr('放大','放大','Zoom in')],[$('walk-out'),tr('縮小','缩小','Zoom out')],[$('walk-reset'),tr('還原縮放','还原缩放','Reset zoom')]]){
+      el.title=label;el.setAttribute('aria-label',label);
+    }
     write('walk-pause-label',tr('升降機前暫停','电梯口暂停','Pause at lifts'));
     write('walk-exit',tr('退出試走','退出试走','Exit'));
     write('walk-next',tr('下一站','下一站','Next'));
@@ -38,7 +92,7 @@
   function stop(){
     if(!run)return;
     cancelAnimationFrame(raf);if(run.perspective)facadeLayer.setFly(null);
-    run=null;hud.hidden=true;map.classList.remove('rehearsing');
+    pinch=null;run=null;hud.hidden=true;map.classList.remove('rehearsing');
     syncPlaybackControls();atlasTools.sync();redraw();
   }
   function makeStops(){
@@ -69,6 +123,8 @@
     const stops=samples.filter(s=>s.transfer);
     const boundaries=samples.filter(s=>s.transfer||s.uncertain);
     run={samples,stops,boundaries,length,total,at:0,last:performance.now(),playing:true,cam:{fov:1.02,walk:true},perspective:false};
+    run.angle=angles.value=resume?.angle||'follow';
+    zoomTo(resume?.zoom??1);
     if(resume&&Number.isFinite(resume.at)){
       run.at=Math.min(total,resume.at);run.playing=resume.playing;
     }
@@ -77,7 +133,7 @@
     $('play-route').disabled=true;button.disabled=true;
     makeStops();atlasTools.sync();
     write('walk-layer',flatMap?'3D':'2D');
-    $('walk-layer').title=flatMap?tr('切至空中跟隨','切至空中跟随','Follow from above'):tr('切至平面圖','切至平面图','Use plan');
+    $('walk-layer').title=flatMap?tr('切至立體地圖','切至立体地图','Switch to 3D'):tr('切至平面圖','切至平面图','Use plan');
     map.scrollIntoView({block:'nearest'});paint();raf=requestAnimationFrame(tick);
   }
   function seek(t,pause=false){
@@ -104,7 +160,7 @@
       if(stopAt)run.playing=false;
       if(run.at===run.total)run.playing=false;
       paint();
-    }else if(facadeLayer.revision!==run.revision||facadeLayer.error!==run.error||
+    }else if(run.dirty||facadeLayer.revision!==run.revision||facadeLayer.error!==run.error||
              layer.clientWidth!==run.width||layer.clientHeight!==run.height)paint();
     if(run){run.last=now;raf=requestAnimationFrame(tick)}
   }
@@ -142,14 +198,16 @@
   // guidance, and use a longer direction baseline only for the camera.
   const flightHeight=14;
   function heading(d,lo,hi,fallback){
+    if(run.angle==='above')return -Math.PI/2;
     const back=sample(Math.max(lo,d-7)),front=sample(Math.min(hi,d+11));
     const dx=front[0]-back[0],dy=front[1]-back[1];
-    return Math.hypot(dx,dy)>1?Math.atan2(dy,dx):fallback;
+    return Math.hypot(dx,dy)>1?Math.atan2(dy,dx)+presets[run.angle]:fallback;
   }
   // Restrict the entire sight line, including the space behind the walker.
   // Retract towards an overhead view instead of flying through a façade.
   function setback(p,z,yaw){
     const dx=Math.cos(yaw),dy=Math.sin(yaw);
+    if(run.angle==='above')return 0;
     let limit=flightHeight*.76;
     for(let k=.5;k<=limit+.5;k+=.5){
       const roof=facadeLayer.nature.walkAt(p[0]-dx*k,p[1]-dy*k,.22);
@@ -158,7 +216,7 @@
     return limit;
   }
   function follow(p,d,bearing){
-    if(run.revision!==facadeLayer.revision)run.profile=new Map();
+    if(!run.profile||run.revision!==facadeLayer.revision)run.profile=new Map();
     run.revision=facadeLayer.revision;run.error=facadeLayer.error;
     const ready=!flatMap&&facadeWanted&&facadeLayer.walkReady(p[0],p[1]);
     if(!ready||!facadeLayer.nature||run.step.transfer||run.step.uncertain||run.at>=run.total)return false;
@@ -171,7 +229,7 @@
     cam.until=hi;
     let clearStart=lo,clearEnd=hi;
     const delta=run.perspective&&cam.distance!=null?d-cam.distance:Infinity;
-    let yaw=heading(d,lo,hi,bearing);
+    let yaw=heading(d,lo,hi,bearing+presets[run.angle]);
     if(delta>=0&&delta<7){
       const turn=yaw-cam.yaw;
       yaw=cam.yaw+clamp(Math.atan2(Math.sin(turn),Math.cos(turn)),-.12*delta,.12*delta);
@@ -208,7 +266,12 @@
     cam.distance=d;cam.boom=boom;cam.yaw=yaw;
     cam.excludeTrees??=blockedTrees();
     cam.pos=[p[0]-Math.cos(yaw)*boom,p[1]-Math.sin(yaw)*boom,base+flightHeight];
-    cam.pitch=-Math.atan2(flightHeight,boom)+(layer.clientWidth<500?.075:.15);
+    // Optical zoom keeps the same sight line and obstacle clearance. Scale
+    // the framing offset with the lens so the position marker stays in view.
+    cam.fov=2*Math.atan(Math.tan(.51)/run.zoom);
+    // Leave a small horizontal component for the north-up view matrix.
+    const lead=run.angle==='follow'?(layer.clientWidth<500 ? .075 : .15):.035;
+    cam.pitch=run.angle==='above'?-Math.PI/2+.0001:-Math.atan2(flightHeight,boom)+lead/run.zoom;
     if(!run.perspective||run.width!==layer.clientWidth||run.height!==layer.clientHeight)facadeLayer.setFly(cam);
     else facadeLayer.paintNow();
     return true;
@@ -257,9 +320,12 @@
     g.shadowBlur=0;g.fillStyle='#c14d17';g.fill();g.restore();
   }
   function plan(p,d,yaw,w,h,small){
-    const size=small?Math.min(168,w*.34,h*.31):Math.min(w,h);
-    const cx=small?w-size/2-13:w/2,cy=small?h-size/2-(w<500&&run.stops.length?144:116):h*.49;
-    const scale=size/(small?95:145),xy=([x,y])=>[cx+(x-p[0])*scale,cy+(y-p[1])*scale];
+    const bottom=w<=640&&run.stops.length?150:116;
+    const size=small?Math.min(168,w*.34,h*.31,Math.max(65,h-bottom-184)):Math.min(w,h);
+    // The right camera sends the route towards the right edge of a phone.
+    const inset=size/2+13,swap=w<=640&&run.angle==='right';
+    const cx=small?(swap?inset:w-inset):w/2,cy=small?h-size/2-bottom:h*.49;
+    const scale=small?size/95:size*run.zoom/145,xy=([x,y])=>[cx+(x-p[0])*scale,cy+(y-p[1])*scale];
     g.save();g.beginPath();
     if(small)g.roundRect(cx-size/2,cy-size/2,size,size,12);else g.rect(0,0,w,h);
     g.fillStyle='#e6ecd9';g.fill();
@@ -306,7 +372,7 @@
   function cue(s,d,yaw,next){
     if(run.at===run.total)return atlasTools.arrival()||tr('到達終點','到达终点','Arrived')+' · '+pickName(picks[1]);
     if(s.transfer)return title(s.transfer)+' · '+floors(s.transfer);
-    if(s.uncertain)return tr('接駁待核 · 按現場指示','连接待核 · 按现场指示','Unverified connection · Check signs');
+    if(s.uncertain)return tr('接駁待核 · 看路牌','连接待核 · 看路牌','Unverified link · Follow signs');
     if(s.kind==='stairs')return t('行樓梯');
     if(s.kind==='bridge')return t('過天橋');
     if(s.kind==='escalator')return tr('乘扶手電梯','乘扶手电梯','Escalator');
@@ -318,6 +384,7 @@
   }
   function paint(){
     if(!run)return;
+    run.dirty=false;
     const {samples,at:time,total,stops}=run;
     const s=run.step=samples.find(s=>s.end>time)||samples.at(-1),f=clamp((time-s.start)/(s.end-s.start),0,1),p=at(s,f);
     const d=run.metres=s.distance+s.metres*f,ahead=sample(d+6),back=sample(Math.max(0,d-1.5));
@@ -334,11 +401,12 @@
     g.setTransform(ratio,0,0,ratio,0,0);g.clearRect(0,0,w,h);if(perspective)trail(w,h,p,d);plan(p,d,yaw,w,h,perspective);
     const landing=s.transfer&&!run.playing&&f<.002;
     const kind=s.transfer?tr('第 '+(stops.indexOf(s)+1)+' 站 · 換層','第 '+(stops.indexOf(s)+1)+' 站 · 换层','Stop '+(stops.indexOf(s)+1)+' · Floors'):
-      perspective?(facadeLayer.ready?tr('3D · 空中跟隨','3D · 空中跟随','3D · Aerial follow'):tr('3D · 空中預覽','3D · 空中预览','3D · Aerial preview')):
+      perspective?(facadeLayer.ready?'3D · '+(run.angle==='follow'?tr('空中跟隨','空中跟随','Aerial follow'):angles.selectedOptions[0].text):tr('3D · 空中預覽','3D · 空中预览','3D · Aerial preview')):
       flatMap?tr('2D · 正北向上','2D · 正北向上','2D · North up'):
       facadeLayer.error?tr('3D 暫不可用 · 平面圖','3D 暂不可用 · 平面图','3D offline · Plan'):
       facadeWanted&&!facadeLayer.ready?tr('3D 載入中 · 先看平面圖','3D 载入中 · 先看平面图','Loading 3D · Plan'):
-      tr('平面示意','平面示意','Plan view');
+      tr('平面圖','平面图','Plan view');
+    $('walk-camera').hidden=flatMap||!!s.transfer||time===total;
     hud.dataset.view=s.transfer?'transfer':perspective?'perspective':'plan';
     write('walk-kind',kind+(s.transfer&&!landing?' · '+(s.transfer.down?'↓ ':'↑ ')+Math.floor(f*100)+'%':''));
     write('walk-cue',cue(s,d,yaw,next));
@@ -376,7 +444,7 @@
   $('walk-layer').onclick=()=>atlasTools.dimension(!flatMap);
   $('walk-exit').onclick=stop;button.onclick=quick.onclick=()=>start();
   document.addEventListener('keydown',e=>{if(!run)return;if(e.key==='Escape')stop()});
-  window.rehearsal={start,stop,localize,get snapshot(){return run&&{at:run.at,playing:run.playing}},get active(){return !!run}};
+  window.rehearsal={start,stop,localize,get snapshot(){return run&&{at:run.at,playing:run.playing,angle:run.angle,zoom:run.zoom}},get active(){return !!run}};
   localize();syncPlaybackControls();
   if(linkParams.get('start')==='1'&&trip?.points?.length&&mode==='route'){
     start();

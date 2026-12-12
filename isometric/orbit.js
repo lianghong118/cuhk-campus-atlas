@@ -75,9 +75,9 @@ async function init(){
  const query=new URLSearchParams(location.search),caseId=query.get('case');
  if(caseId){const res=await fetch('evidence/14-model-review.json',{cache:'no-store'});if(!res.ok)throw Error('接點記錄未載入');reviewCases=(await res.json()).items}
  if(caseId&&reviewCases.some(r=>r.model===caseId))focusCase(caseId);else focus(query.get('place')||'');
- const accessId=query.get('accessCase');if(accessId){const r=await fetch('evidence/campus-access/review.json',{cache:'no-store'});if(r.ok){const row=(await r.json()).items.find(v=>v.id===accessId);if(row){el('card').hidden=false;el('title').textContent=row.name;el('note').textContent=row.status+'：'+row.note;el('note').classList.toggle('flag',/待核|衝突/.test(row.status));el('evidence').href='access.html';el('evidence').textContent='查看全校排查清單 ↗';history.replaceState(null,'',location.pathname+'?place='+encodeURIComponent(row.place)+'&accessCase='+encodeURIComponent(accessId));}}}
+ const accessId=query.get('accessCase');if(accessId){const r=await fetch('evidence/campus-access/review.json',{cache:'no-store'});if(r.ok){const row=(await r.json()).items.find(v=>v.id===accessId);if(row){el('card').hidden=false;el('title').textContent=row.name;el('note').textContent=row.status+' · '+row.note;el('note').classList.toggle('flag',/待核|衝突/.test(row.status));el('evidence').href='access.html';el('evidence').textContent='查看全校排查清單 ↗';history.replaceState(null,'',location.pathname+'?place='+encodeURIComponent(row.place)+'&accessCase='+encodeURIComponent(accessId));}}}
  canvas.dataset.ready='true';
- if(typeof DecompressionStream!=='undefined')createAtlasHD(gl,schedule,el('hd-status')).then(hd=>{engine.hd=hd;schedule()}).catch(e=>{el('hd-status').textContent='高清紋理暫未載入；基礎模型可繼續使用';console.warn(e)});
+ if(typeof DecompressionStream!=='undefined')createAtlasHD(gl,schedule,el('hd-status')).then(hd=>{engine.hd=hd;schedule()}).catch(e=>{el('hd-status').textContent='目前顯示基礎紋理。';console.warn(e)});
 }
 function axes(){
  const y=camera.yaw*Math.PI/180,p=camera.pitch*Math.PI/180,c=Math.cos(y),s=Math.sin(y),h=Math.cos(p),v=Math.sin(p);
@@ -132,7 +132,7 @@ function focus(key,resetDirection=true){
   el('title').textContent=p.name;el('note').textContent=p.note||({H3A:'按校方實物圖重建拆網後白色外牆與橫窗；保留原模型幾何。',N12:'按已知占地、基底和高度建模；白色窗列參考新亞宿舍落成照片，分翼與連橋參考正射影像，橋底及各翼分層高度為示意。',C31:'原模型標高保留，可繞到背坡比較牆腳及屋頂。'}[p.key])||p.en;
   el('evidence').href='review.html?place='+encodeURIComponent(p.key);
  }else fit();
- const con=(ATLAS.connections||[]).find(r=>r.key===key);el('access-select').value=con?key:'';el('connection-note').textContent=con?con.elevationBasis+' 門框為入口識別標記，並非實測門形。':'點選連橋可近看入口、橋面及下層空間。門框為入口識別標記，並非實測門形。';
+ const con=(ATLAS.connections||[]).find(r=>r.key===key);el('access-select').value=con?key:'';el('connection-note').textContent=con?con.elevationBasis+' 門框標示入口位置。':'選擇連橋，查看橋面和橋下空間。門框標示入口位置。';
  const suffix=p?'?place='+encodeURIComponent(p.key):'';el('fixed').href='index.html'+suffix;history.replaceState(null,'',location.pathname+suffix);schedule();
 }
 function focusCase(id,close=false){

@@ -16,7 +16,7 @@ const liftGuides={
     down:['由何善衡工程學大樓 5/F 平台經天橋進入蒙民偉工程學大樓 9/F。','乘快速升降機按地下（G/F）。','出升降機後往苗圃徑方向下山。']},
   H30:{up:['由國際生舍堂一側入口進入蒙民偉樓。','乘升降機按 7 樓。','出升降機穿過大樓，由新亞書院側出口離開，直行往新亞書院。往合一亭可出門右轉上坡。'],
     down:['由新亞書院一側在 7/F 進入蒙民偉樓。','乘升降機到地面入口層（社群資料稱地下，待核）。','出升降機後由國際生舍堂一側離開。']},
-  U11:{up:['由和聲書院一側 G/F 入口進入陳震夏宿舍。','乘快速升降機按 10 樓。','出升降機經陳橋，到湯若望宿舍一側的橋頭（橋頭不等於進入湯若望宿舍室內）。'],
+  U11:{up:['由和聲書院一側 G/F 入口進入陳震夏宿舍。','乘快速升降機按 10 樓。','出升降機後過陳橋，到湯若望宿舍旁的橋頭。'],
     down:['由湯若望宿舍一側橋頭經陳橋進入陳震夏宿舍 10/F。','乘升降機按 G/F。','出升降機由和聲書院一側 G/F 入口離開。']},
   C34B:{up:['由大學道旁行人路的入口進入五旬節會樓低座。','乘升降機按 4 樓。','出升降機經 4/F 天橋向西離開。'],
     down:['由西面天橋進入五旬節會樓低座 4/F。','乘升降機按地下（G/F）。','出升降機由大學道一側入口離開。']}
@@ -141,14 +141,16 @@ function liftSteps(p,before,after){
     const press=f=>{const m=String(f).match(/^(\d+)\/F$/i);return m?t('{0} 樓',m[1]):f;};
     const portLabel=(label,fallback)=>{
       const numbered=/^(出入口|入|出)(\d+)$/.exec(label||'');
-      return numbered?t(numbered[1]+'{0}',numbered[2]):t(label||fallback);
+      if(!numbered)return t(label||fallback);
+      const kind=numbered[1]==='出入口'?'出入口 {0}':numbered[1]==='入'?'入口 {0}':'出口 {0}';
+      return t(kind,numbered[2]);
     };
     // A hand-drawn side note describes an exit. Do not tell a traveller
     // entering on that side to head back to the same destination.
     const entrySide=p.entry.side&&!/往|天橋/.test(p.entry.side)?p.entry.side:'';
     const door=portLabel(p.entry.label,'入口');
     const entry=t('{0}（{1}）',entrySide?t('{0}（{1}）',t(entrySide),door):door,p.from||t('待核'));
-    return [t('在{0}：由{1}進升降機，按 {2}；由{3}出升降機{4}。',name,entry,press(p.to||'?'),portLabel(p.exit.label,'出口'),p.exit.side?t('，{0}',t(p.exit.side)):'')];
+    return [t('在{0}從{1}乘升降機到 {2}，經{3}離開{4}。',name,entry,press(p.to||'?'),portLabel(p.exit.label,'出口'),p.exit.side?t('，{0}',t(p.exit.side)):'')];
   }
   const exit=after?' '+t('出升降機後往{0}。',compass(bearing(p,after))):'';
   return [t(p.down?'在{0}乘升降機下行，{1} → {2}。':'在{0}乘升降機上行，{1} → {2}。',name,p.from||t('待核'),p.to||t('待核'))+exit];
@@ -165,7 +167,7 @@ function tripGuidance(trip){
     const p=pts[i];run.push(p);
     if(p.deck==='mall-join'){
       flush();
-      out.push(walkText('北橋與百萬大道之間有高差，轉層方式待核，請跟隨現場指示。','北桥与百万大道之间有高差，转层方式待核，请跟随现场指示。','There is a level change between the north bridge and the Mall. The transfer is unverified. Follow signs on site.'));
+      out.push(walkText('北橋與百萬大道有高差。轉層位置待核，請看路牌。','北桥与百万大道有高差。换层位置待核，请看路牌。','Follow signs between the north bridge and the Mall. The level change is unverified.'));
       heading=null;run=[p];continue;
     }
     if(p.yasumoto){
