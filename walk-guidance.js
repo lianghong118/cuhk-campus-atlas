@@ -22,6 +22,10 @@ const liftGuides={
     down:['由西面天橋進入五旬節會樓低座 4/F。','乘升降機按地下（G/F）。','出升降機由大學道一側入口離開。']}
 };
 
+function walkingRise(a,b){
+  const z=p=>p.survey||p.approachHeight||p.yasumoto?p.z:ground(p.x,p.y)+.7;
+  return (z(b)-z(a))/1.15;
+}
 function walkSummary(points){
   let walk=0,climb=0,descent=0,stairs=0,lifts=isTransfer(points[0])?1:0,bridges=0,last='';
   for(let i=1;i<points.length;i++){
@@ -31,7 +35,7 @@ function walkSummary(points){
     if(type!==last&&type==='bridge')bridges++;
     last=type;
     if(type!=='bridge'&&!a.deck&&!b.deck&&!isTransfer(a)&&!isTransfer(b)){
-      const dz=(a.yasumoto&&b.yasumoto?b.z-a.z:ground(b.x,b.y)-ground(a.x,a.y))/1.15;
+      const dz=walkingRise(a,b);
       if(dz>0)climb+=dz;else descent-=dz;
     }
     if(isTransfer(b))lifts++;
@@ -90,7 +94,7 @@ function runLegs(run){
       if(type==='bridge')leg.bridgeLen+=len;
       last=type;
       if(type!=='bridge'&&!a.deck&&!b.deck&&!isTransfer(a)&&!isTransfer(b)){
-        const dz=(a.yasumoto&&b.yasumoto?b.z-a.z:ground(b.x,b.y)-ground(a.x,a.y))/1.15;
+        const dz=walkingRise(a,b);
         if(dz>0)leg.climb+=dz;else leg.descent-=dz;
       }
     }
@@ -197,7 +201,24 @@ function tripGuidance(trip){
     if(run.length>1){const r=runSteps(run,heading);out.push(...r.steps);heading=r.heading;}
   };
   for(let i=1;i<pts.length;i++){
-    const p=pts[i];run.push(p);
+    const p=pts[i],prev=pts[i-1];
+    // These flags describe the incoming edge. Announce before traversing it
+    // in either direction. Adjacent crossing / refuge segments share a cue.
+    if(p.surveyId&&((p.crossing&&!prev.crossing)||(p.uncertainLevel&&!prev.uncertainLevel))){
+      flush();run=[prev];
+      out.push(p.crossing?walkText('前方有過路處或車輛出入口，請按現場指示通行。',
+        '前方有过路处或车辆出入口，请按现场指示通行。','Crossing or driveway ahead. Follow signs on site.'):
+        walkText('前方步道高差較大，轉層方式待核。','前方步道高差较大，换层方式待核。',
+          'Level change ahead. The connection between levels is unverified.'));
+    }
+    if(p.viaProposed&&(p.survey||prev.survey)){
+      flush();run=[p];heading=null;
+      out.push(walkText('此處為手繪線與行人路網的推定接駁，請核對路牌。',
+        '此处为手绘线与行人路网的推定连接，请核对路牌。',
+        'The junction between the drawing and mapped path is inferred. Check signs here.'));
+      continue;
+    }
+    run.push(p);
     if(p.deck==='mall-join'){
       flush();
       out.push(walkText('北橋與百萬大道有高差。轉層位置待核，請看路牌。','北桥与百万大道有高差。换层位置待核，请看路牌。','Follow signs between the north bridge and the Mall. The level change is unverified.'));

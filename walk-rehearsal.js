@@ -162,9 +162,22 @@
       total+=s.transfer?Math.max(14,8+s.length/verticalExaggeration/1.8):Math.max(.08,s.metres/(s.kind==='stairs'?.75:1.32));
       s.end=total;
     }
+    // One stable camera axis per continuous deck, including curved crossings.
+    // Do not extrapolate it through unverified joins or into a lift.
+    let span=null;
+    for(const s of samples){
+      if(s.kind!=='bridge'||s.uncertain||s.transfer){span=null;continue}
+      if(!span)span={start:s.distance,a:s.a};
+      span.b=s.b;span.end=s.distance+s.metres;s.span=span;
+    }
     const stops=samples.filter(s=>s.transfer);
     const boundaries=samples.filter(s=>s.transfer||s.uncertain);
     run={samples,stops,boundaries,length,total,at:0,last:performance.now(),playing:true,cam:{fov:1.02,walk:true},perspective:false};
+    // A short bridge can end before its surroundings arrive at 6×. Start
+    // paused on the deck, even on a cold link, with the plan available now.
+    if(!resume&&!flatMap&&picks[0]?.crossing&&picks[0].crossing.pair===picks[1]?.crossing?.pair){
+      run.at=Math.min(total*.08,.35);run.playing=false;
+    }
     run.orbit=resume?.orbit??null;run.planAngle=resume?.planAngle??0;run.stride=0;
     run.angle=angles.value=resume?.angle||'follow';
     zoomTo(resume?.zoom??1);
@@ -206,7 +219,7 @@
       if(stopAt)run.playing=false;
       if(run.at===run.total)run.playing=false;
       paint();
-    }else if(run.dirty||run.baseReady!==atlasGround.loaded||facadeLayer.revision!==run.revision||facadeLayer.error!==run.error||
+    }else if(run.dirty||run.step?.span&&run.perspective&&run.cam.treeCount!==(facadeLayer.forest?.trees?.length||0)||run.baseReady!==atlasGround.loaded||facadeLayer.revision!==run.revision||facadeLayer.error!==run.error||
              layer.clientWidth!==run.width||layer.clientHeight!==run.height)paint();
     if(run){run.last=now;raf=requestAnimationFrame(tick)}
   }
@@ -230,8 +243,9 @@
   function blockedTrees(){
     const excluded=new Set(),trees=facadeLayer.forest?.trees||[];
     trees.forEach(([x,y,z,h,w],i)=>{
-      const radius=clamp(w*.56,2,5.8);
-      for(const {a,b,metres} of run.samples){
+      const canopy=clamp(w*.56,2,5.8);
+      for(const {a,b,metres,span} of run.samples){
+        const radius=span?canopy+3.5:canopy;
         if(Math.abs(x-a[0])>radius+metres||Math.abs(y-a[1])>radius+metres)continue;
         const dx=b[0]-a[0],dy=b[1]-a[1];
         const t=clamp(((x-a[0])*dx+(y-a[1])*dy)/(metres*metres||1),0,1);
@@ -290,12 +304,43 @@
     else facadeLayer.paintNow();
     return true;
   }
+  // The top surface over a bridge can be its canopy. Show the whole crossing
+  // in context and keep the position on the inset, never on that roof.
+  function exteriorBridge(span){
+    const {a,b}=span,cam=run.cam,mid=sample((span.start+span.end)/2);
+    const [x,y]=mid,z=(mid[2]-.7)/verticalExaggeration;
+    if(!Number.isFinite(z)||!facadeLayer.walkReady(x,y))return false;
+    facadeLayer.walkPatch(x,y);
+    const axis=Math.atan2(b[1]-a[1],b[0]-a[0]);
+    const yaw=run.orbit?.yaw??(run.angle==='above'?-Math.PI/2:axis+Math.PI/2+presets[run.angle]);
+    const tilt=run.orbit?.tilt??(run.angle==='above'?Math.PI/2:1.02);
+    const distance=clamp((span.end-span.start)*1.08+24,48,120)*(layer.clientWidth<500?1.32:1);
+    const boom=distance*Math.cos(tilt),dx=boom*Math.cos(yaw),dy=boom*Math.sin(yaw);
+    const top=facadeLayer.nature.walkAt(x,y,1)??z;
+    const target=clamp(top,z,z+6);
+    let altitude=Math.max(target+distance*Math.sin(tilt),top+9);
+    for(let t=.25;t<=1;t+=.125){
+      const h=facadeLayer.nature.walkAt(x-dx*t,y-dy*t,1);
+      if(Number.isFinite(h))altitude=Math.max(altitude,target+Math.min(112,(h+4-target)/t));
+    }
+    cam.pos=[x-dx,y-dy,altitude];cam.yaw=yaw;cam.boom=boom;cam.distance=null;
+    cam.pitch=-Math.min(1.5706,Math.atan2(altitude-target,boom));
+    cam.fov=2*Math.atan(Math.tan(.51)/run.zoom);
+    const count=facadeLayer.forest?.trees?.length||0;
+    if(cam.treeCount!==count){cam.treeCount=count;cam.excludeTrees=blockedTrees()}
+    run.exterior=cam.exterior=true;
+    if(!run.perspective||run.width!==layer.clientWidth||run.height!==layer.clientHeight)facadeLayer.setFly(cam);
+    else facadeLayer.paintNow();
+    return true;
+  }
   function follow(p,d,bearing){
     run.exterior=run.cam.exterior=false;
     if(!run.profile||run.revision!==facadeLayer.revision)run.profile=new Map();
     run.revision=facadeLayer.revision;run.error=facadeLayer.error;
     const ready=!flatMap&&facadeWanted&&facadeLayer.walkReady(p[0],p[1]);
-    if(!ready||!facadeLayer.nature||run.step.uncertain||run.at>=run.total)return false;
+    if(!ready||!facadeLayer.nature||run.step.uncertain)return false;
+    if(run.step.span&&exteriorBridge(run.step.span))return true;
+    if(run.at>=run.total)return false;
     const indoor=picks[0]?.port&&picks[0].port.lift===picks[1]?.port?.lift;
     if(run.step.transfer||indoor){
       const lift=run.step.transfer?run.step:run.stops[0];
@@ -489,14 +534,15 @@
     g.setTransform(ratio,0,0,ratio,0,0);g.clearRect(0,0,w,h);if(perspective&&!run.exterior)trail(w,h,p,d);plan(p,d,yaw,w,h,perspective);
     const landing=s.transfer&&!run.playing&&f<.002;
     const kind=s.transfer?tr('第 '+(stops.indexOf(s)+1)+' 站 · 換層','第 '+(stops.indexOf(s)+1)+' 站 · 换层','Stop '+(stops.indexOf(s)+1)+' · Floors'):
+      run.exterior&&s.span?tr('3D · 天橋外景','3D · 天桥外景','3D · Bridge overview'):
       run.exterior?tr('3D · 樓宇外景','3D · 楼宇外景','3D · Exterior'):
       perspective?(facadeLayer.ready?'3D · '+(run.angle==='follow'?tr('空中跟隨','空中跟随','Aerial follow'):angles.selectedOptions[0].text):tr('3D · 空中預覽','3D · 空中预览','3D · Aerial preview')):
       flatMap?(run.planAngle?tr('2D · 自由旋轉','2D · 自由旋转','2D · Rotated'):tr('2D · 正北向上','2D · 正北向上','2D · North up')):
       facadeLayer.error?tr('3D 暫不可用 · 平面圖','3D 暂不可用 · 平面图','3D offline · Plan'):
       facadeWanted&&!facadeLayer.ready?tr('3D 載入中 · 先看平面圖','3D 载入中 · 先看平面图','Loading 3D · Plan'):
       tr('平面圖','平面图','Plan view');
-    $('walk-camera').hidden=flatMap||!!s.transfer&&!run.exterior||time===total;
-    hud.dataset.camera=run.exterior?'exterior':perspective?'follow':'plan';
+    $('walk-camera').hidden=flatMap||!!s.transfer&&!run.exterior||time===total&&!s.span;
+    hud.dataset.camera=run.exterior&&s.span?'bridge':run.exterior?'exterior':perspective?'follow':'plan';
     north.hidden=perspective||!$('walk-camera').hidden;
     if(!north.hidden)north.firstChild.style.transform='rotate('+run.planAngle+'rad)';
     hud.dataset.view=s.transfer?'transfer':perspective?'perspective':'plan';

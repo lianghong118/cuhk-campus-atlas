@@ -14,14 +14,19 @@ const activeNetwork=netMode==='proposed'&&drawnNetwork.sha256==='a46b285ee2759e0
 const netPoints=activeNetwork.points.map(([x,y],i)=>({x,y,kind:'walk',...activeNetwork.heights?.[i]}));
 const adjacency=netPoints.map(()=>[]), links=[];
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
-for(const [,direction,kind,nodes,origin] of activeNetwork.ways){
+for(const [id,direction,kind,nodes,origin,source,type] of activeNetwork.ways){
   const proposed=origin===2;
   for(let i=1;i<nodes.length;i++){
     const a=nodes[i-1],b=nodes[i],length=distance(netPoints[a],netPoints[b]);
     if(!length)continue;
-    const edge={a,b,length,kind,direction,proposed};if(length)links.push(edge);
-    if(direction>=0)adjacency[a].push({to:b,length,kind,proposed});
-    if(direction<=0)adjacency[b].push({to:a,length,kind,proposed});
+    const access=source==='access';
+    const surveyId=access&&typeof id==='number'?id:undefined;
+    const crossing=type===32||type===33||type===6||type===7;
+    const uncertainLevel=surveyId&&type===1&&Math.abs(netPoints[a].z-netPoints[b].z)/1.15>Math.max(1,length*.35);
+    const segment={length,kind,proposed,surveyId,crossing,uncertainLevel};
+    links.push({a,b,direction,access,...segment});
+    if(direction>=0)adjacency[a].push({to:b,...segment});
+    if(direction<=0)adjacency[b].push({to:a,...segment});
   }
 }
 const floorRank=(label,roofRank=99)=>{
@@ -85,6 +90,7 @@ if(usingDrawn)for(const lift of activeNetwork.lifts){
       if(leeBridge){
         const bridgehead=fixed?waypoint({x:498.703,y:934.234},walkAtMpd(127.719)):waypoint(unitedRoad);
         if(activeNetwork.fixedAnchors)activeNetwork.fixedAnchors['1986352068']=landing;
+        if(activeNetwork.crossings)activeNetwork.crossings.lee=[landing,bridgehead];
         join(landing,bridgehead,'bridge');
         landing=bridgehead;
       }
@@ -164,12 +170,16 @@ function walkSnapPoint(edge,f){
   const p={x:u.x+f*(v.x-u.x),y:u.y+f*(v.y-u.y),kind:'walk',deck:u.deck===v.deck?u.deck:undefined};
   if(Number.isFinite(u.z)&&Number.isFinite(v.z)){
     p.z=u.z+f*(v.z-u.z);p.absolute=Boolean(u.absolute&&v.absolute);
+    if(u.survey&&v.survey)p.survey=true;
   }
   return p;
 }
 function nearestLink(target,positions,limit){
   let best=null;
   for(const edge of links){
+    // Supplemental branches are explicit choices. Never redirect an unrelated
+    // building, reader, demo or old anchor onto one by XY proximity.
+    if(edge.access&&positions===groundLinks)continue;
     const a=positions[edge.a],b=positions[edge.b],dx=b.x-a.x,dy=b.y-a.y;
     const f=clamp(((target.x-a.x)*dx+(target.y-a.y)*dy)/(dx*dx+dy*dy||1),0,1);
     const diff=Math.hypot(target.x-a.x-f*dx,target.y-a.y-f*dy);
@@ -205,11 +215,13 @@ function outdoorTrip(start,end,options={}){
   // For an uphill journey, favour riding the two student-centre lifts over
   // walking around their landings. Waive only their boarding penalty in the
   // search score. A distant lift still incurs its actual approach and ride.
-  const uphill=ground(end.point.x,end.point.y)>ground(start.point.x,start.point.y);
+  const endpointHeight=s=>s.port||s.point.survey?s.point.z:ground(s.point.x,s.point.y);
+  const uphill=endpointHeight(end)>endpointHeight(start);
   const extra=new Map();
   function connect(a,to,length,edge){
     if(!extra.has(a))extra.set(a,[]);
-    extra.get(a).push({to,length,kind:edge.kind,cost:length/1.25,proposed:length>0&&edge.proposed});
+    extra.get(a).push({to,length,kind:edge.kind,cost:length/1.25,proposed:length>0&&edge.proposed,
+      surveyId:length>0?edge.surveyId:undefined,crossing:edge.crossing,uncertainLevel:edge.uncertainLevel});
   }
   const {edge:s,f:u}=start,{edge:e,f:v}=end;
   if(s.direction<=0||u===0)connect(source,s.a,s.length*u,s);
@@ -220,7 +232,7 @@ function outdoorTrip(start,end,options={}){
   // A visit to the same node before and after a required ride represents two
   // different states. Only an actual lift edge advances the itinerary.
   const required=options.rides,span=n+2,finish=goal+span*(required?.length||0);
-  const best=new Float64Array(span*((required?.length||0)+1)).fill(Infinity),previous=new Int32Array(best.length).fill(-1),kinds=[],flags=[],queue=[source];
+  const best=new Float64Array(span*((required?.length||0)+1)).fill(Infinity),previous=new Int32Array(best.length).fill(-1),kinds=[],flags=[],survey=[],queue=[source];
   best[source]=0;
   // Small campus graph. The frontier holds only discovered nodes.
   const queued=new Set(queue);
@@ -230,7 +242,7 @@ function outdoorTrip(start,end,options={}){
     const state=queue[min];queue[min]=queue.at(-1);queue.pop();queued.delete(state);
     if(state===finish)break;
     const at=state%span,stage=Math.floor(state/span);
-    for(const {to,cost,kind,proposed,centreAscent} of [...(adjacency[at]||[]),...(extra.get(at)||[])]){
+    for(const {to,cost,kind,proposed,centreAscent,surveyId,crossing,uncertainLevel} of [...(adjacency[at]||[]),...(extra.get(at)||[])]){
       if(indoorNodes&&to<n&&!indoorNodes.has(to))continue;
       if(options.noLift&&kind==='lift')continue;
       if(options.drawnOnly&&proposed)continue;
@@ -246,6 +258,7 @@ function outdoorTrip(start,end,options={}){
       const score=best[state]+cost-(uphill&&centreAscent?LIFT_WAIT_COST:0);
       if(score>=best[next])continue;
       best[next]=score;previous[next]=state;kinds[next]=kind;flags[next]=proposed;
+      survey[next]=surveyId?{surveyId,crossing,uncertainLevel}:undefined;
       if(!queued.has(next)){queued.add(next);queue.push(next);}
     }
   }
@@ -257,7 +270,7 @@ function outdoorTrip(start,end,options={}){
     // and its incoming edge (including any inferred connection) only once.
     if((at===source&&aDoor)||(at===goal&&bDoor))continue;
     const p=at===source?start.point:at===goal?end.point:netPoints[at];
-    points.push({...p,incoming:kinds[state],viaProposed:Boolean(flags[state])});
+    points.push({...p,...survey[state],incoming:kinds[state],viaProposed:Boolean(flags[state])});
   }
   const path=[];
   for(const p of points.reverse()){
@@ -272,6 +285,7 @@ function outdoorTrip(start,end,options={}){
       path.push({x:p.x,y:p.y,kind:'lift',code,down,from:down?floor:base,to:down?base:floor,rise:collegeLinks[code]?.rise||(code==='H23A'?12:32),incoming:low.incoming});
     }else path.push(p);
   }
+  if(activeNetwork.approaches)alignSurveyJunctions(path);
   const proposed=path.filter(p=>p.viaProposed||p.proposed).length;
   let length=0;for(let i=1;i<path.length;i++)length+=distance(path[i-1],path[i]);
   const waivedRides=uphill?path.filter(p=>isTransfer(p)&&studentCentreLift(p.code)&&!p.down).length:0;
@@ -323,7 +337,7 @@ function buildingSnap(b){
   if(!near||componentSize(near.edge.a)>=40)return near;
   let best=null,limit=55;
   for(const edge of links){
-    if(componentSize(edge.a)<40)continue;
+    if(edge.access||componentSize(edge.a)<40)continue;
     const hit=nearestLinkOn(edge,{x,y},limit);
     if(hit){best=hit;limit=hit.d;}
   }
@@ -341,6 +355,12 @@ function plannerBuildingPick(b,port=walkEntrances.get(b.code)?.[0]){
   if(port){
     const snap={...vertexSnap(port.node),port};
     return {b,port,snap,point:snap.point};
+  }
+  const approach=activeNetwork.approaches?.[b.code];
+  if(approach!=null){
+    const snap=vertexSnap(approach),[x,y]=b.point;
+    const offset=distance({x,y},snap.point);
+    if(offset<=55)return {b,snap,point:snap.point,approach:true,offset:Math.round(offset)};
   }
   // Without a surveyed door the building pin is a distance reference only.
   const [x,y]=b.point,snap=snapNode(entryNodes[b.code])||buildingSnap(b);
@@ -441,6 +461,7 @@ function isStationToNewAsia(a,b){
   const station=plannerPlaces.find(place=>place.code==='XMTRN');
   if(a.b?a.b.code!=='XMTRN':!near(a,station))return false;
   const atCollege=place=>atlasData.areas[place.area]==='新亞書院'||place.code==='XNAWT';
+  if(b.crossing||b.approach)return false;
   if(b.link?.id==='mmw-7f'||(b.port?.code==='H30'&&b.port.floor==='7/F'))return true;
   return b.b?atCollege(b.b):plannerPlaces.some(place=>atCollege(place)&&near(b,place));
 }
@@ -585,13 +606,15 @@ function routeOptions(a,b,base){
   const viaLee=libraryUnited&&usesLeeFootbridge(base);
   const rides=base.points.filter(isTransfer);
   const viaCentres=rides.some((ride,i)=>ride.code==='C38'&&!ride.down&&rides[i+1]?.code==='C41B'&&!rides[i+1].down);
-  const bestName=reverseClass?walkText('推薦 · 下山路線','推荐 · 下山路线','Recommended downhill route'):base.yasumoto?'推薦 · 經康本學園往新亞':viaLee?'推薦 · 李兆基樓升降機及 3/F 天橋':viaCentres?'推薦 · 龐萬倫及龔約翰學生中心升降機':'推薦（上山優先升降機）';
+  const downhill=(a.port||a.approach||a.crossing||b.port||b.approach||b.crossing)&&
+    landings(a.snap.point)[0]-landings(b.snap.point)[0]>10;
+  const bestName=reverseClass||downhill?walkText('推薦 · 下山路線','推荐 · 下山路线','Recommended downhill route'):base.yasumoto?'推薦 · 經康本學園往新亞':viaLee?'推薦 · 李兆基樓升降機及 3/F 天橋':viaCentres?'推薦 · 龐萬倫及龔約翰學生中心升降機':'推薦（上山優先升降機）';
   options.push({id:'best',name:bestName,trip:base});
   const foot=(stationToNewAsia&&viaYasumoto(a,b,true))||outdoorTrip(a.snap,b.snap,{noLift:true});
   if(foot)options.push({id:'foot',name:'全程步行（不乘升降機）',trip:foot});
   // Forced campus-wide lift chains can run straight past an explicitly
   // selected door and double back. Keep the best and no-lift routes there.
-  if(usingDrawn&&base.type==='outdoor'&&!libraryUnited&&!base.yasumoto&&!a.port&&!b.port){
+  if(usingDrawn&&base.type==='outdoor'&&!libraryUnited&&!base.yasumoto&&!a.port&&!b.port&&!a.approach&&!b.approach&&!a.crossing&&!b.crossing){
     const climb=(ground(b.point.x,b.point.y)-ground(a.point.x,a.point.y))/1.15;
     if(climb>=20)for(const alt of uphillAlternatives){
       const missing=alt.lifts.filter(code=>{const l=liftByCode(code);return !l||l.stops.length<2;})
@@ -652,8 +675,9 @@ function fitPlannerView(){
   if(!pts?.length)return;
   const xs=pts.map(p=>p.x),ys=pts.map(p=>p.y),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
   const sameLift=picks[0]?.port&&picks[0].port.lift===picks[1]?.port?.lift;
-  const pad=sameLift?78:180;
-  view={...view,x:(x0+x1)/2,y:(y0+y1)/2,zoom:clamp(.75*Math.min(mapWidth/(x1-x0+pad),mapHeight/(y1-y0+pad)),1.6,sameLift?12:7)};
+  const sameBridge=picks[0]?.crossing&&picks[0].crossing.pair===picks[1]?.crossing?.pair;
+  const pad=sameLift||sameBridge?78:180;
+  view={...view,x:(x0+x1)/2,y:(y0+y1)/2,zoom:clamp(.75*Math.min(mapWidth/(x1-x0+pad),mapHeight/(y1-y0+pad)),1.6,sameLift||sameBridge?12:7)};
   redraw();
 }
 // Distance from each sample of one polyline to the other, in metres.
@@ -755,6 +779,7 @@ function refreshPlanner(){
   if(listLanguage!==language){
     listLanguage=language;
     $('pick-place').replaceChildren(new Option(t('請選點'),''),...plannerPlaces.map(b=>new Option(labelFor(b),b.id)));
+    appendBridgeChoices($('pick-place'));
     $('green-route').replaceChildren(new Option(t('選擇校方建議線'),''),...walkForGreen.routes.map((r,i)=>new Option((i+1)+'. '+greenRouteLabel(r),i)));
     if(greenRoute)$('green-route').value=walkForGreen.routes.indexOf(greenRoute);
     const green=$('green-guide');
@@ -802,6 +827,17 @@ function refreshPlanner(){
     }else if(trip.yasumoto){
       evidence.append(t('康本段參考地政總署三維行人道路網及善衡書院的步行指引，之後沿手繪路網前往新亞。'),' ',
         external('路線參考','https://www.shho.cuhk.edu.hk/sc/map-and-location/'));
+    }else if(trip.points.some(p=>p.surveyId)||picks.some(p=>p?.approach)){
+      evidence.append(external(walkText('地政總署三維行人道路網','地政总署三维行人道路网','LandsD 3D Pedestrian Network'),
+        'https://portal.csdi.gov.hk/server/rest/services/common/landsd_rcd_1637222018065_52265/FeatureServer/0'),
+        walkText(' · 步道及橋頭可定位，樓宇入口及通行安排待核。',' · 步道及桥头可定位，楼宇入口及通行安排待核。',
+          ' · Routes end on mapped paths or bridgeheads. Check doors and access on site.'));
+      if(picks.some(p=>p?.b?.code==='E12'))evidence.append(walkText(
+        ' 金禧校友園的圖釘與地政總署同名步道位置不一致。',' 金禧校友园的图钉与地政总署同名步道位置不一致。',
+        ' The garden pin and the path named for the garden are in different locations.'));
+    }else if(picks.some(p=>p?.crossing)){
+      evidence.textContent=walkText('橋頭依據橋面模型與路網，門位及接駁待核。','桥头依据桥面模型与路网，门位及连接待核。',
+        'Bridge ends follow the deck model and route network. Doors and connections are unverified.');
     }else if(usingDrawn&&usesLeeFootbridge(trip)){
       evidence.textContent=t('李兆基樓升降機的樓層及出入口來自手繪補錄。3/F 天橋接聯合路，橋頭位置參考既有地圖。');
     }else if(picks.some(p=>p?.port)){
@@ -824,7 +860,11 @@ function refreshPlanner(){
   }
   window.atlasTools?.routeNotice();
 }
-$('pick-place').onchange=e=>{const b=byId.get(e.target.value);if(b)selectPlannerBuilding(b);};
+$('pick-place').onchange=e=>{
+  const bridge=bridgePlaces.find(place=>place.id===e.target.value);
+  if(bridge){acceptPick(bridgePick(bridge));fitPlannerView();return;}
+  const b=byId.get(e.target.value);if(b)selectPlannerBuilding(b);
+};
 for(const [i,id] of ['pick-a','pick-b'].entries())$(id).onclick=()=>{
   pickSlot=i;pickNotice='';refreshPlanner();
   $('pick-status').textContent=t(i?'請在地圖點終點：樓宇、綠色拍卡點或步行線。':'請在地圖點起點：樓宇、綠色拍卡點或步行線。');

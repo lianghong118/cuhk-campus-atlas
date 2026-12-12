@@ -26,6 +26,48 @@ const linkPlaces=[
 // their doors. Keep their search terms, and retain the OSM links in OSM mode.
 // The far ends of bridges (including Chan Bridge) remain separate places.
 const doorAliases={'cch-gf':'G/F','mmw-low':'G/F','mmw-7f':'7/F','lee-bridge':'3/F'};
+// The two ends of each deck are independent graph vertices. A side name
+// locates the end; it does not grant access to an adjoining building.
+const bridgePlaces=[];
+for(const [id,names,sides] of [
+  ['chan',['陳橋','陈桥','Chan Bridge'],[['U11','10/F'],['U5']]],
+  ['eng',['工程天橋','工程天桥','Engineering bridge'],[['H25','5/F'],['H32','9/F']]],
+  ['chung',['崇基路天橋','崇基路天桥','Chung Chi Road bridge'],[['H24'],['H25']]],
+  ['pmh',['五旬節天橋','五旬节天桥','Pentecostal bridge'],[['C34B','4/F'],['C34A']]],
+  ['shaw',['邵逸夫夫人樓北橋','邵逸夫夫人楼北桥','Lady Shaw north bridge'],[['H24','R/F'],['H24','', ['百萬大道側','百万大道侧','Mall side']]]],
+  ['lee',['李兆基樓天橋','李兆基楼天桥','Lee Shau Kee bridge'],[['H23A','3/F'],['H23A','',['聯合路側','联合路侧','United Road side']]]],
+  ['asia',['誠明徑天橋','诚明径天桥','New Asia bridge'],[['N8'],['N9']]],
+  ['kao',['科學館北橋','科学馆北桥','Science north bridge'],[['XKAO'],['XMAL']]],
+  ['shawScience',['科學館南橋','科学馆南桥','Science south bridge'],[['XMAL'],['H34']]],
+  ['tang',['眾志堂架空步道','众志堂架空步道','Chung Chi Tang walkway'],[['C12'],['C38']]],
+  ['church',['教堂路天橋','教堂路天桥','Chapel Road bridge'],[['C5'],['C5A']]],
+  ['pond',['牟路思怡圖書館旁橋','牟路思怡图书馆旁桥','Elisabeth Luce Moore Library bridge'],[['C11','',['北端','北端','North end']],['C11','',['南端','南端','South end']]]],
+  ['hall',['方潤華堂西側橋','方润华堂西侧桥','Fong Yun Wah Hall west bridge'],[['C14'],['C13']]]
+]){
+  const pair=activeNetwork.crossings?.[id];
+  if(!pair?.every(index=>netPoints[index]))continue;
+  sides.forEach(([code,floor,custom],i)=>{
+    const b=plannerPlaces.find(b=>b.code===code);
+    if(!b)return;
+    const side=custom||[b.name+'側',zhHans(b.name)+'侧',b.en+' side'];
+    const labels=names.map((name,j)=>[name,side[j],floor].filter(Boolean).join(' · '));
+    const terms=[...labels,...names,...side,...names.map(name=>code+' '+name),
+      code+' 天橋',code+' 天桥',code+' bridge',b.name+'天橋',zhHans(b.name)+'天桥',b.en+' bridge'];
+    bridgePlaces.push({kind:'bridge',id:'bridge-'+id+'-'+i,code,labels,names:terms,
+      abbr:[],node:pair[i],pair:id,floor});
+  });
+}
+function bridgePick(e){
+  const snap=vertexSnap(e.node);
+  return {crossing:e,snap,point:snap.point};
+}
+function appendBridgeChoices(select){
+  if(!bridgePlaces.length)return;
+  const group=document.createElement('optgroup');
+  group.label=walkText('天橋兩端','天桥两端','Bridge ends');
+  group.append(...bridgePlaces.map(e=>new Option(entryTitle(e),e.id)));
+  select.append(group);
+}
 function placeEntries(){
   const entries=[];
   for(const b of plannerPlaces){
@@ -55,10 +97,19 @@ function placeEntries(){
   }
   for(const link of linkPlaces){
     if(footNetwork.anchors[link.anchor]===undefined)continue;
+    // Keep the original Chan Bridge result and search terms on the same
+    // mapped far end without offering two identical options.
+    const same=link.id==='chan-bridge'&&bridgePlaces.find(e=>e.id==='bridge-chan-1');
+    if(same){
+      same.link=link;
+      same.names=[...new Set([...same.names,link.label,zhHans(link.label),...link.terms])];
+      continue;
+    }
     if(walkEntrances.get(link.code)?.some(p=>p.floor===doorAliases[link.id]))continue;
     entries.push({kind:'link',id:link.id,link,code:link.code,b:walkOwners.get(link.code)||plannerPlaces.find(p=>p.code===link.code),
       names:[link.label,zhHans(link.label),...link.terms],abbr:[]});
   }
+  entries.push(...bridgePlaces);
   for(const e of entries)e.keys={code:searchKey(e.code),abbr:e.abbr.map(searchKey),names:e.names.filter(Boolean).map(searchKey)};
   return entries;
 }
@@ -67,7 +118,7 @@ function searchPlaces(query,limit=8){
   placeIndex||=placeEntries();
   const q=searchKey(query);
   if(!q)return [];
-  const scored=[];
+  const scored=[],bridgeQuery=['天橋','天桥','bridge'].map(searchKey).includes(q);
   for(const e of placeIndex){
     let score=0,via='';
     const {code,abbr,names}=e.keys;
@@ -85,16 +136,21 @@ function searchPlaces(query,limit=8){
     }
     // English word starts, e.g. "mong" or "engineering".
     if(score<70&&/^[a-z0-9]+$/.test(q)&&e.names.some(n=>/[a-z]/i.test(n)&&n.toLowerCase().split(/[^a-z0-9]+/).some(w=>w.startsWith(q))))score=70;
-    if(!score)continue;
+    if(!score&&!(e.kind==='bridge'&&bridgeQuery))continue;
     if(e.kind==='building'&&e.b.code.startsWith('X'))score-=1;
     // Prefer the floor-specific door over an old nearby bridge/road label.
-    if(e.kind==='door'&&names.includes(q))score=101;
+    if(e.kind==='bridge'&&bridgeQuery)score=94;
+    else if(e.kind==='bridge'&&e.labels.some(label=>searchKey(label)===q))score=101;
+    else if(e.kind==='bridge')score-=3;
+    else if(e.kind==='door'&&names.includes(q))score=101;
     else if(e.kind!=='building')score-=2;
     scored.push({e,score,via});
   }
+  if(bridgeQuery)return scored.filter(r=>r.e.kind==='bridge');
   return scored.sort((a,b)=>b.score-a.score||collator.compare(a.e.code,b.e.code)||a.e.kind.localeCompare(b.e.kind)).slice(0,limit);
 }
 function entryTitle(e){
+  if(e.kind==='bridge')return walkText(...e.labels);
   if(e.kind==='building')return buildingName(e.b);
   if(e.kind==='door')return e.port.floor+' · '+buildingName(e.b);
   if(e.kind==='reader')return language==='en'?e.reader.en:t(e.reader.zh);
@@ -102,6 +158,8 @@ function entryTitle(e){
 }
 function entryDetail(e,via){
   const parts=[];
+  if(e.kind==='bridge')return walkText('橋頭位置 · 門禁及接駁待核','桥头位置 · 门禁及连接待核','Bridge end · check access and connections');
+  if(e.kind==='building'&&activeNetwork.approaches?.[e.code]!=null)parts.push(walkText('附近步道','附近步道','Nearby path'));
   if(e.kind==='reader')parts.push('Walk for Green '+t('拍卡點')+' '+e.reader.n);
   if(e.kind==='link')parts.push(t('樓層連接點'));
   if(e.kind==='door')return [doorText(e.port),e.port.side&&t(e.port.side),doorSource(e.port)].filter(Boolean).join(' · ');
@@ -121,6 +179,8 @@ const pickInputs=['pick-input-a','pick-input-b'].map($),pickLists=['pick-list-a'
 const pickResults=[[],[]],pickActive=[-1,-1];
 function pickName(p){
   if(!p)return '';
+  if(p.crossing)return entryTitle(p.crossing);
+  if(p.approach)return labelFor(p.b)+walkText('附近步道','附近步道',' · nearby path');
   if(p.reader)return entryTitle({kind:'reader',reader:p.reader});
   if(p.link)return entryTitle({kind:'link',link:p.link});
   if(p.port)return p.port.floor+' · '+labelFor(p.b);
@@ -157,6 +217,7 @@ function choosePlace(slot,e){
   closePickList(slot);
   pickSlot=slot;
   if(e.kind==='building')selectPlannerBuilding(e.b);
+  else if(e.kind==='bridge')acceptPick(bridgePick(e));
   else if(e.kind==='door')acceptPick(plannerBuildingPick(e.b,e.port));
   else if(e.kind==='reader')acceptPick(readerPick(e.reader));
   else {
@@ -211,7 +272,7 @@ const doorControls=[];
 function syncDoorPicker(i){
   const pick=picks[i],port=pick?.port;
   const missing=pick?.b&&!pick.reader&&liftByCode(pick.b.code)?.stops.length===0;
-  if(!port&&!missing){
+  if(!port&&!missing&&!pick?.approach&&!pick?.crossing){
     if(doorControls[i])doorControls[i].box.hidden=true;
     return;
   }
@@ -235,6 +296,15 @@ function syncDoorPicker(i){
   }
   const {box,select,note}=doorControls[i];
   box.hidden=false;select.hidden=!port;
+  if(pick.approach){
+    note.textContent=walkText('步道距定位點約 ','步道距定位点约 ','Path to pin ≈ ')+pick.offset+
+      walkText(' 米，入口及高差待核。',' 米，入口及高差待核。',' m. Door and level unverified.');
+    return;
+  }
+  if(pick.crossing){
+    note.textContent=entryDetail(pick.crossing);
+    return;
+  }
   if(!port){
     note.textContent=walkText('未畫升降機停靠點，只顯示附近步道。','未画电梯停靠点，只显示附近步道。',
       'No lift stops mapped. Only nearby paths are shown.');

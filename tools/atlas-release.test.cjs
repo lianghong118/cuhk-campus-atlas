@@ -8,6 +8,10 @@ for(const m of html.matchAll(/<script>([\s\S]*?)<\/script>/g))new vm.Script(m[1]
 for(const [a,b] of [['atlas-blender','atlas-3d-layer'],['building-evidence','building-story'],['route-playback','walk-rehearsal']]){
   assert(files.indexOf(a+'.js')>=0&&files.indexOf(a+'.js')<files.indexOf(b+'.js'));
 }
+const preview=JSON.parse(text('stream/mips/index.json'));
+assert(html.includes('mips/'+preview.first.file));
+assert(files.indexOf('atlas-growth.js')>files.indexOf('atlas-experience.js'));
+assert(files.includes('access-reference.js')&&files.indexOf('access-reference.js')<files.indexOf('atlas-experience.js'));
 const data={window:{}};
 vm.runInNewContext(['atlas-data.js','building-stories.js','building-evidence.js'].map(text).join('\n')+'\nthis.buildings=atlasData.buildings;this.stories=buildingStories.records',data);
 const {records,meta}=data.window.buildingEvidence;
@@ -31,6 +35,12 @@ for(const {id} of data.buildings){
   events+=(record.events||[]).length;
 }
 assert.equal(events,meta.events);
+const chapters=[...text('atlas-growth.js').matchAll(/\[(\d{4}),(\d{4}),'([A-Z0-9]+)',/g)];
+assert.equal(chapters.length,9);
+for(const [,start,end,code] of chapters){
+  const b=data.buildings.find(b=>b.code===code);
+  assert(b?.states[end]&&records[b.id].events.some(([y,,note,url])=>y>+start&&y<=+end&&url&&note),code);
+}
 assert(records.b32.phases.done.includes(2008)&&records.b32.phases.open.includes(2009));
 assert(records.b173.phases.done.includes(2018)&&records.b173.phases.ceremony.includes(2019));
 assert(!records.b78.phases.done.includes(1972));

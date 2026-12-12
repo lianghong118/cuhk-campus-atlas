@@ -9,6 +9,9 @@ function runTest(net,source) {
     assert(i>=0&&j>i,'Missing app initialisation: '+start);
     return html.slice(i,j);
   };
+  const rehearsal=read('walk-rehearsal.js');
+  const exterior=rehearsal.slice(rehearsal.indexOf('function exteriorLift('),rehearsal.indexOf('function follow('));
+  assert(exterior.includes('facadeLayer.setFly'));
   const init=[
     ...['atlas-data.js','terrain-dtm.js','osm-context.js','shortcut-data.js'].map(read),
     block('const newShortcut=', 'const snapshots='),
@@ -48,7 +51,24 @@ function runTest(net,source) {
       const a=pick(start),b=pick(end),base=outdoorTrip(a.snap,b.snap);
       return base?routeOptions(a,b,base):[];
     }`,
-    read('route-playback.js').split('function syncPlaybackControls(')[0],source
+    read('route-playback.js').split('function syncPlaybackControls(')[0],
+    // Exercise the actual exterior-camera calculation with a deterministic
+    // roof. Browser rendering and real mesh occlusion are integration tests.
+    `function checkExterior(t){
+      const stop=playbackSteps(t.points).find(s=>s.transfer),presets={follow:0};
+      const roof=Math.max(stop.a[2],stop.b[2])/verticalExaggeration+5;
+      const run={cam:{},angle:'follow',zoom:1,length:t.length},layer={clientWidth:390};
+      const facadeLayer={walkReady:()=>true,walkPatch(){},nature:{walkAt:()=>roof},setFly(cam){assert(cam.exterior);}};
+      const high=stop.transfer.down?t.points[0]:t.points.at(-1);
+      const sample=()=>[high.x,high.y];
+      stop.distance=distance(t.points[0],stop.transfer);
+      ${exterior}
+      assert(exteriorLift(stop)&&run.exterior);
+      assert(run.cam.pos.every(Number.isFinite)&&run.cam.pos[2]>roof);
+      assert(run.cam.boom>0&&run.cam.pitch<0&&Number.isFinite(run.cam.yaw));
+      facadeLayer.walkReady=()=>false;
+      assert.equal(exteriorLift(stop),false);
+    }`,source
   ];
   vm.runInNewContext(init.join('\n'),{assert,console,window:{},structuredClone,URLSearchParams,location:{search:'?net='+net}},{filename:'walk-runtime-'+net+'.js'});
 }
@@ -95,7 +115,7 @@ for(const mode of ['proposed','raw','osm'])runTest(mode,`
           if(a.role==='out'||z.role==='in'){
             assert.equal(t,null);blocked++;continue;
           }
-          check(t);rides++;
+          check(t);checkExterior(t);rides++;
           assert.equal(rideText(t),code+' '+a.floor+'→'+z.floor);
           assert.equal(t.points.length,3);
           assert.equal(distance(t.points[0],start.point)+distance(t.points.at(-1),end.point),0);
@@ -136,6 +156,10 @@ for(const mode of ['proposed','raw','osm'])runTest(mode,`
     }
     $('pick-reset').onclick();assert(doorControls.every(c=>c.box.hidden));
     pointMode=false;language='zh-Hant';
+  }
+  if(netMode!=='proposed'){
+    assert.equal(bridgePlaces.length,0);
+    assert(!activeNetwork.approaches&&!activeNetwork.ways.some(w=>w[5]==='access'));
   }
   const abc=[['XMTRN','H3'],['H3','XMTRN'],['XMTRN','N7A'],['H3','XUCWT'],['H32','H25'],['H1','H3'],['U11','U5']];
   let n=0;
@@ -224,6 +248,64 @@ for(const mode of ['proposed','raw','osm'])runTest(mode,`
     assert.equal(drawnNetwork.proposed.ways.length,218);
     assert.equal(drawnNetwork.proposed.points[1824][0],599.82);
     assert(!liftByCode('H34').stops.length);
+    assert.equal(bridgePlaces.length,26);
+    assert.equal(bridgePlaces.filter(e=>e.pair==='shawScience'&&e.code==='H34').length,1);
+    assert.equal(activeNetwork.ways.filter(w=>w[5]==='access'&&w[4]===1).length,156);
+    const before=JSON.stringify(activeNetwork.heights);
+    for(const e of bridgePlaces){
+      const a=bridgePick(e),b=bridgePick(bridgePlaces.find(z=>z!==e&&z.pair===e.pair));
+      const direct=outdoorTrip(a.snap,b.snap);
+      check(direct);
+      assert.equal(direct.proposed,0);
+      assert.equal(walkSummary(direct.points).bridges,1);
+      assert(!direct.points.some(isTransfer));
+      assert(direct.points.every(p=>p.absolute));
+      assert(tripGuidance(direct).some(text=>text.includes('天橋')));
+      assert.equal(distance(direct.points[0],a.point)+distance(direct.points.at(-1),b.point),0);
+      for(const [x,y] of [[station,a],[a,station]])check(outdoorTrip(x.snap,y.snap));
+      for(const label of e.labels)assert(searchPlaces(label).some(r=>r.e.id===e.id),label);
+    }
+    const approaches=Object.keys(activeNetwork.approaches);
+    assert.equal(approaches.length,12);
+    for(const code of approaches){
+      const p=pick(code);
+      assert(p.approach&&p.offset<=55&&!p.port&&p.point.survey);
+      for(const [x,y] of [[station,p],[p,station]]){
+        const route=outdoorTrip(x.snap,y.snap);
+        check(route);assert(route.proposed>=1);
+        assert(!outdoorTrip(x.snap,y.snap,{drawnOnly:true}));
+        assert(tripGuidance(route).some(text=>text.includes('推定接駁')));
+        const junction=route.points.findIndex(q=>q.approachHeight&&q.junctionZ!=null);
+        const ends=route.points.slice(junction-1,junction+2);
+        assert.equal(ends.length,3);
+        assert(ends.some(q=>q.survey));
+        assert(ends.filter(q=>q.survey).every(q=>Math.abs(q.z-ends[1].z)<.001));
+        assert.equal(distance(route.points.at(x===p?0:-1),p.point),0);
+        for(const o of routeOptions(x,y,route))if(o.trip){
+          assert.equal(distance(o.trip.points.at(x===p?0:-1),p.point),0);
+        }
+      }
+    }
+    assert.equal(JSON.stringify(activeNetwork.heights),before);
+    assert(!pick('V1').snap&&!pick('XALUM').snap);
+    assert.equal(searchPlaces('天桥').length,26);
+    assert.equal(searchPlaces('bridge').length,26);
+    pointMode=true;
+    for(const locale of ['zh-Hant','zh-Hans','en']){
+      language=locale;
+      $('pick-reset').onclick();
+      for(const id of ['bridge-eng-0','bridge-eng-1'])$('pick-place').onchange({target:{value:id}});
+      assert(trip&&Math.abs(trip.length-25.85)<.1);
+      $('pick-swap').onclick();
+      assert.equal(picks[0].crossing.id,'bridge-eng-1');
+      assert(trip&&Math.abs(trip.length-25.85)<.1);
+      choosePlace(0,searchPlaces('E4')[0].e);
+      assert(picks[0].approach&&doorControls[0].select.hidden);
+      assert(doorControls[0].note.textContent.includes('14'));
+      if(locale==='en')assert(!/[一-龥]/.test([pickName(picks[0]),pickName(picks[1]),...tripGuidance(trip)].join(' ')));
+    }
+    $('pick-reset').onclick();language='zh-Hant';pointMode=false;
+    console.log('26 bridge ends, 26 directed deck crossings, 52 station legs and 24 path approaches');
     let reached=0,unsnapped=0;
     const origin=pick('XMTRN').snap,a8=pick('A8').snap;
     assert.equal(outdoorTrip(origin,a8)?.proposed,2);
@@ -236,7 +318,7 @@ for(const mode of ['proposed','raw','osm'])runTest(mode,`
       if(!t||t.length<.5)continue;
       check(t);reached++;
     }
-    assert(reached>=162&&unsnapped<=14);
+    assert.equal(reached,174);assert.equal(unsnapped,2);
     console.log('From University Station',reached,'routes of',plannerPlaces.length-1,'other places;',unsnapped,'without a nearby line');
   }
   console.log(netMode,n,'tested options');

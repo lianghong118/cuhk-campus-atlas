@@ -121,7 +121,41 @@ async function checkSurfaceCells(){
   await assert.rejects(api.decodeSurfaceCell(bytes,{...bad,bytes:bad.bytes+1},scene),/Incomplete surface/);
   console.log(ids.size,'surface cells decoded by the browser loader, page hash, bounds and index totals match');
 }
+function checkMaterialLevels(){
+  const index=json('stream/mips/index.json');
+  assert.equal(index.source,scene.sourceSHA256);
+  const files=new Map(scene.batches.filter(b=>b.building&&b.file).map(b=>[b.file,b.sha256]));
+  assert.equal(index.images,hash([...files.values()].join('')));
+  const first=new Set(),details=new Set();
+  for(const pack of [index.first,...index.packs]){
+    const compressed=read('stream/mips/'+pack.file),raw=gunzipSync(compressed);
+    assert(pack.file.includes(hash(compressed).slice(0,12)));
+    assert.equal(pack.size,compressed.length);assert.equal(pack.sha256,hash(raw));
+    let expected=0;
+    for(const [id,level] of pack.items){
+      const b=scene.batches[id],set=pack===index.first?first:details;
+      assert(files.has(b.file)&&!set.has(b.file));set.add(b.file);
+      assert(Number.isInteger(level)&&level>=0&&level<=Math.log2(Math.max(...b.size)));
+      expected+=4*Math.max(1,b.size[0]>>level)*Math.max(1,b.size[1]>>level);
+    }
+    assert.equal(pack.bytes,expected);assert.equal(raw.length,expected);
+  }
+  assert.deepEqual(first,new Set(files.keys()));
+  for(const group of index.sets){
+    const bytes=read(group.file);
+    assert(group.file.includes(hash(bytes).slice(0,12)));assert.equal(bytes.length,group.size);
+    let offset=0;
+    for(const id of group.ids){
+      const b=scene.batches[id];
+      assert(files.has(b.file)&&!details.has(b.file));details.add(b.file);
+      assert.equal(hash(bytes.subarray(offset,offset+b.bytes)),b.sha256);offset+=b.bytes;
+    }
+    assert.equal(offset,bytes.length);
+  }
+  console.log(first.size,'native first levels,',index.first.size,'bytes,',index.packs.length,'detail packs');
+}
 async function test(){
+  checkMaterialLevels();
   checkGround();await checkSurfaceCells();
   assert.equal(scene.sourceSHA256,forest.sourceSHA256);
   assert.equal(scene.sourceSHA256,sites.sourceSHA256);

@@ -211,6 +211,50 @@ function filmInFrame(m,box){
 // the unmodified source on zoom. Never select a replacement facade atlas.
 function createFilmTextures(gl,canvas,schedule,report){
   const packs=new Map();
+  // An early mip for every material prevents untextured white shells. This
+  // is separate from the selected level and never qualifies as HD-ready.
+  async function prepare(scene,index){
+    canvas.dataset.preview='loading';
+    try{
+      const catalog=index;
+      if(catalog.source!==scene.sourceSHA256)throw Error('Material index mismatch');
+      if(catalog.sets){packs.clear();group(catalog,scene)}
+      const decode=async(pack,priority)=>{
+        const bytes=await filmInflate(await atlasBytes('stream/mips/'+pack.file,null,priority));
+        if(bytes.byteLength!==pack.bytes)throw Error('Material pack length');
+        if(globalThis.crypto?.subtle){
+          const digest=await crypto.subtle.digest('SHA-256',bytes);
+          if(Array.from(new Uint8Array(digest),x=>x.toString(16).padStart(2,'0')).join('')!==pack.sha256)throw Error('Material hash');
+        }
+        let offset=0;
+        const rows=pack.items.map(([id,level])=>{
+          const e=entry(scene.batches[id]),w=Math.max(1,e.size[0]>>level),h=Math.max(1,e.size[1]>>level);
+          const pixels=new Uint8Array(bytes,offset,w*h*4);offset+=pixels.length;
+          return {e,level,w,h,pixels};
+        });
+        if(offset!==bytes.byteLength)throw Error('Material offsets');
+        return rows;
+      };
+      for(const pack of catalog.packs){
+        const group={read(priority){
+          return this.pending??=decode(pack,priority).then(rows=>{
+            for(const row of rows)row.e.mip=row;
+          }).catch(()=>{this.failed=true});
+        }};
+        for(const [id,level] of pack.items)Object.assign(entry(scene.batches[id]),{group,packed:level});
+      }
+      const rows=await decode(catalog.first,'high');
+      for(const row of rows)row.e.first=uploadMip(row);
+      canvas.dataset.preview=String(rows.length);schedule();
+    }catch(e){canvas.dataset.preview='originals';console.warn('Loading directly from source images',e)}
+  }
+  function uploadMip({w,h,pixels}){
+    const tex=setup();gl.texImage2D(unit,0,gl.RGBA8,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,pixels);
+    gl.generateMipmap(unit);return tex;
+  }
+  // Same LOD calculation as direct source upload. A closer camera always
+  // requests the original image if the selected level is finer than packed.
+  const useMip=(e,level)=>e.group&&!e.group.failed&&level>=e.packed;
   function group(index,core){
     for(const pack of index.sets){
       pack.files=pack.ids.map(id=>core.batches[id]);
@@ -299,6 +343,20 @@ function createFilmTextures(gl,canvas,schedule,report){
   async function load(e,priority){
     e.loading=true;busy++;
     try{
+      const target=wanted.get(e.file);
+      if(target&&useMip(e,target.level)){
+        // A sibling may already have decoded this pack. Always yield before
+        // finishing, so the outer pump cannot overwrite a newer ready count.
+        if(e.mip)await Promise.resolve();
+        else await e.group.read(priority);
+        const next=wanted.get(e.file);
+        if(!next||suspended)return;
+        if(e.mip&&useMip(e,next.level)){
+          const tex=uploadMip(e.mip);
+          if(e.tex)gl.deleteTexture(e.tex);
+          e.tex=tex;e.level=e.mip.level;e.seen=performance.now();redraw();return;
+        }
+      }
       if(!e.source)await source(e,priority);
       if(suspended||!wanted.has(e.file))return;
       const image=await createImageBitmap(e.source,{premultiplyAlpha:'none',colorSpaceConversion:'none'});
@@ -315,15 +373,21 @@ function createFilmTextures(gl,canvas,schedule,report){
   }
   function pump(){
     if(suspended)return;
-    let loaded=0,missing=0,near=0,ready=0;
+    let loaded=0,missing=0,near=0,ready=0,originals=0,nativeLevels=0;
     for(const {entry:e,level,priority} of wanted.values()){
       const focus=priority<1000;
       if(focus)near++;
       if(e.failed){missing++;continue}
-      if(e.tex&&e.level<=level&&e.level+1>=level){loaded++;if(focus)ready++;continue}
+      if(e.tex&&e.level<=level&&(e.level+1>=level||e.level===e.packed)){
+        loaded++;if(focus)ready++;
+        if(e.level===e.packed&&e.mip)nativeLevels++;else originals++;
+        continue;
+      }
       if(e.loading||busy>=(focus?10:7))continue;
       // Do not occupy multiple request slots waiting for the same pack.
-      if(!e.source&&packs.get(e.file)?.pending)continue;
+      if(useMip(e,level)){
+        if(!e.mip&&e.group.pending)continue;
+      }else if(!e.source&&packs.get(e.file)?.pending)continue;
       load(e,focus?'high':priority<3000?'auto':'low');
     }
     const count=wanted.size;
@@ -336,6 +400,7 @@ function createFilmTextures(gl,canvas,schedule,report){
       }
     }
     canvas.dataset.textures=missing?'partial':loaded===count?'full':'loading';
+    canvas.dataset.nativeMips=String(nativeLevels);canvas.dataset.directTextures=String(originals);
     canvas.dataset.materials=loaded+'/'+count;
     canvas.dataset.focusMaterials=ready+'/'+near;
     report(loaded,count,missing);
@@ -351,7 +416,9 @@ function createFilmTextures(gl,canvas,schedule,report){
       }
       const priority=b.rank;
       if((!b.inView||cam.waiting)&&priority>=1000){
-        if(current&&!cam.waiting)preload.set(b.file,entry(b));
+        // The complete first pass is resident for fast turns. Do not
+        // saturate a phone connection with HD files behind the camera.
+        if(current&&!cam.waiting&&priority<3000&&!cam.persp)preload.set(b.file,entry(b));
         continue;
       }
       const [lo,hi]=b.bounds||[[],[]];
@@ -378,6 +445,9 @@ function createFilmTextures(gl,canvas,schedule,report){
     }
     pump();
   }
-  return {group,patch,flush,select,get:b=>b.terrain?ground:entries.get(b.file)?.tex,
+  return {group,prepare,patch,flush,select,get:b=>{
+      if(b.terrain)return ground;
+      const e=entries.get(b.file);return e?.tex||e?.first;
+    },
     suspend(on){suspended=on}};
 }

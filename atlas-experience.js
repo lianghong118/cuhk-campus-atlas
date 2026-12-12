@@ -93,8 +93,9 @@
     const help=flatMap||matchMedia('(max-width:640px)').matches?'© OpenStreetMap · Lands Department / CSDI':t('拖動旋轉 · Shift＋拖動平移 · 地政總署／CSDI · © OpenStreetMap');
     if($('map-help').textContent!==help)$('map-help').textContent=help;
     bar.hidden=photo||!!exteriorReturn;
+    if($('growth-bar'))$('growth-bar').hidden=mode!=='history'||!!exteriorReturn||!!window.campusFly?.active;
     if(bar.hidden)return;
-    const current=mode==='route'||active===latest;
+    const current=mode==='route'||active===latest&&!comparison;
     const literal=facadeWanted&&facadeAllowed(),labels=$('layer-state');
     $('flat-view').setAttribute('aria-pressed',flatMap);
     $('solid-view').setAttribute('aria-pressed',!flatMap);
@@ -122,6 +123,7 @@
       :tr('Blender · 拖動旋轉','Blender · 拖动旋转','Blender · Drag to orbit');
     if(labels.textContent!==note)labels.textContent=note;
     const tag=$('building-tag'),b=byId.get(chosen);
+    if(comparison){delete tag.dataset.period;return}
     if(b&&!current&&literal&&facadeLayer.displayable){
       const extra=!periodRecords[active].has(b.id)?'':facadeLayer.shared(b.id)?tr(' · 共用現況模型',' · 共用现况模型',' · Shared present-day model'):
         facadeLayer.linked(b.id)?tr(' · 現況立面',' · 现况立面',' · Present-day façade'):
@@ -149,8 +151,11 @@
       'Blender export dated 13 December 2026. All years share the present terrain and shoreline. Period records use modern façades. Wings within a shared model appear together. Lake and pool levels of 6.86 and 141.75 mPD are estimates. Road widths, surfacing, trees, bridge heights, facades and sculpture details are illustrative. Trees obscuring the path are hidden during rehearsal.');
     info.textContent=tr('地標模型說明 ↗','地标模型说明 ↗','Landmark model notes ↗');
     details.append(' ',info);
+    accessButton.textContent=$('access-book-title').textContent=tr('入口與天橋索引','入口与天桥索引','Entrances & bridges');
+    $('access-query').placeholder=tr('搜尋樓名、編號、樓層或天橋','搜索楼名、编号、楼层或天桥','Search buildings, codes, floors or bridges');
+    $('access-query').setAttribute('aria-label',$('access-query').placeholder);
     here.textContent=tr('由大學站步行至此','由大学站步行至此','Walk here from University Station');
-    $('history-mode').textContent=tr('校園變遷','校园变迁','Campus history');
+    $('history-mode').textContent=tr('校園成長史','校园成长史','Campus history');
     $('route-mode').textContent=tr('步行找路','步行找路','Walking');
     document.querySelector('#route-panel h2').textContent=tr('規劃步行路線','规划步行路线','Plan your walk');
     $('class-example').textContent=tr('新生路線 · 大學站 → 圖書館（四梯）','新生路线 · 大学站 → 图书馆（四梯）','University Station → Library · 4 lifts');
@@ -205,7 +210,7 @@
   settings.onclick=()=>configure(!map.classList.contains('show-settings'));
   function visit(i){
     if(i<0||i>6)return;
-    stop();resetRoutePlayback();configure(false);
+    window.atlasGrowth?.exit();stop();resetRoutePlayback();configure(false);
     if(mode==='history'&&active!==latest)setYear(latest);
     if(mode==='photo')setMode('route');
     if(!window.campusFly?.active)dimension(false);
@@ -230,13 +235,13 @@
   urlField.id='route-url';urlField.readOnly=true;urlField.hidden=true;
   share.parentElement.after(urlField);
   function routeLink(){
-    if(!trip||greenRoute||!picks.every(p=>p?.b?.code&&!p.reader&&!p.link&&!p.example))return;
+    if(!trip||greenRoute||!picks.every(p=>p?.crossing||p?.b?.code&&!p.reader&&!p.link&&!p.example))return;
     const url=new URL(location.href);url.search='';url.hash='';
     const q=url.searchParams;
     q.set('walk','points');
     if(netMode!=='proposed')q.set('net',netMode);
     for(const [i,key] of ['from','to'].entries()){
-      const p=picks[i];q.set(key,p.b.code);
+      const p=picks[i];q.set(key,p.crossing?.id||p.b.code);
       if(p.port)q.set(key+'Floor',p.port.floor.replace(/\/F$/,''));
     }
     const option=tripOptions[chosenOption];
@@ -255,14 +260,77 @@
   };
   const rail=document.createElement('div');rail.id='lift-itinerary';$('pick-summary').after(rail);
   const references=document.createElement('div');references.id='entrance-refs';$('pick-evidence').after(references);
-  // CUHK WACC entrance tables, checked 2026-12-13. Listed floors are
-  // documentary references, independent of graph connectivity or door pins.
-  const tables={
-    C38:['lower','G/F, 4/F'],C12:['lower','G/F, 1/F'],
-    H32:['central','G/F, 9/F'],H24:['central','LG1/F, G/F, R/F'],
-    H30:['central','G/F'],H3:['central','G/F'],H23A:['central','LG/F, 3/F'],
-    U11:['upper','G/F, 10/F']
-  };
+  // Evidence rows never create routing edges. Only an existing graph
+  // entrance may be chosen by floor, including the graph's one-way rules.
+  const refs=window.atlasAccess,accessButton=section('button',''),currentAccess=section('div','');
+  accessButton.id='door-directory';$('class-example').after(accessButton);
+  currentAccess.id='site-entrances';$('building-note').after(currentAccess);
+  const book=dialog('access-book','<input type="search" id="access-query"><p class="hint" id="access-count"></p><div id="access-bridges"></div><div id="access-sites"></div>');
+  function accessRows(code){
+    const rows=refs.buildings[code],node=section('details','','access-row');
+    const owner=buildings.find(b=>b.code===code);
+    const floors=[...new Set(rows.map(r=>r.floor).filter(x=>x!=='—'))];
+    node.append(section('summary',(owner?labelFor(owner):code)+(floors.length?' · '+floors.join(', '):'')));
+    for(const row of rows){
+      const src=refs.sources[row.source];
+      const item=section('p',(row.floor==='—'?'':row.floor+' · ')+tr(row.tc,row.sc,row.en)+' ');
+      item.append(external(src.title+' ↗',src.url));node.append(item);
+    }
+    return node;
+  }
+  function access(owner){
+    currentAccess.replaceChildren();
+    if(owner&&active===latest&&!comparison&&refs.buildings[owner.code]){
+      currentAccess.append(section('small',tr('現況入口資料','现况入口资料','Entrance references')),accessRows(owner.code));
+    }
+  }
+  function listAccess(){
+    const list=$('access-sites'),q=$('access-query').value.toLowerCase().trim().split(/\s+/);
+    list.replaceChildren();
+    const decks=$('access-bridges');decks.replaceChildren();
+    for(const pair of new Set(bridgePlaces.map(e=>e.pair))){
+      const ends=bridgePlaces.filter(e=>e.pair===pair);
+      const text=['天橋 天桥 bridge',...ends.flatMap(e=>[e.code,...e.names])].join(' ').toLowerCase();
+      if(ends.length!==2||!q.every(word=>text.includes(word)))continue;
+      const item=section('details','','access-row');
+      item.append(section('summary',entryTitle(ends[0]).split(' · ')[0]+' · '+ends.map(e=>e.code).join(' ↔ ')));
+      for(const end of ends){
+        const pick=section('button',tr('設為終點','设为终点','Set destination')+' · '+entryTitle(end));
+        pick.onclick=()=>{book.close();pickSlot=1;acceptPick(bridgePick(end));fitPlannerView();if(!picks[0])$('pick-input-a').focus()};
+        item.append(pick);
+      }
+      const cross=section('button',tr('查看過橋路線','查看过桥路线','Show crossing'));
+      cross.onclick=()=>{
+        book.close();greenRoute=null;$('green-route').value='';
+        picks=ends.map(bridgePick);pickSlot=1;computeTrip();fitPlannerView();map.scrollIntoView({block:'nearest'});
+      };
+      item.append(cross);decks.append(item);
+    }
+    if(decks.childElementCount===1)decks.firstChild.open=true;
+    for(const [code,rows] of Object.entries(refs.buildings)){
+      const owner=buildings.find(b=>b.code===code);
+      const text=[code,owner?.name,owner&&zhHans(owner.name),owner?.en,...owner?.aliases||[],...rows.flatMap(r=>[r.floor,r.tc,r.sc,r.en])].join(' ').toLowerCase();
+      if(!q.every(word=>text.includes(word)))continue;
+      const block=accessRows(code),goal=plannerPlaces.find(p=>p.code===code);
+      const doors=walkEntrances.get(code)||[];
+      if(goal){
+        for(const port of doors.length?doors:[undefined]){
+          const btn=section('button',tr('設為終點','设为终点','Set destination')+' · '+(port?.floor||tr('附近步道','附近步道','Nearby path')));
+          btn.onclick=()=>{
+            book.close();pickSlot=1;acceptPick(plannerBuildingPick(goal,port));fitPlannerView();
+            if(!picks[0])$('pick-input-a').focus();
+          };
+          block.append(btn);
+        }
+      }
+      list.append(block);
+    }
+    if(list.childElementCount===1)list.firstChild.open=true;
+    $('access-count').textContent=decks.childElementCount+tr(' 座天橋 · ',' 座天桥 · ',' crossings · ')+list.childElementCount+' / '+Object.keys(refs.buildings).length+' · '+
+      tr('展開查看校方資料。可選樓層依步行路網顯示。','展开查看校方资料。可选楼层依步行路网显示。','Expand for CUHK sources. Available stops follow the selected walking network.');
+  }
+  $('access-query').oninput=listAccess;
+  accessButton.onclick=()=>{window.rehearsal?.stop();stop();$('access-query').value='';listAccess();book.showModal();$('access-query').focus()};
   function routeNotice(){
     routeFoot.replaceChildren();rail.replaceChildren();references.replaceChildren();
     share.hidden=!routeLink();urlField.hidden=true;
@@ -282,11 +350,11 @@
         rail.append(jump);
       });
     }
-    const codes=picks.map(p=>p?.b?.code);
+    const codes=picks.map(p=>p?.b?.code||p?.crossing?.code);
     for(const code of new Set([...codes,...transfers.map(p=>p.code)])){
-      const row=tables[code];if(!row)continue;
-      if(!references.childNodes.length)references.append(tr('校方入口表','校方入口表','CUHK entrance lists'));
-      references.append(external(code+' · '+row[1],'https://wacc.osa.cuhk.edu.hk/wp-content/uploads/SENS/accessibility-accessible-entrance-'+row[0]+'.pdf'));
+      if(!refs.buildings[code])continue;
+      if(!references.childNodes.length)references.append(tr('校方入口資料','校方入口资料','CUHK entrance references'));
+      references.append(accessRows(code));
     }
     const pair=codes.includes('XMTRN')&&codes.some(c=>c==='S7'||c==='H1A');
     // A separate OSM calculation is available for two outlying destinations.
@@ -307,7 +375,7 @@
     }
     routeFoot.hidden=!routeFoot.childNodes.length;
   }
-  window.atlasTools={sync,localize,phaseList,dimension,visit,tr,routeNotice,arrival};
+  window.atlasTools={access,sync,localize,phaseList,dimension,visit,tr,routeNotice,arrival};
   if(mode==='route')refreshPlanner();
   localize();updateBuilding();redraw();
   // Plan first. A 3D link, saved explicit opt-in or camera selection
@@ -321,7 +389,7 @@
     const y=snapshots.findIndex(s=>s.year===Number(linkParams.get('year')));
     if(y>=0)setYear(y);
   }
-  if(mode==='history'&&linkParams.has('record')){
+  if(mode==='history'&&linkParams.has('record')&&!linkParams.has('compare')){
     const b=byId.get(linkParams.get('record'));
     if(b&&state(b))showBuilding(b,!!b.point,true);
   }

@@ -613,6 +613,16 @@ function prepareWalkNetwork(source){
   fixedAnchors['2389077300']=1269;fixedAnchors['2275708282']=1730;
   stop('H23A','3/F').estimatedDoor=true;
   stop('H23A','3/F').door=[498.822,971.42];
+  // Keep bridgeheads distinct from lift doors and podiums, even on one floor.
+  const ends=addCampusApproaches(network,put);
+  network.crossings={
+    chan:[1824,at],eng:route(66)[3].slice(5,7),chung:route(66)[3].slice(2,4),
+    pmh:[1945,head],shaw:[route(85)[3][1],end],
+    asia:ends[150001495],kao:ends[150007601],shawScience:ends[150007962],
+    pond:ends[150006794],hall:ends[150007515],
+    church:[ends[150007384]?.[0],ends[150007913]?.[1]],
+    tang:[ends[150006997]?.[0],ends[150007597]?.[1]]
+  };
   return network;
 }
 
@@ -627,6 +637,279 @@ function drawFlatTransfers(project,path,busy){
     const pos=project([p.x,p.y,landings(p)[1],p.absolute]);
     dot(pos,5,'#176558');
     label(pos,floorLabel(p),busy,false,'#176558');
+  }
+}
+
+// LandsD 3D pedestrian network, snapshot 2026-12-07. Each branch has ONE
+// reviewed attachment to the drawing. Its interior is a contiguous sequence
+// of shared XYZ endpoints. Do not merge projected crossings with other paths.
+// See collaboration/research/20261213-walk/links-followup.md for source IDs,
+// coordinates, clipped ends and limitations. No survey endpoint asserts a door.
+function addCampusApproaches(network,put){
+  const {points,heights,ways}=network;
+  const ends={},approaches=network.approaches={};
+  // [drawn way, consecutive vertex IDs, first XYZ, [LandsD ID,type,...XYZ]]
+  const paths=[
+    // C3
+    [34,471,472,[786.665,1413.47,32.248],[
+      [150007098,1,[785.561,1414.022,32.529]],
+      [150007160,12,[783.302,1415.249,33.113]],
+      [150007430,1,[780.824,1422.261,34.06]],
+      [150006996,1,[794.374,1430.242,33.668],[793.621,1434.37,33.802]],
+      [150006920,1,[797.918,1435.525,33.6],[802.277,1442.968,33.179]],
+      [150006734,1,[803.131,1444.419,33.13]],
+      [150007635,1,[812.916,1461.056,32.318],[814.699,1464.197,32.113]],
+      [150007995,1,[819.117,1471.978,30.246]],
+      [150007987,1,[810.915,1476.974,31.857]],
+      [150007577,1,[807.355,1478.701,34.865],[820.427,1501.196,36.226],[824.945,1499.21,37.318]],
+    ]],
+    // East
+    [13,172,173,[1205.997,1408.33,10.684],[
+      [150008323,32,[1209.847,1404.585,10.729]],
+      [150008322,1,[1212.182,1402.291,10.678]],
+      [150008214,1,[1220.861,1409.02,10.668]],
+      [150008459,1,[1224.507,1408.147,10.621],[1229.183,1404.259,10.634]],
+      [150008357,1,[1230.132,1405.252,10.51]],
+      [150008359,32,[1235.044,1410.387,10.535]],
+      [150008358,1,[1235.653,1411.024,10.538]],
+      [150008200,1,[1253.051,1393.794,10.762],[1257.378,1389.683,11.53]],
+      [150008238,1,[1257.673,1390.637,11.511]],
+      [150008148,1,[1261.062,1405.226,11.085],[1264.408,1427.375,10.05]],
+      [150008239,12,[1269.945,1425.204,9.88],[1269.165,1423.074,10.254],[1274.972,1420.841,10.618]],
+      [150008320,1,[1277.351,1419.913,10.77]],
+      [150008321,32,[1282.652,1417.843,11.107]],
+      [150008319,1,[1283.272,1417.601,12.808]],
+      [150008210,1,[1286.996,1427.429,9.831],[1297.767,1455.851,15.571],[1301.125,1464.167,14.623]],
+      [150008115,1,[1303.538,1463.063,14.54]],
+      [150008253,12,[1308.56,1461.158,11.788],[1309.115,1463.857,11.604],[1320.304,1462.616,5.939],[1322.005,1462.591,5.765]],
+      [150008068,1,[1329.816,1463.531,5.912],[1337.942,1454.933,6.117],[1334.376,1451.625,5.907],[1349.393,1436.853,6.057]],
+      [150008444,1,[1336.133,1423.154,6.186],[1331.696,1418.707,6.186],[1329.953,1415.928,6.172],[1328.765,1412.514,6.15],[1329.638,1408.466,6.124],[1335.029,1403.148,6.098],[1342.993,1395.49,5.838]],
+    ]],
+    // H31
+    [59,895,896,[1418.15,1014.912,17.369],[
+      [150008368,1,[1417.673,1014.962,17.461]],
+      [150008223,1,[1415.507,1012.58,17.6],[1412.443,1012.367,17.6]],
+      [150008203,1,[1406.419,1012.789,17.6],[1404.676,1013.0,17.6],[1400.185,1013.052,17.6],[1396.169,1012.469,18.321],[1392.577,1011.357,19.248]],
+      [150008173,1,[1390.041,1010.139,19.956],[1387.98,1008.868,20.567],[1385.55,1006.857,21.352],[1385.048,1006.37,21.522]],
+      [150008169,1,[1384.219,1007.564,21.555],[1383.562,1007.048,21.764]],
+      [150008179,12,[1381.974,1005.579,22.295],[1376.672,1006.994,23.28]],
+      [150008218,1,[1373.703,1007.848,23.709]],
+      [150008182,1,[1355.224,994.759,25.424]],
+      [150008083,1,[1326.509,996.217,25.604]],
+      [150008074,1,[1307.597,996.092,25.612]],
+    ]],
+    // SciencePark
+    [62,932,933,[1528.118,940.422,5.42],[
+      [150008307,1,[1526.639,940.58,5.455]],
+      [150008373,32,[1527.651,947.285,5.807]],
+      [150008372,1,[1527.659,947.902,5.838]],
+      [150008435,1,[1530.697,949.094,5.749],[1534.065,950.947,5.677]],
+      [150008308,1,[1536.178,952.8,5.666],[1537.432,955.115,5.72],[1538.224,957.365,5.794],[1538.223,960.871,5.97],[1537.562,964.377,6.037],[1534.056,985.479,6.085],[1532.657,994.068,6.068]],
+      [150008309,1,[1531.807,999.289,6.057]],
+      [150008310,1,[1530.572,1006.867,6.046]],
+      [150008369,1,[1531.299,1006.994,6.05]],
+      [150008370,32,[1538.555,1008.26,6.093]],
+      [150008371,1,[1539.686,1008.457,6.1]],
+      [150008296,1,[1539.508,1010.356,6.097]],
+      [150008429,1,[1539.224,1013.378,6.093],[1539.189,1013.652,6.093]],
+      [150008431,1,[1539.018,1014.983,6.091],[1539.183,1016.703,6.09],[1539.645,1018.887,6.091],[1540.14,1020.276,6.093],[1540.998,1021.566,6.097],[1541.625,1022.261,6.101],[1542.715,1022.989,6.107],[1543.838,1023.287,6.113],[1545.258,1023.354,6.122],[1546.413,1023.122,6.129],[1547.933,1022.263,6.139],[1547.951,1022.236,6.139]],
+      [150008430,1,[1548.725,1021.105,6.145],[1549.452,1019.352,6.151],[1549.783,1017.235,6.154]],
+      [150008352,1,[1550.978,1017.41,6.161]],
+      [150008432,32,[1557.477,1018.362,6.2]],
+      [150008433,6,[1563.072,1019.181,6.233]],
+      [150008354,32,[1569.096,1020.063,6.269]],
+      [150008353,1,[1570.532,1020.273,6.276]],
+      [150008120,1,[1569.793,1026.27,6.246],[1564.7,1056.303,6.195],[1563.866,1075.715,6.175],[1559.183,1100.958,6.021],[1552.68,1119.136,5.927]],
+    ]],
+    // CW2
+    [54,823,824,[873.957,400.803,26.218],[
+      [150001127,1,[873.63,401.347,26.272],[870.539,400.076,26.688],[868.122,399.639,27.073],[864.753,399.321,27.558],[861.662,399.717,28.289],[861.179,399.06,28.403]],
+      [150001394,1,[859.554,398.02,28.205]],
+      [150001484,32,[857.962,392.556,28.561]],
+      [150001483,1,[858.855,391.366,28.56]],
+      [150001175,1,[852.986,389.874,29.428],[849.063,391.035,29.561],[838.976,393.89,31.315],[832.718,395.957,34.017]],
+      [150001130,1,[830.573,395.078,32.914]],
+      [150001030,7,[825.676,393.269,32.924]],
+      [290045983,1,[823.199,392.902,32.936],[820.599,392.753,32.692],[817.344,392.922,32.267]],
+      [290045984,7,[814.343,393.239,31.922],[810.301,394.932,31.583]],
+      [150001400,1,[803.521,398.021,31.113],[795.531,402.063,30.675],[782.346,409.416,30.343],[776.533,413.649,30.201],[771.618,417.671,30.062],[770.793,418.548,30.043]],
+      [150001399,1,[767.443,422.115,30.648],[759.336,433.102,30.846]],
+    ]],
+    // CW3
+    [45,683,684,[761.234,340.72,16.276],[
+      [160004401,1,[761.026,342.128,16.378]],
+      [160004398,1,[774.175,343.756,16.663]],
+      [160004395,1,[774.707,344.959,16.665]],
+      [150001168,1,[775.113,345.877,16.663],[774.637,348.523,16.725],[773.233,349.492,16.721]],
+      [150001063,12,[770.116,351.217,16.761]],
+      [150000981,1,[767.455,352.499,16.9],[752.791,350.211,17.3]],
+      [150001215,1,[753.237,347.645,17.144],[733.753,344.201,16.838],[732.865,348.729,17.3]],
+    ]],
+    // H1A
+    [23,314,315,[725.198,1128.033,79.387],[
+      [150006944,12,[726.863,1128.404,78.854],[728.58,1130.468,77.803],[730.284,1131.241,77.576]],
+      [150007233,1,[733.39,1131.608,77.53]],
+      [150007168,1,[725.299,1133.393,77.233],[714.335,1136.103,80.199],[713.08,1136.831,80.714],[711.891,1137.988,81.185],[711.362,1138.947,81.378],[710.536,1140.568,81.676],[708.058,1148.837,81.848],[707.133,1154.327,80.398],[706.801,1160.413,78.498],[706.635,1167.26,76.999],[706.104,1177.216,76.59],[705.707,1184.063,75.37],[705.244,1187.073,74.896],[704.848,1187.635,74.944],[704.208,1187.801,75.236]],
+      [150007911,12,[691.451,1188.025,78.534]],
+      [150007910,12,[691.074,1188.032,78.535]],
+      [150007929,1,[689.609,1188.007,78.425],[689.567,1188.392,78.328]],
+      [150007928,1,[689.509,1188.932,78.192]],
+      [150007657,1,[689.238,1191.447,77.556],[687.864,1193.829,76.7],[686.226,1195.839,76.606],[683.478,1198.062,76.615],[680.413,1199.755,76.734]],
+    ]],
+    // E12
+    [62,952,953,[1466.893,734.576,6.17],[
+      [150001960,32,[1460.595,737.043,6.088]],
+      [150001959,1,[1459.926,737.305,6.079]],
+      [150002059,1,[1459.519,736.357,6.079],[1453.505,724.038,6.17]],
+      [150001776,1,[1441.8,700.062,6.348]],
+      [150001947,32,[1446.648,696.229,6.549]],
+      [150001948,1,[1447.332,695.688,6.57]],
+      [150001715,1,[1446.774,695.114,6.582],[1444.859,692.798,6.61],[1442.351,689.027,6.631],[1431.26,664.613,6.654],[1431.063,662.562,6.645],[1431.592,659.983,6.629]],
+      [150001986,1,[1431.138,659.561,6.629]],
+      [150001987,32,[1426.419,655.178,6.635]],
+      [150001985,1,[1425.677,654.489,6.636]],
+    ]],
+    // S7
+    [44,627,628,[191.189,591.257,59.567],[
+      [150000238,1,[180.994,573.23,56.703],[178.934,568.202,56.143],[180.275,564.266,55.375],[181.491,562.203,54.846]],
+      [150000266,1,[184.146,561.264,54.364],[187.29,560.828,55.148],[190.407,561.503,55.614],[193.815,562.059,55.659],[201.266,561.108,55.697],[216.325,557.3,55.796],[220.058,556.736,55.822]],
+      [150041143,1,[222.468,556.372,55.839]],
+      [150041147,1,[223.132,556.272,55.844],[227.501,555.714,55.875],[230.908,557.619,56.926]],
+      [150041148,33,[242.85,558.673,56.926]],
+      [150041149,1,[249.216,562.611,56.977]],
+      [150041150,33,[257.445,567.937,57.264]],
+    ]],
+    // XSPORT
+    [121,1270,1271,[1216.939,1134.931,32.237],[
+      [150008134,32,[1216.965,1134.35,32.193]],
+      [150008213,1,[1216.867,1126.064,31.911],[1214.358,1126.13,32.587],[1214.364,1099.602,34.417],[1212.775,1099.671,35.017]],
+      [150008151,1,[1213.021,1091.328,35.508]],
+      [150008140,1,[1213.024,1091.202,35.515],[1221.811,1081.546,34.464],[1226.333,1074.819,36.984]],
+      [150008137,1,[1236.986,1057.693,37.992],[1243.93,1057.456,33.799]],
+      [150008285,1,[1247.171,1057.357,33.447]],
+      [150008286,1,[1247.796,1057.338,33.379],[1247.902,1054.189,33.599],[1249.244,1054.137,33.455]],
+      [150008102,12,[1262.723,1054.17,30.106]],
+      [150008278,1,[1263.948,1054.17,29.789],[1263.949,1053.354,29.861]],
+    ]],
+    // NA
+    [142,1485,1486,[1121.861,791.334,140.18],[
+      [150001178,1,[1119.695,790.857,140.244],[1118.665,789.454,140.235],[1118.93,788.025,140.267],[1120.039,786.782,140.307],[1121.968,786.438,140.264],[1123.421,787.153,140.285],[1124.134,788.397,140.274],[1124.054,789.879,140.249],[1123.288,790.884,140.179],[1121.861,791.334,140.18],[1122.076,792.865,140.179]],
+      [150001301,1,[1123.237,792.836,140.115],[1132.289,787.992,139.954]],
+      [150001297,12,[1137.666,786.667,137.06],[1137.824,787.977,137.079],[1137.269,789.008,137.134],[1141.311,790.557,134.645],[1142.342,788.136,133.822],[1143.362,788.209,133.749],[1148.309,791.431,130.95],[1151.191,794.438,129.124],[1151.436,795.173,128.838]],
+      [150001045,1,[1152.406,795.958,128.029],[1167.972,796.279,128.029]],
+      [150001302,1,[1175.149,798.683,128.029]],
+      [150001495,2,[1176.278,800.117,128.029],[1179.161,803.777,128.029],[1184.838,810.987,128.029]],
+    ]],
+    // SCI
+    [95,1181,1182,[986.459,981.875,97.213],[
+      [150007014,1,[986.425,980.835,97.226]],
+      [150007956,1,[982.357,977.553,97.228],[979.715,975.7,97.688],[977.851,974.765,97.774]],
+      [150007957,1,[976.229,973.953,97.531],[972.319,972.364,98.163],[966.824,971.093,98.906],[961.276,970.615,99.191],[940.934,970.452,99.462],[913.248,970.418,99.193]],
+      [150007418,1,[913.247,971.379,98.643]],
+      [150006808,12,[913.143,975.203,97.1]],
+      [150007206,1,[912.134,993.013,101.1]],
+      [150007601,2,[912.131,1002.614,101.1],[912.128,1016.068,101.1],[912.126,1025.902,101.1]],
+      [150007027,1,[915.194,1043.331,101.1]],
+      [150007962,2,[915.315,1043.837,101.1],[916.897,1050.491,101.1],[920.044,1063.72,101.1]],
+    ]],
+    // CCT
+    [155,1589,1590,[1088.521,1303.877,10.974],[
+      [150006997,2,[1063.307,1301.491,10.9]],
+      [150007570,2,[1059.811,1301.16,10.9]],
+      [150007596,2,[1045.492,1299.594,10.907]],
+      [150007597,2,[1042.946,1299.316,10.907],[1033.532,1289.454,11.603]],
+    ]],
+    // CHAPEL
+    [34,506,507,[766.182,1279.13,34.591],[
+      [150007025,1,[765.471,1278.641,34.621]],
+      [150007065,12,[760.348,1273.99,36.66]],
+      [150006787,1,[759.87,1273.501,36.66]],
+      [150007015,1,[756.152,1269.814,36.66]],
+      [150007366,1,[758.638,1258.913,36.66],[758.098,1258.471,36.66]],
+      [150007283,12,[753.262,1253.998,38.587]],
+      [150006983,1,[751.031,1251.819,37.549]],
+      [150007364,1,[734.922,1269.394,33.8]],
+      [150007361,1,[733.538,1270.816,33.8],[741.699,1278.071,38.503]],
+      [150007384,2,[746.126,1281.745,38.503]],
+      [150007913,2,[746.116,1283.091,38.503],[746.083,1287.504,38.503],[745.991,1299.88,38.503]],
+    ]],
+    // POND
+    [10,142,143,[1021.372,1342.221,10.355],[
+      [150007682,1,[1021.714,1343.629,10.193]],
+      [150007684,32,[1023.009,1348.961,9.579]],
+      [150007683,1,[1023.184,1349.681,9.496]],
+      [150007518,12,[1025.581,1356.552,8.683],[1028.409,1355.204,8.745],[1030.311,1359.854,8.187]],
+      [150006972,1,[1030.574,1360.523,8.107],[1045.157,1358.965,6.799]],
+      [150007562,1,[1049.135,1379.914,5.036]],
+      [150007101,1,[1046.968,1380.601,5.224],[1044.696,1381.765,5.375],[1042.53,1383.458,5.277],[1041.261,1385.839,5.058],[1040.732,1388.591,4.829],[1040.732,1391.026,4.838]],
+      [150007421,1,[1041.072,1392.948,4.837]],
+      [150007574,1,[1038.815,1396.54,4.871]],
+      [150007485,1,[1037.032,1396.143,4.93],[1035.183,1395.844,4.99],[1033.003,1395.745,5.059],[1030.692,1396.108,5.126],[1028.693,1396.62,5.183]],
+      [150006794,2,[1028.677,1420.247,4.944]],
+    ]],
+    // HALL
+    [3,32,33,[1134.909,1540.394,5.541],[
+      [150008516,1,[1112.072,1540.385,5.933]],
+      [150008478,1,[1111.444,1515.088,5.392],[1109.131,1462.693,5.146],[1107.027,1450.106,5.068]],
+      [150007337,1,[1101.257,1441.009,5.001]],
+      [150007515,2,[1124.163,1432.837,5.442],[1128.13,1410.452,5.853],[1151.538,1401.818,6.2]],
+    ]],
+  ];
+  for(const [way,a,b,first,rows] of paths){
+    const row=ways.find(w=>w[0]===way&&w[1]===0)?.[3],i=row?.indexOf(a);
+    if(i==null||i<0||row[i+1]!==b)continue;
+    const [x,y]=points[a],dx=points[b][0]-x,dy=points[b][1]-y;
+    const f=((first[0]-x)*dx+(first[1]-y)*dy)/(dx*dx+dy*dy);
+    if(!(f>0&&f<1)||Math.hypot(first[0]-x-f*dx,first[1]-y-f*dy)>3.3)continue;
+    // Preserve the original XY trace. Mark even sub-metre joins as inferred.
+    const split=points.push([x+f*dx,y+f*dy])-1;
+    heights[split]={junctionZ:walkAtMpd(first[2])};
+    row.splice(i+1,0,split);
+    let prev=put(...first);
+    heights[prev].survey=true;
+    ways.push(['access-'+way+'-'+a,0,'walk',[split,prev],2,'access']);
+    for(const [id,type,...xyz] of rows){
+      const nodes=[prev];
+      for(const p of xyz){
+        const next=put(...p);
+        heights[next].survey=true;
+        nodes.push(next);prev=next;
+      }
+      ends[id]=[nodes[0],prev];
+      ways.push([id,0,type===12?'stairs':type===2?'bridge':'walk',nodes,1,'access',type]);
+    }
+  }
+  // A named path, crossing or pavement endpoint; never an inferred entrance.
+  for(const [code,id] of Object.entries({C3:150007577,E5:150008444,E5A:150008253,
+    H31:150008074,E4:150008120,E13:150008353,CW2:150001399,CW3:150001215,
+    H1A:150007657,E12:150001985,S7:150041150,XSPORT:150008278})){
+    if(ends[id])approaches[code]=ends[id][1];
+  }
+  return ends;
+}
+
+// A terrain sample can lie on a roof or a retaining wall. Applying an
+// elevation correction at just one vertex produces a vertical step (notably
+// by the pool). Blend the display approach only when this branch is used.
+// Never touch the source graph, measured XYZ vertices, decks or lift stops.
+function alignSurveyJunctions(path){
+  for(const [i,p] of path.entries()){
+    if(!Number.isFinite(p.junctionZ))continue;
+    const step=path[i-1]?.survey?1:path[i+1]?.survey?-1:0;
+    if(!step)continue;
+    const correction=p.junctionZ-ground(p.x,p.y)-.7;
+    const span=Math.max(12,Math.min(48,Math.abs(correction)*3));
+    let d=0;
+    for(let j=i;path[j];j+=step){
+      const q=path[j];
+      if(j!==i){
+        if(q.z!=null||q.deck||q.junctionZ!=null||isTransfer(q))break;
+        d+=distance(q,path[j-step]);
+        if(d>=span)break;
+      }
+      q.z=ground(q.x,q.y)+.7+correction*(1-d/span);
+      q.absolute=true;q.approachHeight=true;
+    }
   }
 }
 ;
@@ -789,14 +1072,19 @@ const activeNetwork=netMode==='proposed'&&drawnNetwork.sha256==='a46b285ee2759e0
 const netPoints=activeNetwork.points.map(([x,y],i)=>({x,y,kind:'walk',...activeNetwork.heights?.[i]}));
 const adjacency=netPoints.map(()=>[]), links=[];
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
-for(const [,direction,kind,nodes,origin] of activeNetwork.ways){
+for(const [id,direction,kind,nodes,origin,source,type] of activeNetwork.ways){
   const proposed=origin===2;
   for(let i=1;i<nodes.length;i++){
     const a=nodes[i-1],b=nodes[i],length=distance(netPoints[a],netPoints[b]);
     if(!length)continue;
-    const edge={a,b,length,kind,direction,proposed};if(length)links.push(edge);
-    if(direction>=0)adjacency[a].push({to:b,length,kind,proposed});
-    if(direction<=0)adjacency[b].push({to:a,length,kind,proposed});
+    const access=source==='access';
+    const surveyId=access&&typeof id==='number'?id:undefined;
+    const crossing=type===32||type===33||type===6||type===7;
+    const uncertainLevel=surveyId&&type===1&&Math.abs(netPoints[a].z-netPoints[b].z)/1.15>Math.max(1,length*.35);
+    const segment={length,kind,proposed,surveyId,crossing,uncertainLevel};
+    links.push({a,b,direction,access,...segment});
+    if(direction>=0)adjacency[a].push({to:b,...segment});
+    if(direction<=0)adjacency[b].push({to:a,...segment});
   }
 }
 const floorRank=(label,roofRank=99)=>{
@@ -860,6 +1148,7 @@ if(usingDrawn)for(const lift of activeNetwork.lifts){
       if(leeBridge){
         const bridgehead=fixed?waypoint({x:498.703,y:934.234},walkAtMpd(127.719)):waypoint(unitedRoad);
         if(activeNetwork.fixedAnchors)activeNetwork.fixedAnchors['1986352068']=landing;
+        if(activeNetwork.crossings)activeNetwork.crossings.lee=[landing,bridgehead];
         join(landing,bridgehead,'bridge');
         landing=bridgehead;
       }
@@ -939,12 +1228,16 @@ function walkSnapPoint(edge,f){
   const p={x:u.x+f*(v.x-u.x),y:u.y+f*(v.y-u.y),kind:'walk',deck:u.deck===v.deck?u.deck:undefined};
   if(Number.isFinite(u.z)&&Number.isFinite(v.z)){
     p.z=u.z+f*(v.z-u.z);p.absolute=Boolean(u.absolute&&v.absolute);
+    if(u.survey&&v.survey)p.survey=true;
   }
   return p;
 }
 function nearestLink(target,positions,limit){
   let best=null;
   for(const edge of links){
+    // Supplemental branches are explicit choices. Never redirect an unrelated
+    // building, reader, demo or old anchor onto one by XY proximity.
+    if(edge.access&&positions===groundLinks)continue;
     const a=positions[edge.a],b=positions[edge.b],dx=b.x-a.x,dy=b.y-a.y;
     const f=clamp(((target.x-a.x)*dx+(target.y-a.y)*dy)/(dx*dx+dy*dy||1),0,1);
     const diff=Math.hypot(target.x-a.x-f*dx,target.y-a.y-f*dy);
@@ -980,11 +1273,13 @@ function outdoorTrip(start,end,options={}){
   // For an uphill journey, favour riding the two student-centre lifts over
   // walking around their landings. Waive only their boarding penalty in the
   // search score. A distant lift still incurs its actual approach and ride.
-  const uphill=ground(end.point.x,end.point.y)>ground(start.point.x,start.point.y);
+  const endpointHeight=s=>s.port||s.point.survey?s.point.z:ground(s.point.x,s.point.y);
+  const uphill=endpointHeight(end)>endpointHeight(start);
   const extra=new Map();
   function connect(a,to,length,edge){
     if(!extra.has(a))extra.set(a,[]);
-    extra.get(a).push({to,length,kind:edge.kind,cost:length/1.25,proposed:length>0&&edge.proposed});
+    extra.get(a).push({to,length,kind:edge.kind,cost:length/1.25,proposed:length>0&&edge.proposed,
+      surveyId:length>0?edge.surveyId:undefined,crossing:edge.crossing,uncertainLevel:edge.uncertainLevel});
   }
   const {edge:s,f:u}=start,{edge:e,f:v}=end;
   if(s.direction<=0||u===0)connect(source,s.a,s.length*u,s);
@@ -995,7 +1290,7 @@ function outdoorTrip(start,end,options={}){
   // A visit to the same node before and after a required ride represents two
   // different states. Only an actual lift edge advances the itinerary.
   const required=options.rides,span=n+2,finish=goal+span*(required?.length||0);
-  const best=new Float64Array(span*((required?.length||0)+1)).fill(Infinity),previous=new Int32Array(best.length).fill(-1),kinds=[],flags=[],queue=[source];
+  const best=new Float64Array(span*((required?.length||0)+1)).fill(Infinity),previous=new Int32Array(best.length).fill(-1),kinds=[],flags=[],survey=[],queue=[source];
   best[source]=0;
   // Small campus graph. The frontier holds only discovered nodes.
   const queued=new Set(queue);
@@ -1005,7 +1300,7 @@ function outdoorTrip(start,end,options={}){
     const state=queue[min];queue[min]=queue.at(-1);queue.pop();queued.delete(state);
     if(state===finish)break;
     const at=state%span,stage=Math.floor(state/span);
-    for(const {to,cost,kind,proposed,centreAscent} of [...(adjacency[at]||[]),...(extra.get(at)||[])]){
+    for(const {to,cost,kind,proposed,centreAscent,surveyId,crossing,uncertainLevel} of [...(adjacency[at]||[]),...(extra.get(at)||[])]){
       if(indoorNodes&&to<n&&!indoorNodes.has(to))continue;
       if(options.noLift&&kind==='lift')continue;
       if(options.drawnOnly&&proposed)continue;
@@ -1021,6 +1316,7 @@ function outdoorTrip(start,end,options={}){
       const score=best[state]+cost-(uphill&&centreAscent?LIFT_WAIT_COST:0);
       if(score>=best[next])continue;
       best[next]=score;previous[next]=state;kinds[next]=kind;flags[next]=proposed;
+      survey[next]=surveyId?{surveyId,crossing,uncertainLevel}:undefined;
       if(!queued.has(next)){queued.add(next);queue.push(next);}
     }
   }
@@ -1032,7 +1328,7 @@ function outdoorTrip(start,end,options={}){
     // and its incoming edge (including any inferred connection) only once.
     if((at===source&&aDoor)||(at===goal&&bDoor))continue;
     const p=at===source?start.point:at===goal?end.point:netPoints[at];
-    points.push({...p,incoming:kinds[state],viaProposed:Boolean(flags[state])});
+    points.push({...p,...survey[state],incoming:kinds[state],viaProposed:Boolean(flags[state])});
   }
   const path=[];
   for(const p of points.reverse()){
@@ -1047,6 +1343,7 @@ function outdoorTrip(start,end,options={}){
       path.push({x:p.x,y:p.y,kind:'lift',code,down,from:down?floor:base,to:down?base:floor,rise:collegeLinks[code]?.rise||(code==='H23A'?12:32),incoming:low.incoming});
     }else path.push(p);
   }
+  if(activeNetwork.approaches)alignSurveyJunctions(path);
   const proposed=path.filter(p=>p.viaProposed||p.proposed).length;
   let length=0;for(let i=1;i<path.length;i++)length+=distance(path[i-1],path[i]);
   const waivedRides=uphill?path.filter(p=>isTransfer(p)&&studentCentreLift(p.code)&&!p.down).length:0;
@@ -1098,7 +1395,7 @@ function buildingSnap(b){
   if(!near||componentSize(near.edge.a)>=40)return near;
   let best=null,limit=55;
   for(const edge of links){
-    if(componentSize(edge.a)<40)continue;
+    if(edge.access||componentSize(edge.a)<40)continue;
     const hit=nearestLinkOn(edge,{x,y},limit);
     if(hit){best=hit;limit=hit.d;}
   }
@@ -1116,6 +1413,12 @@ function plannerBuildingPick(b,port=walkEntrances.get(b.code)?.[0]){
   if(port){
     const snap={...vertexSnap(port.node),port};
     return {b,port,snap,point:snap.point};
+  }
+  const approach=activeNetwork.approaches?.[b.code];
+  if(approach!=null){
+    const snap=vertexSnap(approach),[x,y]=b.point;
+    const offset=distance({x,y},snap.point);
+    if(offset<=55)return {b,snap,point:snap.point,approach:true,offset:Math.round(offset)};
   }
   // Without a surveyed door the building pin is a distance reference only.
   const [x,y]=b.point,snap=snapNode(entryNodes[b.code])||buildingSnap(b);
@@ -1216,6 +1519,7 @@ function isStationToNewAsia(a,b){
   const station=plannerPlaces.find(place=>place.code==='XMTRN');
   if(a.b?a.b.code!=='XMTRN':!near(a,station))return false;
   const atCollege=place=>atlasData.areas[place.area]==='新亞書院'||place.code==='XNAWT';
+  if(b.crossing||b.approach)return false;
   if(b.link?.id==='mmw-7f'||(b.port?.code==='H30'&&b.port.floor==='7/F'))return true;
   return b.b?atCollege(b.b):plannerPlaces.some(place=>atCollege(place)&&near(b,place));
 }
@@ -1360,13 +1664,15 @@ function routeOptions(a,b,base){
   const viaLee=libraryUnited&&usesLeeFootbridge(base);
   const rides=base.points.filter(isTransfer);
   const viaCentres=rides.some((ride,i)=>ride.code==='C38'&&!ride.down&&rides[i+1]?.code==='C41B'&&!rides[i+1].down);
-  const bestName=reverseClass?walkText('推薦 · 下山路線','推荐 · 下山路线','Recommended downhill route'):base.yasumoto?'推薦 · 經康本學園往新亞':viaLee?'推薦 · 李兆基樓升降機及 3/F 天橋':viaCentres?'推薦 · 龐萬倫及龔約翰學生中心升降機':'推薦（上山優先升降機）';
+  const downhill=(a.port||a.approach||a.crossing||b.port||b.approach||b.crossing)&&
+    landings(a.snap.point)[0]-landings(b.snap.point)[0]>10;
+  const bestName=reverseClass||downhill?walkText('推薦 · 下山路線','推荐 · 下山路线','Recommended downhill route'):base.yasumoto?'推薦 · 經康本學園往新亞':viaLee?'推薦 · 李兆基樓升降機及 3/F 天橋':viaCentres?'推薦 · 龐萬倫及龔約翰學生中心升降機':'推薦（上山優先升降機）';
   options.push({id:'best',name:bestName,trip:base});
   const foot=(stationToNewAsia&&viaYasumoto(a,b,true))||outdoorTrip(a.snap,b.snap,{noLift:true});
   if(foot)options.push({id:'foot',name:'全程步行（不乘升降機）',trip:foot});
   // Forced campus-wide lift chains can run straight past an explicitly
   // selected door and double back. Keep the best and no-lift routes there.
-  if(usingDrawn&&base.type==='outdoor'&&!libraryUnited&&!base.yasumoto&&!a.port&&!b.port){
+  if(usingDrawn&&base.type==='outdoor'&&!libraryUnited&&!base.yasumoto&&!a.port&&!b.port&&!a.approach&&!b.approach&&!a.crossing&&!b.crossing){
     const climb=(ground(b.point.x,b.point.y)-ground(a.point.x,a.point.y))/1.15;
     if(climb>=20)for(const alt of uphillAlternatives){
       const missing=alt.lifts.filter(code=>{const l=liftByCode(code);return !l||l.stops.length<2;})
@@ -1427,8 +1733,9 @@ function fitPlannerView(){
   if(!pts?.length)return;
   const xs=pts.map(p=>p.x),ys=pts.map(p=>p.y),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
   const sameLift=picks[0]?.port&&picks[0].port.lift===picks[1]?.port?.lift;
-  const pad=sameLift?78:180;
-  view={...view,x:(x0+x1)/2,y:(y0+y1)/2,zoom:clamp(.75*Math.min(mapWidth/(x1-x0+pad),mapHeight/(y1-y0+pad)),1.6,sameLift?12:7)};
+  const sameBridge=picks[0]?.crossing&&picks[0].crossing.pair===picks[1]?.crossing?.pair;
+  const pad=sameLift||sameBridge?78:180;
+  view={...view,x:(x0+x1)/2,y:(y0+y1)/2,zoom:clamp(.75*Math.min(mapWidth/(x1-x0+pad),mapHeight/(y1-y0+pad)),1.6,sameLift||sameBridge?12:7)};
   redraw();
 }
 // Distance from each sample of one polyline to the other, in metres.
@@ -1530,6 +1837,7 @@ function refreshPlanner(){
   if(listLanguage!==language){
     listLanguage=language;
     $('pick-place').replaceChildren(new Option(t('請選點'),''),...plannerPlaces.map(b=>new Option(labelFor(b),b.id)));
+    appendBridgeChoices($('pick-place'));
     $('green-route').replaceChildren(new Option(t('選擇校方建議線'),''),...walkForGreen.routes.map((r,i)=>new Option((i+1)+'. '+greenRouteLabel(r),i)));
     if(greenRoute)$('green-route').value=walkForGreen.routes.indexOf(greenRoute);
     const green=$('green-guide');
@@ -1577,6 +1885,17 @@ function refreshPlanner(){
     }else if(trip.yasumoto){
       evidence.append(t('康本段參考地政總署三維行人道路網及善衡書院的步行指引，之後沿手繪路網前往新亞。'),' ',
         external('路線參考','https://www.shho.cuhk.edu.hk/sc/map-and-location/'));
+    }else if(trip.points.some(p=>p.surveyId)||picks.some(p=>p?.approach)){
+      evidence.append(external(walkText('地政總署三維行人道路網','地政总署三维行人道路网','LandsD 3D Pedestrian Network'),
+        'https://portal.csdi.gov.hk/server/rest/services/common/landsd_rcd_1637222018065_52265/FeatureServer/0'),
+        walkText(' · 步道及橋頭可定位，樓宇入口及通行安排待核。',' · 步道及桥头可定位，楼宇入口及通行安排待核。',
+          ' · Routes end on mapped paths or bridgeheads. Check doors and access on site.'));
+      if(picks.some(p=>p?.b?.code==='E12'))evidence.append(walkText(
+        ' 金禧校友園的圖釘與地政總署同名步道位置不一致。',' 金禧校友园的图钉与地政总署同名步道位置不一致。',
+        ' The garden pin and the path named for the garden are in different locations.'));
+    }else if(picks.some(p=>p?.crossing)){
+      evidence.textContent=walkText('橋頭依據橋面模型與路網，門位及接駁待核。','桥头依据桥面模型与路网，门位及连接待核。',
+        'Bridge ends follow the deck model and route network. Doors and connections are unverified.');
     }else if(usingDrawn&&usesLeeFootbridge(trip)){
       evidence.textContent=t('李兆基樓升降機的樓層及出入口來自手繪補錄。3/F 天橋接聯合路，橋頭位置參考既有地圖。');
     }else if(picks.some(p=>p?.port)){
@@ -1599,7 +1918,11 @@ function refreshPlanner(){
   }
   window.atlasTools?.routeNotice();
 }
-$('pick-place').onchange=e=>{const b=byId.get(e.target.value);if(b)selectPlannerBuilding(b);};
+$('pick-place').onchange=e=>{
+  const bridge=bridgePlaces.find(place=>place.id===e.target.value);
+  if(bridge){acceptPick(bridgePick(bridge));fitPlannerView();return;}
+  const b=byId.get(e.target.value);if(b)selectPlannerBuilding(b);
+};
 for(const [i,id] of ['pick-a','pick-b'].entries())$(id).onclick=()=>{
   pickSlot=i;pickNotice='';refreshPlanner();
   $('pick-status').textContent=t(i?'請在地圖點終點：樓宇、綠色拍卡點或步行線。':'請在地圖點起點：樓宇、綠色拍卡點或步行線。');
@@ -1682,6 +2005,48 @@ const linkPlaces=[
 // their doors. Keep their search terms, and retain the OSM links in OSM mode.
 // The far ends of bridges (including Chan Bridge) remain separate places.
 const doorAliases={'cch-gf':'G/F','mmw-low':'G/F','mmw-7f':'7/F','lee-bridge':'3/F'};
+// The two ends of each deck are independent graph vertices. A side name
+// locates the end; it does not grant access to an adjoining building.
+const bridgePlaces=[];
+for(const [id,names,sides] of [
+  ['chan',['陳橋','陈桥','Chan Bridge'],[['U11','10/F'],['U5']]],
+  ['eng',['工程天橋','工程天桥','Engineering bridge'],[['H25','5/F'],['H32','9/F']]],
+  ['chung',['崇基路天橋','崇基路天桥','Chung Chi Road bridge'],[['H24'],['H25']]],
+  ['pmh',['五旬節天橋','五旬节天桥','Pentecostal bridge'],[['C34B','4/F'],['C34A']]],
+  ['shaw',['邵逸夫夫人樓北橋','邵逸夫夫人楼北桥','Lady Shaw north bridge'],[['H24','R/F'],['H24','', ['百萬大道側','百万大道侧','Mall side']]]],
+  ['lee',['李兆基樓天橋','李兆基楼天桥','Lee Shau Kee bridge'],[['H23A','3/F'],['H23A','',['聯合路側','联合路侧','United Road side']]]],
+  ['asia',['誠明徑天橋','诚明径天桥','New Asia bridge'],[['N8'],['N9']]],
+  ['kao',['科學館北橋','科学馆北桥','Science north bridge'],[['XKAO'],['XMAL']]],
+  ['shawScience',['科學館南橋','科学馆南桥','Science south bridge'],[['XMAL'],['H34']]],
+  ['tang',['眾志堂架空步道','众志堂架空步道','Chung Chi Tang walkway'],[['C12'],['C38']]],
+  ['church',['教堂路天橋','教堂路天桥','Chapel Road bridge'],[['C5'],['C5A']]],
+  ['pond',['牟路思怡圖書館旁橋','牟路思怡图书馆旁桥','Elisabeth Luce Moore Library bridge'],[['C11','',['北端','北端','North end']],['C11','',['南端','南端','South end']]]],
+  ['hall',['方潤華堂西側橋','方润华堂西侧桥','Fong Yun Wah Hall west bridge'],[['C14'],['C13']]]
+]){
+  const pair=activeNetwork.crossings?.[id];
+  if(!pair?.every(index=>netPoints[index]))continue;
+  sides.forEach(([code,floor,custom],i)=>{
+    const b=plannerPlaces.find(b=>b.code===code);
+    if(!b)return;
+    const side=custom||[b.name+'側',zhHans(b.name)+'侧',b.en+' side'];
+    const labels=names.map((name,j)=>[name,side[j],floor].filter(Boolean).join(' · '));
+    const terms=[...labels,...names,...side,...names.map(name=>code+' '+name),
+      code+' 天橋',code+' 天桥',code+' bridge',b.name+'天橋',zhHans(b.name)+'天桥',b.en+' bridge'];
+    bridgePlaces.push({kind:'bridge',id:'bridge-'+id+'-'+i,code,labels,names:terms,
+      abbr:[],node:pair[i],pair:id,floor});
+  });
+}
+function bridgePick(e){
+  const snap=vertexSnap(e.node);
+  return {crossing:e,snap,point:snap.point};
+}
+function appendBridgeChoices(select){
+  if(!bridgePlaces.length)return;
+  const group=document.createElement('optgroup');
+  group.label=walkText('天橋兩端','天桥两端','Bridge ends');
+  group.append(...bridgePlaces.map(e=>new Option(entryTitle(e),e.id)));
+  select.append(group);
+}
 function placeEntries(){
   const entries=[];
   for(const b of plannerPlaces){
@@ -1711,10 +2076,19 @@ function placeEntries(){
   }
   for(const link of linkPlaces){
     if(footNetwork.anchors[link.anchor]===undefined)continue;
+    // Keep the original Chan Bridge result and search terms on the same
+    // mapped far end without offering two identical options.
+    const same=link.id==='chan-bridge'&&bridgePlaces.find(e=>e.id==='bridge-chan-1');
+    if(same){
+      same.link=link;
+      same.names=[...new Set([...same.names,link.label,zhHans(link.label),...link.terms])];
+      continue;
+    }
     if(walkEntrances.get(link.code)?.some(p=>p.floor===doorAliases[link.id]))continue;
     entries.push({kind:'link',id:link.id,link,code:link.code,b:walkOwners.get(link.code)||plannerPlaces.find(p=>p.code===link.code),
       names:[link.label,zhHans(link.label),...link.terms],abbr:[]});
   }
+  entries.push(...bridgePlaces);
   for(const e of entries)e.keys={code:searchKey(e.code),abbr:e.abbr.map(searchKey),names:e.names.filter(Boolean).map(searchKey)};
   return entries;
 }
@@ -1723,7 +2097,7 @@ function searchPlaces(query,limit=8){
   placeIndex||=placeEntries();
   const q=searchKey(query);
   if(!q)return [];
-  const scored=[];
+  const scored=[],bridgeQuery=['天橋','天桥','bridge'].map(searchKey).includes(q);
   for(const e of placeIndex){
     let score=0,via='';
     const {code,abbr,names}=e.keys;
@@ -1741,16 +2115,21 @@ function searchPlaces(query,limit=8){
     }
     // English word starts, e.g. "mong" or "engineering".
     if(score<70&&/^[a-z0-9]+$/.test(q)&&e.names.some(n=>/[a-z]/i.test(n)&&n.toLowerCase().split(/[^a-z0-9]+/).some(w=>w.startsWith(q))))score=70;
-    if(!score)continue;
+    if(!score&&!(e.kind==='bridge'&&bridgeQuery))continue;
     if(e.kind==='building'&&e.b.code.startsWith('X'))score-=1;
     // Prefer the floor-specific door over an old nearby bridge/road label.
-    if(e.kind==='door'&&names.includes(q))score=101;
+    if(e.kind==='bridge'&&bridgeQuery)score=94;
+    else if(e.kind==='bridge'&&e.labels.some(label=>searchKey(label)===q))score=101;
+    else if(e.kind==='bridge')score-=3;
+    else if(e.kind==='door'&&names.includes(q))score=101;
     else if(e.kind!=='building')score-=2;
     scored.push({e,score,via});
   }
+  if(bridgeQuery)return scored.filter(r=>r.e.kind==='bridge');
   return scored.sort((a,b)=>b.score-a.score||collator.compare(a.e.code,b.e.code)||a.e.kind.localeCompare(b.e.kind)).slice(0,limit);
 }
 function entryTitle(e){
+  if(e.kind==='bridge')return walkText(...e.labels);
   if(e.kind==='building')return buildingName(e.b);
   if(e.kind==='door')return e.port.floor+' · '+buildingName(e.b);
   if(e.kind==='reader')return language==='en'?e.reader.en:t(e.reader.zh);
@@ -1758,6 +2137,8 @@ function entryTitle(e){
 }
 function entryDetail(e,via){
   const parts=[];
+  if(e.kind==='bridge')return walkText('橋頭位置 · 門禁及接駁待核','桥头位置 · 门禁及连接待核','Bridge end · check access and connections');
+  if(e.kind==='building'&&activeNetwork.approaches?.[e.code]!=null)parts.push(walkText('附近步道','附近步道','Nearby path'));
   if(e.kind==='reader')parts.push('Walk for Green '+t('拍卡點')+' '+e.reader.n);
   if(e.kind==='link')parts.push(t('樓層連接點'));
   if(e.kind==='door')return [doorText(e.port),e.port.side&&t(e.port.side),doorSource(e.port)].filter(Boolean).join(' · ');
@@ -1777,6 +2158,8 @@ const pickInputs=['pick-input-a','pick-input-b'].map($),pickLists=['pick-list-a'
 const pickResults=[[],[]],pickActive=[-1,-1];
 function pickName(p){
   if(!p)return '';
+  if(p.crossing)return entryTitle(p.crossing);
+  if(p.approach)return labelFor(p.b)+walkText('附近步道','附近步道',' · nearby path');
   if(p.reader)return entryTitle({kind:'reader',reader:p.reader});
   if(p.link)return entryTitle({kind:'link',link:p.link});
   if(p.port)return p.port.floor+' · '+labelFor(p.b);
@@ -1813,6 +2196,7 @@ function choosePlace(slot,e){
   closePickList(slot);
   pickSlot=slot;
   if(e.kind==='building')selectPlannerBuilding(e.b);
+  else if(e.kind==='bridge')acceptPick(bridgePick(e));
   else if(e.kind==='door')acceptPick(plannerBuildingPick(e.b,e.port));
   else if(e.kind==='reader')acceptPick(readerPick(e.reader));
   else {
@@ -1867,7 +2251,7 @@ const doorControls=[];
 function syncDoorPicker(i){
   const pick=picks[i],port=pick?.port;
   const missing=pick?.b&&!pick.reader&&liftByCode(pick.b.code)?.stops.length===0;
-  if(!port&&!missing){
+  if(!port&&!missing&&!pick?.approach&&!pick?.crossing){
     if(doorControls[i])doorControls[i].box.hidden=true;
     return;
   }
@@ -1891,6 +2275,15 @@ function syncDoorPicker(i){
   }
   const {box,select,note}=doorControls[i];
   box.hidden=false;select.hidden=!port;
+  if(pick.approach){
+    note.textContent=walkText('步道距定位點約 ','步道距定位点约 ','Path to pin ≈ ')+pick.offset+
+      walkText(' 米，入口及高差待核。',' 米，入口及高差待核。',' m. Door and level unverified.');
+    return;
+  }
+  if(pick.crossing){
+    note.textContent=entryDetail(pick.crossing);
+    return;
+  }
   if(!port){
     note.textContent=walkText('未畫升降機停靠點，只顯示附近步道。','未画电梯停靠点，只显示附近步道。',
       'No lift stops mapped. Only nearby paths are shown.');
@@ -1933,6 +2326,10 @@ const liftGuides={
     down:['由西面天橋進入五旬節會樓低座 4/F。','乘升降機按地下（G/F）。','出升降機由大學道一側入口離開。']}
 };
 
+function walkingRise(a,b){
+  const z=p=>p.survey||p.approachHeight||p.yasumoto?p.z:ground(p.x,p.y)+.7;
+  return (z(b)-z(a))/1.15;
+}
 function walkSummary(points){
   let walk=0,climb=0,descent=0,stairs=0,lifts=isTransfer(points[0])?1:0,bridges=0,last='';
   for(let i=1;i<points.length;i++){
@@ -1942,7 +2339,7 @@ function walkSummary(points){
     if(type!==last&&type==='bridge')bridges++;
     last=type;
     if(type!=='bridge'&&!a.deck&&!b.deck&&!isTransfer(a)&&!isTransfer(b)){
-      const dz=(a.yasumoto&&b.yasumoto?b.z-a.z:ground(b.x,b.y)-ground(a.x,a.y))/1.15;
+      const dz=walkingRise(a,b);
       if(dz>0)climb+=dz;else descent-=dz;
     }
     if(isTransfer(b))lifts++;
@@ -2001,7 +2398,7 @@ function runLegs(run){
       if(type==='bridge')leg.bridgeLen+=len;
       last=type;
       if(type!=='bridge'&&!a.deck&&!b.deck&&!isTransfer(a)&&!isTransfer(b)){
-        const dz=(a.yasumoto&&b.yasumoto?b.z-a.z:ground(b.x,b.y)-ground(a.x,a.y))/1.15;
+        const dz=walkingRise(a,b);
         if(dz>0)leg.climb+=dz;else leg.descent-=dz;
       }
     }
@@ -2108,7 +2505,24 @@ function tripGuidance(trip){
     if(run.length>1){const r=runSteps(run,heading);out.push(...r.steps);heading=r.heading;}
   };
   for(let i=1;i<pts.length;i++){
-    const p=pts[i];run.push(p);
+    const p=pts[i],prev=pts[i-1];
+    // These flags describe the incoming edge. Announce before traversing it
+    // in either direction. Adjacent crossing / refuge segments share a cue.
+    if(p.surveyId&&((p.crossing&&!prev.crossing)||(p.uncertainLevel&&!prev.uncertainLevel))){
+      flush();run=[prev];
+      out.push(p.crossing?walkText('前方有過路處或車輛出入口，請按現場指示通行。',
+        '前方有过路处或车辆出入口，请按现场指示通行。','Crossing or driveway ahead. Follow signs on site.'):
+        walkText('前方步道高差較大，轉層方式待核。','前方步道高差较大，换层方式待核。',
+          'Level change ahead. The connection between levels is unverified.'));
+    }
+    if(p.viaProposed&&(p.survey||prev.survey)){
+      flush();run=[p];heading=null;
+      out.push(walkText('此處為手繪線與行人路網的推定接駁，請核對路牌。',
+        '此处为手绘线与行人路网的推定连接，请核对路牌。',
+        'The junction between the drawing and mapped path is inferred. Check signs here.'));
+      continue;
+    }
+    run.push(p);
     if(p.deck==='mall-join'){
       flush();
       out.push(walkText('北橋與百萬大道有高差。轉層位置待核，請看路牌。','北桥与百万大道有高差。换层位置待核，请看路牌。','Follow signs between the north bridge and the Mall. The level change is unverified.'));

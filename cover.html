@@ -59,6 +59,7 @@ h1{font-size:clamp(43px,9.6vw,61px);line-height:1.1}.folio{display:none}
       <a href="./?atlas=1" class="cta"><span id="enter">打開山城地圖</span><b aria-hidden="true">→</b></a>
       <a class="view3d" href="./?atlas=1&amp;layer=3d&amp;camera=0" id="view3d">Blender 三維校園 · 六個機位 →</a>
       <a class="view3d" href="./?demo=station-library&amp;layer=2d&amp;start=1" id="walk-demo">新生試走 · 大學站至圖書館 →</a>
+      <a class="view3d" href="./?atlas=1&amp;layer=2d&amp;compare=1972,2026" id="history-demo">時空對照 · 1972 與今天 →</a>
     </div>
     <p class="folio" lang="en">The Chinese University of Hong Kong &nbsp;·&nbsp; Sha Tin</p>
   </section>
@@ -76,6 +77,7 @@ try{
    ['brand','line1','line2','lead','enter'].forEach((id,i)=>document.getElementById(id).textContent=copy[lang][i]);
    document.title=copy[lang][2]+' · CUHK Campus Atlas';
    document.getElementById('view3d').textContent=lang==='en'?'Blender campus · Six viewpoints →':'Blender 三维校园 · 六个机位 →';
+   document.getElementById('history-demo').textContent=lang==='en'?'Compare 1972 with today →':'时空对照 · 1972 与今天 →';
    document.getElementById('walk-demo').textContent=lang==='en'?'Rehearse the four-lift walk to the library →':'新生试走 · 大学站至图书馆 →';
  }
 }catch{}

@@ -5,6 +5,18 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect fill='%23214839' width='32' height='32' rx='6'/%3E%3Cpath d='M4,23L12,11L16,17L22,8L29,23Z' fill='%23f6f4ec'/%3E%3C/svg%3E">
 <script>
 if (window.top === window && !location.search && !location.hash) location.replace('cover.html');
+// Start metadata and first colours while the application scripts are in flight.
+// 2D users pay no WebGL transfer cost.
+(()=>{
+  const q=new URLSearchParams(location.search);
+  if(q.get('layer')!=='3d'&&!q.has('camera'))return;
+  for(const path of ['film.json?v=2','priority/index.json?v=2','surface/index.json?v=1',
+      'mips/index.json?v=747b944f','mips/first-747b944f4578.bin.gz']){
+    const link=document.createElement('link');
+    link.rel='preload';link.as='fetch';link.crossOrigin='anonymous';
+    link.href='stream/'+path;document.head.append(link);
+  }
+})();
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="以中大校園地圖與校方紀錄為據的 DAPO 互動地圖原型。">
@@ -77,7 +89,7 @@ html.terrain-frame, .terrain-frame body, .terrain-frame main, .terrain-frame .at
 #facade-key{display:block!important;pointer-events:auto}#facade-key[hidden]{display:none!important}#period-note:not([hidden])+span{display:none}
 @media (max-width:640px){.facade-panel{top:108px;left:10px;right:auto;width:128px;padding:5px 7px;gap:3px;font-size:11px}.facade-panel button{padding:2px 4px}#facade-status[data-kind=hd]{display:none}}
 </style>
-<link rel="stylesheet" href="atlas-experience.css?v=1213-flight2">
+<link rel="stylesheet" href="atlas-experience.css?v=1213-growth1">
 </head>
 <body>
 <header>
@@ -237,7 +249,7 @@ html.terrain-frame, .terrain-frame body, .terrain-frame main, .terrain-frame .at
   <p class="project-credit" lang="en">Conceived and built by Alan WANG and Cindy CHEN (CUHK)</p>
   <p class="project-credit" lang="en">Thank you, Nga Shun and Linfei, for the support.</p>
 </footer>
-<script src="stream/core.js?v=53cd022bf471" data-sources="atlas-data.js building-names.js terrain-dtm.js osm-context.js shortcut-data.js translations.js library-exterior.js building-stories.js building-evidence.js building-story.js campus-photo.js atlas-foundation.js atlas-nature.js atlas-forest.js atlas-paving.js atlas-stream.js atlas-blender.js atlas-3d-layer.js"></script>
+<script src="stream/core.js?v=a0f555b22c25" data-sources="atlas-data.js building-names.js terrain-dtm.js osm-context.js shortcut-data.js translations.js library-exterior.js building-stories.js building-evidence.js building-story.js campus-photo.js atlas-foundation.js atlas-nature.js atlas-forest.js atlas-paving.js atlas-stream.js atlas-blender.js atlas-3d-layer.js"></script>
 <script>
 const $ = id => document.getElementById(id);
 const languageButtons=[...document.querySelectorAll('[data-language]')];
@@ -387,8 +399,12 @@ const atlasGround=createAtlasFoundation('blender/foundation.gz?v=9a5b7f1c',()=>{
 const noRoute=[];
 const periodRecords=snapshots.map(({year})=>new Set(buildings.filter(b=>
   ['visible','completed'].includes(b.states[year])&&!b.legacyPeriod).map(b=>b.id)));
+let comparison=null;
 function filmPeriod(){
   const route=mode==='route',i=route?latest:active;
+  if(comparison&&mode==='history')return {
+    year:snapshots[i].year,ids:periodRecords[i],leftIds:periodRecords[comparison.left],
+    key:comparison.left+'|'+i,split:comparison.split,current:false,reduce:true,route:false,next:null};
   return {year:snapshots[i].year,ids:periodRecords[i],next:playing&&!route?periodRecords[i+1]:null,current:i===latest,reduce:reducedMotion,route};
 }
 function facadeIntent(){
@@ -641,6 +657,27 @@ function draw(time) {
   frame=0;
   periodGround.hidden=true;
   if(mode==='photo'||!width||!height){facadeLayer.render(null);return;}
+  if(!comparison||exteriorReturn||mode!=='history')return drawPanel(time,active);
+  // One camera and WebGL context. Clip both the terrain and vector annotations
+  // at the same physical pixel as the model pass, including on retina screens.
+  if(periodGround.width!==canvas.width||periodGround.height!==canvas.height){
+    periodGround.width=canvas.width;periodGround.height=canvas.height;
+  }
+  const groundCtx=periodGround.getContext('2d'),hits=[];
+  groundCtx.setTransform(annotationContext.getTransform());
+  const cut=Math.round(canvas.width*comparison.split)/annotationContext.getTransform().a;
+  for(const side of [0,1]){
+    for(const c of [annotationContext,groundCtx]){
+      c.save();c.beginPath();c.rect(side?cut:0,0,side?width-cut:cut,height);c.clip();
+    }
+    drawPanel(time,side?active:comparison.left,side);
+    for(const item of hitFaces)hits.push({...item,side});
+    groundCtx.restore();annotationContext.restore();
+  }
+  hitFaces=hits;
+}
+function drawPanel(time,active,side=null){
+  const visible=b=>Boolean(state(b,mode==='route'?latest:active));
   const collegeView = mode === 'history' && $('map-colour').value === 'college';
   const terrainView=mode==='route'||$('map-colour').value==='terrain';
   const {project,depth,scale,pivot,world}=scenePointFactory();
@@ -648,8 +685,8 @@ function draw(time) {
   facadeFrame=facade?{world}:null;
   const period=filmPeriod(),archive=facade&&!period.current;
   const frameView={width,height,scale,angle:view.angle,tilt:view.tilt,pivot,centerY:height*.54,period};
-  facadeLayer.render(facadeWanted&&facadeAllowed()&&!exteriorReturn?frameView:null);
-  updateFacadeUi(facade);
+  if(side!==1)facadeLayer.render(facadeWanted&&facadeAllowed()&&!exteriorReturn?frameView:null);
+  if(side!==1)updateFacadeUi(facade);
   const elapsed=lastTime?Math.min(time-lastTime,60):17;
   lastTime=time;
   ctx.clearRect(0,0,width,height);
@@ -749,8 +786,8 @@ function draw(time) {
     const shown=visible(b),target=shown?1:0;
     if (shown && collegeView) visibleAreas.add(b.area);
     const prev=growth.get(b.id)??target;
-    const factor=reducedMotion?target:prev+Math.sign(target-prev)*Math.min(Math.abs(target-prev),elapsed/390);
-    growth.set(b.id,factor);
+    const factor=reducedMotion||side!==null?target:prev+Math.sign(target-prev)*Math.min(Math.abs(target-prev),elapsed/390);
+    if(side===null)growth.set(b.id,factor);
     animate ||= Math.abs(factor-target)>.0001;
     if(factor<=0)continue;
     const st=state(b,mode==='route'?latest:active);
@@ -834,7 +871,7 @@ function draw(time) {
     hitFaces.push({b,points:[[x-r-1,y-r-1],[x+r+1,y-r-1],[x+r+1,y+r+1],[x-r-1,y+r+1]]});
   }
   if(window.campusAtmosphere)campusAtmosphere.shade(ctx,width,height,project,scale);
-  if(currentYear===2026&&!flatMap){
+  if(currentYear===2026&&!flatMap&&!comparison){
     for(const [code,link] of Object.entries(collegeLinks))drawLiftMarker(project,scale,code,link.shaft,collegeDeckZ(link),link.floor.replace('F','/F'));
     drawLiftMarker(project,scale,'H32',engineeringLift,engineeringDeckZ(),'9/F');
     drawLiftMarker(project,scale,'H23A',leeLift,leeDeckZ(),'3/F');
@@ -905,7 +942,7 @@ $('year-control').max=latest;
 function matchingBuildings() {
   const query=$('building-search').value.trim().toLowerCase();
   const area=$('area-picker').value;
-  return ordered.filter(b=>visible(b)&&(!area||b.area===area)&&
+  return ordered.filter(b=>(visible(b)||comparison&&state(b,comparison.left))&&(!area||b.area===area)&&
     [b.code,b.name,zhHans(b.name),b.en,...(b.aliases||[]).flatMap(name=>[name,zhHans(name)])].join(' ').toLowerCase().includes(query));
 }
 function updatePicker() {
@@ -920,9 +957,12 @@ function updatePicker() {
 }
 function updateBuilding() {
   const b=byId.get(chosen);
-  window.renderBuildingStory?.(b,{t,language,year:snapshots[active].year});
-  if(exteriorReturn && (b!==library || active!==latest))leaveExterior();
-  $('library-focus').hidden=b!==library || active!==latest;
+  const at=comparison&&b&&!state(b)?comparison.left:active;
+  window.atlasGrowth?.trace(b);
+  window.atlasTools?.access(b);
+  window.renderBuildingStory?.(b,{t,language,year:snapshots[at].year});
+  if(exteriorReturn && (b!==library || at!==latest))leaveExterior();
+  $('library-focus').hidden=!!comparison || b!==library || at!==latest;
   $('focus-building').disabled=!b?.point;
   if($('walk-here'))$('walk-here').hidden=!b?.point||!state(b,latest)||!plannerPlaces.some(p=>p.id===b.id)||b.code==='XMTRN';
   $('building-events').replaceChildren();
@@ -936,25 +976,25 @@ function updateBuilding() {
     redraw();
     return;
   }
-  const st=state(b);
+  const st=state(b,at);
   $('building-name').textContent=buildingName(b);
-  $('building-tag').textContent=areaName(b)+' · '+t(statusNames[st]);
+  $('building-tag').textContent=(comparison?snapshots[at].year+' · ':'')+areaName(b)+' · '+t(statusNames[st]);
   const geometry=b.figures.length?t(b.legacyPeriod?b.locationSource:'地政總署／CSDI 現況輪廓'):b.point?t(b.locationSource)+' · '+t('位置點'):t('待定位');
   const detail=[language==='en'?'':b.en,geometry,b.legend.length?t('2019 圖號 {0}',b.legend.map(mapNumber).join(language==='en'?', ':'、')):'',t(b.note)].filter(Boolean);
   $('building-note').textContent=detail.join(language==='en'?' · ':'。');
-  const evidence=b.evidence.filter(([year])=>year<=snapshots[active].year);
+  const evidence=b.evidence.filter(([year])=>year<=snapshots[at].year);
   $('building-events').replaceChildren(...evidence.slice(-3).reverse().map(([year,kind,note,url,date])=>{
     const li=section('li',(date||year)+' '+t(kind)+' · '+t(note)+' ');
     li.append(external('來源 ↗',url));
     return li;
   }));
-  const observation=b.observations.find(([year])=>year<=snapshots[active].year);
+  const observation=b.observations.find(([year])=>year<=snapshots[at].year);
   if(observation) {
     const li=section('li',observation[0]+' '+t('校圖可辨')+' ');
     li.append(external('校曆圖版 ↗',observation[1]));
     $('building-events').append(li);
   }
-  $('building-source').href=evidence.at(-1)?.[3]||observation?.[1]||(b.legend.length&&snapshots[active].year>=2019&&active!==latest?map19:b.source==='directory'?directory:active===latest?officialMap:snapshots[active].source);
+  $('building-source').href=evidence.at(-1)?.[3]||observation?.[1]||(b.legend.length&&snapshots[at].year>=2019&&at!==latest?map19:b.source==='directory'?directory:at===latest?officialMap:snapshots[at].source);
   if(b.point){
     const {left,north,mx,my}=atlasData.transform;
     const lat=(north-b.point[1]/my).toFixed(6),lon=(left+b.point[0]/mx).toFixed(6);
@@ -1005,12 +1045,13 @@ function buildingButton(b) {
   return button;
 }
 function renderChanges() {
-  const now=snapshots[active];
-  const previous=snapshots[active-1];
-  const eligible=ordered.filter(b=>state(b));
+  const end=comparison?Math.max(active,comparison.left):active;
+  const start=comparison?Math.min(active,comparison.left):active-1;
+  const now=snapshots[end],previous=snapshots[start];
+  const eligible=ordered.filter(b=>state(b,end));
   const records=[];
   for(const b of ordered) {
-    const st=state(b),old=previous&&state(b,active-1);
+    const st=state(b,end),old=previous&&state(b,start);
     const events=b.evidence.filter(([year])=>year<=now.year&&(!previous||year>previous.year));
     for(const [year,kind,note,url] of events)records.push({b,kind,year,note,url});
     if(!events.length&&st&&st!==old){
@@ -1051,14 +1092,14 @@ function renderChanges() {
       const meta=section('p',(year?year+' · ':'')+t(kind),'event-kind');
       const body=section('p',t(note)+' ');
       body.append(external('來源 ↗',url));
-      li.append(meta,state(b)?buildingButton(b):section('strong',labelFor(b)),body);
+      li.append(meta,state(b,end)||comparison&&state(b,start)?buildingButton(b):section('strong',labelFor(b)),body);
       list.append(li);
     }
     group.append(list);
     return group;
   }));
   if(!records.length)$('change-events').append(section('p','這一節點未增加可核對的事件或名錄項。','hint'));
-  const poly=eligible.filter(b=>b.figures.length&&!['historic','planned','removed'].includes(state(b)));
+  const poly=eligible.filter(b=>b.figures.length&&!['historic','planned','removed'].includes(state(b,end)));
   const polyIds=new Set(poly.map(b=>b.id));
   const points=eligible.filter(b=>b.point&&!polyIds.has(b.id));
   const pending=eligible.filter(b=>!b.point);
@@ -1092,6 +1133,7 @@ function updateHistory() {
   $('snapshot-source').href=snapshot.source;
   updatePicker();
   renderChanges();
+  window.atlasGrowth?.sync();
 }
 function setYear(year) {
   if(window.campusFly?.active)campusFly.close();
@@ -1140,6 +1182,7 @@ function setMode(next) {
   if(window.campusFly?.active)campusFly.close();
   leaveExterior();
   resetRoutePlayback();
+  if(next!=='history')comparison=null;
   mode=next;pointMode=next==='route';
   // 進入立體地圖時預設打開實景立面，除非用戶曾手動關閉。
   if(!flatMap&&next==='route'&&!facadeWanted){let pref=null;try{pref=localStorage.getItem('cuhk-atlas-facade');}catch{}if(pref!=='off')setFacade(true);}
@@ -1166,6 +1209,7 @@ function setMode(next) {
   if(history){view={...startView};updateHistory();}
   else if(route)updateRoute();
   window.atlasTools?.sync();
+  window.atlasGrowth?.sync();
 }
 $('history-mode').addEventListener('click',()=>setMode('history'));
 $('route-mode').addEventListener('click',()=>setMode('route'));
@@ -1238,6 +1282,7 @@ function pickBuilding(x,y) {
   if(pointMode && pickVisibleReader(x,y))return;
   for(let i=hitFaces.length-1;i>=0;i--){
     const item=hitFaces[i];
+    if(comparison&&item.side!==(x<width*comparison.split?0:1))continue;
     const points=item.points;
     let inside=false;
     for(let j=0,k=points.length-1;j<points.length;k=j++){
@@ -1288,7 +1333,7 @@ for(const button of languageButtons)button.addEventListener('click',()=>{
   applyLanguage(next);
 });
 </script>
-<script src="stream/walk.js?v=d216331dcb6b" data-sources="engineering-link.js walk-geometry.js walk-network.js drawn-network.js walk-for-green.js place-aliases.js yasumoto-passage.js walk-planner.js walk-search.js walk-guidance.js route-playback.js atmosphere.js fly-mode.js"></script>
+<script src="stream/walk.js?v=cfba35be3859" data-sources="engineering-link.js walk-geometry.js walk-network.js drawn-network.js walk-for-green.js place-aliases.js yasumoto-passage.js walk-planner.js walk-search.js walk-guidance.js route-playback.js atmosphere.js fly-mode.js"></script>
 <script>
 // 季節時間面板與實景立面面板同在右上角：實景面板排在其下方（窄屏時實景面板在左側，不需調整）。
 (()=>{const panel=$('facade-panel'),atmo=document.querySelector('.atmosphere');if(!atmo)return;
@@ -1297,10 +1342,20 @@ for(const button of languageButtons)button.addEventListener('click',()=>{
 </script>
 <script>
 // Resize and texture callbacks can fire while the walking scripts are still downloading.
+const linkParams=launchParams;
+// Select the era before the first WebGL frame. Otherwise fast manifest
+// preloads can start all modern ground and forest jobs on a history link.
+if(!['walk','demo','route','camera','connection','building','focus'].some(k=>linkParams.has(k))){
+  const yearIndex=y=>snapshots.findIndex(s=>s.year===Number(y));
+  const dates=linkParams.get('compare')?.split(',').map(yearIndex);
+  const year=yearIndex(linkParams.get('year'));
+  if(dates?.length===2&&dates.every(i=>i>=0)){
+    comparison={left:dates[0],split:.5};active=dates[1];
+  }else if(year>=0)active=year;
+}
 mapReady = true;
 updateMapColour();
 applyLanguage(language);
-const linkParams=launchParams;
 // The route library and its #edit editor were removed in round 4; ?route= and #edit now open the walk page.
 if(linkParams.get('demo')==='station-library'){
   openClassRoute();
@@ -1315,6 +1370,8 @@ if(linkParams.get('demo')==='station-library'){
     // A shared door link must never silently route to a different floor.
     const floorKey=s=>s.trim().toUpperCase().replace(/\/?F$/,'');
     picks=['from','to'].map(key=>{
+      const crossing=bridgePlaces.find(e=>e.id===linkParams.get(key));
+      if(crossing)return linkParams.has(key+'Floor')?null:bridgePick(crossing);
       const b=plannerPlaces.find(place=>place.code===linkParams.get(key));
       if(!b)return null;
       const floor=linkParams.get(key+'Floor');
@@ -1342,6 +1399,6 @@ if(linkParams.get('layer')==='3d')setFacade(true);
 const viewParam=(linkParams.get('view')||'').split(',').map(Number);
 if(viewParam.length===5&&viewParam.every(Number.isFinite)){const [x,y,zoom,angle,tilt]=viewParam;view={...view,x,y,zoom,angle,tilt};redraw();}
 </script>
-<script src="stream/interface.js?v=710d83b403e3" data-sources="atlas-experience.js walk-guide.js walk-rehearsal.js"></script>
+<script src="stream/interface.js?v=7bad41ac8d42" data-sources="access-reference.js atlas-experience.js walk-guide.js walk-rehearsal.js atlas-growth.js"></script>
 </body>
 </html>

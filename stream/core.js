@@ -3570,6 +3570,50 @@ function filmInFrame(m,box){
 // the unmodified source on zoom. Never select a replacement facade atlas.
 function createFilmTextures(gl,canvas,schedule,report){
   const packs=new Map();
+  // An early mip for every material prevents untextured white shells. This
+  // is separate from the selected level and never qualifies as HD-ready.
+  async function prepare(scene,index){
+    canvas.dataset.preview='loading';
+    try{
+      const catalog=index;
+      if(catalog.source!==scene.sourceSHA256)throw Error('Material index mismatch');
+      if(catalog.sets){packs.clear();group(catalog,scene)}
+      const decode=async(pack,priority)=>{
+        const bytes=await filmInflate(await atlasBytes('stream/mips/'+pack.file,null,priority));
+        if(bytes.byteLength!==pack.bytes)throw Error('Material pack length');
+        if(globalThis.crypto?.subtle){
+          const digest=await crypto.subtle.digest('SHA-256',bytes);
+          if(Array.from(new Uint8Array(digest),x=>x.toString(16).padStart(2,'0')).join('')!==pack.sha256)throw Error('Material hash');
+        }
+        let offset=0;
+        const rows=pack.items.map(([id,level])=>{
+          const e=entry(scene.batches[id]),w=Math.max(1,e.size[0]>>level),h=Math.max(1,e.size[1]>>level);
+          const pixels=new Uint8Array(bytes,offset,w*h*4);offset+=pixels.length;
+          return {e,level,w,h,pixels};
+        });
+        if(offset!==bytes.byteLength)throw Error('Material offsets');
+        return rows;
+      };
+      for(const pack of catalog.packs){
+        const group={read(priority){
+          return this.pending??=decode(pack,priority).then(rows=>{
+            for(const row of rows)row.e.mip=row;
+          }).catch(()=>{this.failed=true});
+        }};
+        for(const [id,level] of pack.items)Object.assign(entry(scene.batches[id]),{group,packed:level});
+      }
+      const rows=await decode(catalog.first,'high');
+      for(const row of rows)row.e.first=uploadMip(row);
+      canvas.dataset.preview=String(rows.length);schedule();
+    }catch(e){canvas.dataset.preview='originals';console.warn('Loading directly from source images',e)}
+  }
+  function uploadMip({w,h,pixels}){
+    const tex=setup();gl.texImage2D(unit,0,gl.RGBA8,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,pixels);
+    gl.generateMipmap(unit);return tex;
+  }
+  // Same LOD calculation as direct source upload. A closer camera always
+  // requests the original image if the selected level is finer than packed.
+  const useMip=(e,level)=>e.group&&!e.group.failed&&level>=e.packed;
   function group(index,core){
     for(const pack of index.sets){
       pack.files=pack.ids.map(id=>core.batches[id]);
@@ -3658,6 +3702,20 @@ function createFilmTextures(gl,canvas,schedule,report){
   async function load(e,priority){
     e.loading=true;busy++;
     try{
+      const target=wanted.get(e.file);
+      if(target&&useMip(e,target.level)){
+        // A sibling may already have decoded this pack. Always yield before
+        // finishing, so the outer pump cannot overwrite a newer ready count.
+        if(e.mip)await Promise.resolve();
+        else await e.group.read(priority);
+        const next=wanted.get(e.file);
+        if(!next||suspended)return;
+        if(e.mip&&useMip(e,next.level)){
+          const tex=uploadMip(e.mip);
+          if(e.tex)gl.deleteTexture(e.tex);
+          e.tex=tex;e.level=e.mip.level;e.seen=performance.now();redraw();return;
+        }
+      }
       if(!e.source)await source(e,priority);
       if(suspended||!wanted.has(e.file))return;
       const image=await createImageBitmap(e.source,{premultiplyAlpha:'none',colorSpaceConversion:'none'});
@@ -3674,15 +3732,21 @@ function createFilmTextures(gl,canvas,schedule,report){
   }
   function pump(){
     if(suspended)return;
-    let loaded=0,missing=0,near=0,ready=0;
+    let loaded=0,missing=0,near=0,ready=0,originals=0,nativeLevels=0;
     for(const {entry:e,level,priority} of wanted.values()){
       const focus=priority<1000;
       if(focus)near++;
       if(e.failed){missing++;continue}
-      if(e.tex&&e.level<=level&&e.level+1>=level){loaded++;if(focus)ready++;continue}
+      if(e.tex&&e.level<=level&&(e.level+1>=level||e.level===e.packed)){
+        loaded++;if(focus)ready++;
+        if(e.level===e.packed&&e.mip)nativeLevels++;else originals++;
+        continue;
+      }
       if(e.loading||busy>=(focus?10:7))continue;
       // Do not occupy multiple request slots waiting for the same pack.
-      if(!e.source&&packs.get(e.file)?.pending)continue;
+      if(useMip(e,level)){
+        if(!e.mip&&e.group.pending)continue;
+      }else if(!e.source&&packs.get(e.file)?.pending)continue;
       load(e,focus?'high':priority<3000?'auto':'low');
     }
     const count=wanted.size;
@@ -3695,6 +3759,7 @@ function createFilmTextures(gl,canvas,schedule,report){
       }
     }
     canvas.dataset.textures=missing?'partial':loaded===count?'full':'loading';
+    canvas.dataset.nativeMips=String(nativeLevels);canvas.dataset.directTextures=String(originals);
     canvas.dataset.materials=loaded+'/'+count;
     canvas.dataset.focusMaterials=ready+'/'+near;
     report(loaded,count,missing);
@@ -3710,7 +3775,9 @@ function createFilmTextures(gl,canvas,schedule,report){
       }
       const priority=b.rank;
       if((!b.inView||cam.waiting)&&priority>=1000){
-        if(current&&!cam.waiting)preload.set(b.file,entry(b));
+        // The complete first pass is resident for fast turns. Do not
+        // saturate a phone connection with HD files behind the camera.
+        if(current&&!cam.waiting&&priority<3000&&!cam.persp)preload.set(b.file,entry(b));
         continue;
       }
       const [lo,hi]=b.bounds||[[],[]];
@@ -3737,7 +3804,10 @@ function createFilmTextures(gl,canvas,schedule,report){
     }
     pump();
   }
-  return {group,patch,flush,select,get:b=>b.terrain?ground:entries.get(b.file)?.tex,
+  return {group,prepare,patch,flush,select,get:b=>{
+      if(b.terrain)return ground;
+      const e=entries.get(b.file);return e?.tex||e?.first;
+    },
     suspend(on){suspended=on}};
 }
 ;
@@ -4152,20 +4222,25 @@ void main(){float d=clamp((world.z+50.)/600.,0.,1.)*16777215.;c=vec4(floor(d/655
       core.batches.every((b,id)=>!b.building||installed.has(id)||filmDistance(b.bounds,[x,y])>86));
   }
   function periodModels(period){
-    if(wake&&(period.current||previousYear!==period.year)){const go=wake;wake=null;go()}
-    if(previousYear===period.year)return;
-    previousYear=period.year;rankedAt=-Infinity;
+    const version=period.key??period.year;
+    if(wake&&(period.current||previousYear!==version)){const go=wake;wake=null;go()}
+    if(previousYear===version)return;
+    previousYear=version;rankedAt=-Infinity;
     const now=performance.now(),arriving=[];
     for(const m of index?.models||[]){
-      const show=period.current||m.owners.some(id=>period.ids.has(id));
+      m.left=!!period.leftIds&&m.owners.some(id=>period.leftIds.has(id));
+      m.right=period.current||m.owners.some(id=>period.ids.has(id));
+      const show=m.left||m.right;
       // Reveal the source faces from their shared base. Never move the
       // building, scale storeys or manufacture historical materials.
-      if(m.show!==show)m.start=0;
+      if(period.leftIds||m.show!==show)m.start=0;
       if(show&&!period.reduce&&m.show===false&&!period.route)arriving.push(m);
       m.show=show;
     }
     arriving.forEach((m,i)=>{m.start=now+i*Math.min(220,530/arriving.length)});
     canvas.dataset.epoch=period.year;
+    if(period.leftIds)canvas.dataset.compare=['left','right'].map(k=>index?.models.filter(m=>m[k]).length||0).join('/');
+    else delete canvas.dataset.compare;
     canvas.dataset.models=String(index?.models.filter(m=>m.show).length||0);
   }
   function prioritize(cam,m,scale,period){
@@ -4285,6 +4360,7 @@ void main(){float d=clamp((world.z+50.)/600.,0.,1.)*16777215.;c=vec4(floor(d/655
     if(!gl)throw Object.assign(Error('no-webgl2'),{code:'no-webgl2'});
     if(typeof DecompressionStream==='undefined')throw Error('gzip unavailable');
     const manifest=async name=>JSON.parse(new TextDecoder().decode(await atlasBytes('stream/'+name,null,'high')));
+    const levels=manifest('mips/index.json?v=747b944f').catch(()=>null);
     const scene=Promise.all([manifest('film.json?v=2'),manifest('priority/index.json?v=2').catch(()=>null),
       manifest('surface/index.json?v=1').catch(()=>null)]);
     const prog=program(vertex,fragment);
@@ -4310,6 +4386,9 @@ precision highp float;out vec4 o;void main(){o=vec4(1.);}`);
     nature=createAtlasNature(gl);if(pendingEnv)nature.environment(pendingEnv);
     const optional=(name,e)=>{canvas.dataset[name]='failed';console.warn(name,e);return null};
     [core,index,surface]=await scene;
+    // Start the first colour pass alongside geometry and before the regular
+    // material queue. The source URL is the fallback if the index is absent.
+    const mipIndex=await levels;
     if(flightMap)flightMap.then(applyClearance).catch(e=>optional('clearance',e));
     if(surface?.source!==core.sourceSHA256||surface.texels!==core.texels||!index||index.source!==core.sourceSHA256)surface=null;
     canvas.dataset.surface=surface?'cells':'zones';
@@ -4325,6 +4404,7 @@ precision highp float;out vec4 o;void main(){o=vec4(1.);}`);
         }
       }
     }
+    textures.prepare(core,mipIndex);
     const sources=surface?[...surface.cells,core.parts[5]]:core.parts;
     const received=sources.map(()=>0);
     const total=sources.reduce((n,b)=>n+b.size,0);let last=-1;
@@ -4403,7 +4483,8 @@ precision highp float;out vec4 o;void main(){o=vec4(1.);}`);
       blender=b;if(b.ids.length!==3)canvas.dataset.landmarks='failed';nature.markShadowDirty();completeInfo();schedule();return b;
     }).catch(e=>optional('landmarks',e));
     }
-    let landmarks;
+    let landmarks,regionJob;
+    const regionData=()=>regionJob??=part(5).catch(e=>optional('region',e));
     const decoder=surface?surfaceDecoder(core):null;
     const queueGround=surface?.cells.slice(),pendingZones=new Set([0,1,2,3,4]);
     let retryOriginal=false;
@@ -4437,6 +4518,7 @@ precision highp float;out vec4 o;void main(){o=vec4(1.);}`);
           if(flightRequest!==null)landmarks=startLandmarks();
         }
         if(surface&&zones.size===5)landmarks??=startLandmarks();
+        if(surface&&zones.size===14)regionData();
         // Allow input and a frame between cached VAO uploads.
         if(surface)await new Promise(requestAnimationFrame);
       }
@@ -4463,7 +4545,8 @@ precision highp float;out vec4 o;void main(){o=vec4(1.);}`);
     landmarks??=startLandmarks();
     paving?.checkRoots(forest?.trees);
     install([],'campus');
-    try{install([await part(5)],'region')}catch(e){optional('region',e)}
+    const surrounding=await regionData();
+    if(surrounding)install([surrounding],'region');
     await Promise.all([landmarks,forest?.complete,paving?.ready]);
     paving?.checkRoots(forest?.trees);
     nature.markShadowDirty();completeInfo();report({key:'ready'});schedule();
@@ -4622,11 +4705,13 @@ precision highp float;out vec4 o;void main(){o=vec4(1.);}`);
     gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,detail||engine.textures.get({terrain:true}));
     if(!history)paving?.bind();
     gl.activeTexture(gl.TEXTURE0);
-    let growing=0,shown=0;
+    let growing=0,shown=0,pendingColour=0;
     const now=performance.now();
     for(const b of engine.batches){
       const model=b.model;
       if(!b.inView||history&&!model?.show)continue;
+      const tex=engine.textures.get(b);
+      if(b.building&&b.file&&!tex){pendingColour++;continue}
       let cut=1e6;
       if(model?.start&&!period.route){
         const t=Math.max(0,(now-model.start)/840);
@@ -4638,18 +4723,27 @@ precision highp float;out vec4 o;void main(){o=vec4(1.);}`);
       if(model)shown++;
       gl.uniform1f(u.roofCut,cut);
       if(b.terrain)gl.uniform4fv(u.loadedUV,stage!=='campus'&&b.uv||[0,0,0,0]);
-      const tex=engine.textures.get(b);
       gl.uniform1i(u.textured,!!tex);gl.uniform1i(u.terrain,!!b.terrain);
       gl.uniform1i(u.regional,b.family===3);gl.uniform1i(u.water,!!b.water);gl.uniform1i(u.building,b.building);
       gl.uniform3fv(u.pigment,b.base);gl.uniform1f(u.roughness,b.roughness);
       gl.bindTexture(gl.TEXTURE_2D,tex||engine.textures.get({terrain:true}));
+      if(period.leftIds){
+        // Draw shared buildings once. The two years never use separate cameras.
+        if(model.left===model.right)gl.disable(gl.SCISSOR_TEST);
+        else{
+          const edge=Math.round(canvas.width*period.split);
+          gl.enable(gl.SCISSOR_TEST);
+          gl.scissor(model.left?0:edge,0,model.left?edge:canvas.width-edge,canvas.height);
+        }
+      }
       gl.bindVertexArray(b.vao);
       if(b.ranges){
         for(const r of b.ranges)if(filmInFrame(viewProj,r.bounds))
           gl.drawElements(gl.TRIANGLES,r.count,gl.UNSIGNED_INT,r.offset);
       }else gl.drawElements(gl.TRIANGLES,history&&model.only||b.indices,gl.UNSIGNED_INT,0);
     }
-    canvas.dataset.growing=String(growing);canvas.dataset.shown=String(shown);
+    if(period.leftIds)gl.disable(gl.SCISSOR_TEST);
+    canvas.dataset.pendingColour=String(pendingColour);canvas.dataset.growing=String(growing);canvas.dataset.shown=String(shown);
     if(growing)schedule();
     if(!history&&zones.size){
       blender?.draw(viewProj,cam,nature,true);
