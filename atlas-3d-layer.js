@@ -1,7 +1,7 @@
 'use strict';
 // Raw Blender geometry in Atlas coordinates. Zones change transport order only.
 // Current campus, walking, and the six original cameras share these buffers.
-function createAtlas3DLayer({canvas,status,onReady,groundRef,foundation}){
+function createAtlas3DLayer({canvas,status,onReady,groundRef,foundation,intent}){
   const orthoVertex=`#version 300 es
 layout(location=0) in vec3 position;
 uniform mat3 axes;uniform vec3 target,scale;
@@ -16,7 +16,7 @@ in vec2 vuv;in vec3 world,N;
 uniform sampler2D tex,foothills,shoreline,coast;uniform vec3 pigment;
 uniform bool regional,detailReady,coastReady;
 uniform bool textured,terrain,water,building;
-uniform float roughness;
+uniform float roughness,roofCut;
 out vec4 outColor;
 ${NATURE_GLSL}
 ${typeof PAVING_GLSL==='string'?PAVING_GLSL:'vec3 pave(vec3 c,vec3 w,vec3 n){return c;}'}
@@ -25,6 +25,7 @@ float groundGrain(vec2 p){
  p=mat2(.8,.6,-.6,.8)*p*2.02;return k+.126*noise2(p)+.064*noise2(p*2.07);
 }
 void main(){
+ if(world.z>roofCut)discard;
  vec3 V=toEye(world),n=normalize(N+vec3(0.,0.,.00001));
  // A kerb can share normals with an adjoining vertical wall. At grazing
  // angles keep the exposed surface facing up, using its actual triangle.
@@ -121,6 +122,7 @@ void main(){
    float air=.065+.52*smoothstep(900.,6800.,length(world.xy-vec2(815.,1010.)));
    color=mix(color,filmGrade(vec3(.52,.71,.88)*(morning?vec3(1.):ambCol)),air);
  }
+ if(roofCut<1000.)color=mix(color,vec3(1.,.77,.36),.64*smoothstep(roofCut-1.35,roofCut,world.z));
  outColor=vec4(color,1.);
 }`;
   let gl=null,regionReady=false,detail=null,engine=null,loading=null,error='',frame=null,pending=false;
@@ -147,8 +149,57 @@ void main(){float d=clamp((world.z+50.)/600.,0.,1.)*16777215.;c=vec4(floor(d/655
   const uniforms=(p,keys)=>Object.fromEntries(keys.split(' ').map(n=>[n,gl.getUniformLocation(p,n)]));
   let stage='idle',core=null,revision=0,resume=null,paused=null;
   async function visibleAgain(){while(paused)await paused}
+  let index=null,corridor=null,wake,zoneOrder=[],rankedAt=-Infinity,previousYear,rankTimer=0,pose;
+  const installed=new Set(),zones=new Set(),linked=new Map(),records=new Set(),shared=new Set();
   function walkReady(x,y){
-    return !error&&(stage==='campus'||(stage!=='idle'&&!!core&&campusInside(core,stage==='station',x,y)));
+    if(error||!core)return false;
+    return stage==='campus'||(filmZones(core,x,y,86).every(i=>zones.has(i))&&
+      core.batches.every((b,id)=>!b.building||installed.has(id)||filmDistance(b.bounds,[x,y])>86));
+  }
+  function periodModels(period){
+    if(wake&&(period.current||previousYear!==period.year)){const go=wake;wake=null;go()}
+    if(previousYear===period.year)return;
+    previousYear=period.year;rankedAt=-Infinity;
+    const now=performance.now(),arriving=[];
+    for(const m of index?.models||[]){
+      const show=period.current||m.owners.some(id=>period.ids.has(id));
+      // Reveal the source faces from their shared base. Never move the
+      // building, scale storeys or manufacture historical materials.
+      if(m.show!==show)m.start=0;
+      if(show&&!period.reduce&&m.show===false&&!period.route)arriving.push(m);
+      m.show=show;
+    }
+    arriving.forEach((m,i)=>{m.start=now+i*Math.min(220,530/arriving.length)});
+    canvas.dataset.epoch=period.year;
+    canvas.dataset.models=String(index?.models.filter(m=>m.show).length||0);
+  }
+  function prioritize(cam,m,scale,period){
+    const {route,focus}=intent(),now=performance.now();
+    // Also handle a final drag/zoom event inside the throttle interval.
+    const key=[...m,scale,focus?.[0],focus?.[1],period.next!=null].join(',');
+    if(corridor?.route===route&&rankedAt!==-Infinity){
+      if(key===pose)return;
+      if(now-rankedAt<175){
+        if(!rankTimer)rankTimer=setTimeout(()=>{rankTimer=0;schedule()},180-(now-rankedAt));
+        return;
+      }
+    }
+    pose=key;cam.waiting=!!focus&&!cam.persp;
+    rankedAt=now;
+    if(corridor?.route!==route)corridor=filmCorridor(core,route);
+    const point=focus||(cam.persp?cam.eye:frame.pivot),radius=cam.persp||focus?85:Math.min(175,frame.width/frame.scale*.18);
+    zoneOrder=[...new Set([...filmZones(core,point[0],point[1]),...filmZones(core,point[0],point[1],86),...corridor.zones,0,4,1,2,3])];
+    for(const b of core.batches){
+      b.inView=filmInFrame(m,b.bounds);
+      if(!b.building){b.rank=period.current?4000:Infinity;continue}
+      b.next=period.next&&b.inView&&linked.get(b)?.owners.some(id=>period.next.has(id));
+      if(!period.current&&!linked.get(b)?.show){b.rank=Infinity;continue}
+      const d=filmDistance(b.bounds,point),road=corridor.distances.get(b);
+      b.rank=d<radius&&(b.inView||focus)?d:road<58?300+road+Math.min(d*.2,480):
+        b.inView?1000+Math.min(d,1900):5000+d;
+    }
+    canvas.dataset.focus=point.slice(0,2).map(Math.round).join(',');
+    engine.textures.select(core.batches,cam,scale,period.current);
   }
   function drawSolids(m,p,monuments=false){
     gl.useProgram(p);gl.uniformMatrix4fv(gl.getUniformLocation(p,'viewProj'),false,m);
@@ -161,7 +212,11 @@ void main(){float d=clamp((world.z+50.)/600.,0.,1.)*16777215.;c=vec4(floor(d/655
   function install(parts,next){
     for(const {rows,pages} of parts){
       if(pages)engine.textures.patch(pages);
-      for(const {batch,xyz,raw} of rows){
+      for(const {batch,xyz,raw,id} of rows){
+        if(batch.building){
+          if(installed.has(id))continue;
+          installed.add(id);
+        }
         const vao=gl.createVertexArray();gl.bindVertexArray(vao);
         const v=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,v);gl.bufferData(gl.ARRAY_BUFFER,xyz,gl.STATIC_DRAW);
         for(const [loc,n,off] of [[0,3,0],[1,2,12],[2,3,20]]){
@@ -169,20 +224,25 @@ void main(){float d=clamp((world.z+50.)/600.,0.,1.)*16777215.;c=vec4(floor(d/655
         }
         const tiles=batch.family===3&&!batch.water?filmRegionRanges(xyz,raw):null;
         const i=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,i);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,tiles?.ordered||raw,gl.STATIC_DRAW);
-        engine.batches.push({...batch,indices:raw.length,vao,ranges:tiles?.ranges});
+        engine.batches.push({...batch,model:linked.get(batch),indices:raw.length,vao,ranges:tiles?.ranges});
         if(batch.family===0&&groundRef)collectGround(xyz,raw);
       }
     }
     engine.batches.sort((a,b)=>a.family-b.family);
     if(next==='region')regionReady=true;
     else{
-      finishGround();
-      gl.activeTexture(gl.TEXTURE0);gl.disable(gl.STENCIL_TEST);
-      nature.readSurface(m=>drawSolids(m,engine.height));
-      stage=next;revision++;depthMap=null;
+      const first=stage==='index';
+      stage=next;depthMap=null;
+      if(next==='campus'||next==='ground'){
+        finishGround();revision++;
+        if(next==='campus')nature.readSurface(m=>drawSolids(m,engine.height));
+        else nature.markShadowDirty();
+      }else if(intent().focus)revision++;
       canvas.dataset.stage=stage;
+      canvas.dataset.buildings=String(installed.size);
+      if(first||next!=='models'||intent().focus)onReady?.();
     }
-    engine.textures.invalidate();completeInfo();onReady?.();schedule();
+    completeInfo();schedule();
   }
   function completeInfo(){
     const ids=blender?.ids?.slice()||[];
@@ -191,13 +251,14 @@ void main(){float d=clamp((world.z+50.)/600.,0.,1.)*16777215.;c=vec4(floor(d/655
     canvas.dataset.trees=String(nature.treeCount);
     canvas.dataset.triangles=String(engine.batches.reduce((s,b)=>s+b.indices/3,0));
   }
-  async function init(priority){
+  async function init(){
     let startRest;
-    const background=priority?new Promise(resolve=>{startRest=resolve}):null;
+    const background=new Promise(resolve=>{startRest=resolve});
     gl=canvas.getContext('webgl2',{alpha:true,premultipliedAlpha:true,antialias:true,stencil:true});
     if(!gl)throw Object.assign(Error('no-webgl2'),{code:'no-webgl2'});
     if(typeof DecompressionStream==='undefined')throw Error('gzip unavailable');
-    const scene=atlasBytes('stream/film.json?v=2').then(bytes=>JSON.parse(new TextDecoder().decode(bytes)));
+    const manifest=async name=>JSON.parse(new TextDecoder().decode(await atlasBytes('stream/'+name,null,'high')));
+    const scene=Promise.all([manifest('film.json?v=2'),manifest('priority/index.json?v=2').catch(()=>null)]);
     const prog=program(vertex,fragment);
     depthProgram=program(orthoVertex,depthFragment);
     const shadow=program(vertex,`#version 300 es
@@ -209,7 +270,7 @@ precision highp float;out vec4 o;void main(){o=vec4(1.);}`);
       }
     });
     engine={prog,shadow,height:program(vertex,heightFragment),du:uniforms(depthProgram,'axes target scale'),
-      u:uniforms(prog,'viewProj textured tex pigment terrain water building roughness regional foothills shoreline detailReady coast coastReady'),batches:[],textures};
+      u:uniforms(prog,'viewProj textured tex pigment terrain water building roughness roofCut regional foothills shoreline detailReady coast coastReady'),batches:[],textures};
     gl.useProgram(prog);gl.uniform1i(engine.u.tex,0);gl.uniform1i(engine.u.foothills,3);gl.uniform1i(gl.getUniformLocation(prog,'shadowMap'),2);
     engine.shoreline=gl.createTexture();
     gl.uniform1i(engine.u.shoreline,6);gl.uniform1i(engine.u.coast,7);
@@ -220,6 +281,78 @@ precision highp float;out vec4 o;void main(){o=vec4(1.);}`);
     gl.enable(gl.DEPTH_TEST);gl.disable(gl.STENCIL_TEST);gl.clearColor(0,0,0,0);
     nature=createAtlasNature(gl);if(pendingEnv)nature.environment(pendingEnv);
     const optional=(name,e)=>{canvas.dataset[name]='failed';console.warn(name,e);return null};
+    [core,index]=await scene;
+    if(core.version!==2||core.stride!==32||core.parts.length!==6)throw Error('Source mesh manifest');
+    if(index?.source!==core.sourceSHA256){index=null;canvas.dataset.archive='failed'}
+    if(index){
+      textures.group(index,core);
+      for(const model of index.models){
+        for(const id of model.ids)linked.set(core.batches[id],model);
+        for(const id of model.owners){
+          records.add(id);
+          if(model.owners.length>1)shared.add(id);
+        }
+      }
+    }
+    const received=core.parts.map(()=>0);
+    const total=core.parts.reduce((n,b)=>n+b.size,0);let last=-1;
+    function progress(i,bytes){
+      received[i]=bytes;const percent=Math.min(99,Math.floor(received.reduce((a,b)=>a+b)/total*100));
+      if(last!==percent){last=percent;report({key:'loading',percent})}
+    }
+    async function part(i,priority='low'){
+      if(paused)await visibleAgain();
+      const [rows,pages]=await Promise.all([campusBlock(core.parts[i],core,b=>progress(i,b),priority),i<5?filmGroundPages(core.tiles[i],priority):null]);
+      return {rows,pages};
+    }
+    const region={cameras:core.cameras};
+    Object.defineProperty(region,'trees',{get:()=>forest?.trees||[]});
+    blender={region,ids:[],draw(){},drawGeometry(){}};
+    stage='index';
+    // A cold link may arrive before layout or before the history script.
+    while(!frame||paused){
+      if(paused)await visibleAgain();
+      else await new Promise(resolve=>{wake=resolve});
+    }
+    paint();
+    const queue=index?.grid.slice()||[];
+    async function worker(){
+      while(queue.length){
+        if(paused)await visibleAgain();
+        if(!queue.length)break;
+        const rank=c=>Math.min(...c.ids.map(i=>core.batches[i].rank));
+        queue.sort((a,b)=>rank(a)-rank(b)||a.size-b.size);
+        const cell=queue.shift();
+        if(cell.ids.every(i=>installed.has(i)))continue;
+        if(rank(cell)===Infinity){
+          queue.unshift(cell);return;
+        }
+        let rows;
+        try{rows=await campusBlock(cell,core,null,rank(cell)<1000?'high':rank(cell)<3000?'auto':'low')}
+        catch(e){
+          // Current mode also fetches the original zones. In historical
+          // mode a failed acceleration pack must not leave a silent hole.
+          if(frame&&!frame.period.current){
+            const source=await Promise.all(cell.zones.map(i=>campusBlock(core.parts[i],core)));
+            rows=source.flat().filter(row=>cell.ids.includes(row.id));
+          }else{optional('cell',e);continue}
+        }
+        if(paused)await visibleAgain();
+        if(cell.ids.some(i=>!installed.has(i)))install([{rows}],'models');
+      }
+    }
+    const loadCells=()=>Promise.all([worker(),worker(),worker()]);
+    let workers=loadCells();
+    // Old dates require neither today's roads nor the photomosaic/forest.
+    // Wake the workers on a new year without starting a second GL scene.
+    while(!frame?.period.current){
+      await workers;
+      if(frame?.period.current)break;
+      if(queue.some(c=>c.ids.some(i=>core.batches[i].rank<Infinity))){workers=loadCells();continue}
+      if(stage==='index'){stage='models';onReady?.()}
+      await new Promise(resolve=>{wake=resolve});
+      workers=loadCells();
+    }
     const backdrop=createFilmForest(gl,shader,()=>{completeInfo();schedule()},background).then(value=>{
       forest=value;nature.useForest(forest);
       forest.complete=forest.complete.catch(e=>optional('forest',e));
@@ -229,53 +362,37 @@ precision highp float;out vec4 o;void main(){o=vec4(1.);}`);
       paving=p;canvas.dataset.paving='ready';
       p.ready=p.ready?.catch(e=>optional('paving',e));schedule();return p;
     }).catch(e=>optional('paving',e)):null;
-    core=await scene;
-    if(core.version!==2||core.stride!==32||core.parts.length!==6)throw Error('Source mesh manifest');
-    const received=core.parts.map(()=>0);
-    const total=core.parts.reduce((n,b)=>n+b.size,0);let last=-1;
-    function progress(i,bytes){
-      received[i]=bytes;const percent=Math.min(99,Math.floor(received.reduce((a,b)=>a+b)/total*100));
-      if(last!==percent){last=percent;report({key:'loading',percent})}
+    const pendingZones=new Set([0,1,2,3,4]);
+    async function groundWorker(){
+      while(pendingZones.size){
+        if(paused)await visibleAgain();
+        if(!pendingZones.size)break;
+        const i=zoneOrder.find(z=>pendingZones.has(z));
+        pendingZones.delete(i);
+        const area=await part(i,i===zoneOrder[0]?'high':corridor.zones.has(i)?'auto':'low');
+        if(paused)await visibleAgain();
+        zones.add(i);canvas.dataset.zones=[...zones].join(',');
+        install([area],'ground');
+        if(zones.size===1){
+          startRest();loadSurvey().catch(e=>optional('survey',e));
+        }
+      }
     }
-    async function part(i){
-      if(paused)await visibleAgain();
-      const [rows,pages]=await Promise.all([campusBlock(core.parts[i],core,b=>progress(i,b)),i<5?filmGroundPages(core.tiles[i]):null]);
-      return {rows,pages};
-    }
-    const region={cameras:core.cameras};
-    Object.defineProperty(region,'trees',{get:()=>forest?.trees||[]});
-    blender={region,ids:[],draw(){},drawGeometry(){}};
-    if(priority){
-      // Small, original station façades arrive with the route, before the
-      // background forest and hill textures. No low-resolution alternative.
-      const focus=priority===true?[1206,1444]:priority;
-      const close=core.batches.filter(b=>b.file&&b.bounds&&b.building&&
-        Math.hypot(...focus.map((c,i)=>Math.max(b.bounds[0][i]-c,c-b.bounds[1][i],0)))<54);
-      textures.select(close.map(b=>({...b,inView:true})),{persp:true,eye:[...focus,12]},null,1);
-      const first=await part(0);
-      await Promise.all([backdrop,roads]);
-      paving?.checkRoots(forest?.trees);
-      install([first],'station');
-      const mid=await part(4);
-      startRest();
-      install([mid],'route');
-    }
-    if(paused)await visibleAgain();
+    const firstGround=groundWorker();
+    await workers;
+    await Promise.all([firstGround,groundWorker(),backdrop,roads]);
+    paving?.checkRoots(forest?.trees);
+    install([],'campus');
     const landmarks=createBlenderLayer(gl,shader,null,region).then(b=>{
       blender=b;if(b.ids.length!==3)canvas.dataset.landmarks='failed';nature.markShadowDirty();completeInfo();schedule();return b;
     }).catch(e=>optional('landmarks',e));
-    const campus=await Promise.all((priority?[1,2,3]:[0,4,1,2,3]).map(part));
-    await Promise.all([backdrop,roads]);
-    paving?.checkRoots(forest?.trees);
-    install(campus,'campus');
-    loadSurvey().catch(e=>optional('survey',e));
     try{install([await part(5)],'region')}catch(e){optional('region',e)}
     await Promise.all([landmarks,forest?.complete,paving?.ready]);
     paving?.checkRoots(forest?.trees);
     nature.markShadowDirty();completeInfo();report({key:'ready'});schedule();
   }
   async function loadSurvey(){
-    const bytes=await atlasBytes('blender/foothills.jpg?v=9a5b7f1c');
+    const bytes=await atlasBytes('blender/foothills.jpg?v=9a5b7f1c',null,'low');
     const photo=await createImageBitmap(new Blob([bytes]),{colorSpaceConversion:'none'});
     try{
       if(photo.width!==2560||photo.height!==2560)throw Error('Survey dimensions');
@@ -353,14 +470,14 @@ precision highp float;out vec4 o;void main(){o=vec4(1.);}`);
     const d=world.map((v,n)=>v-m.pivot[n]),point=d[0]*m.a[2][0]+d[1]*m.a[2][1]+d[2]*m.a[2][2];
     return surface>point+tolerance;
   }
-  function ensure(priority=false){
-    if(paused){paused=null;resume();resume=null;engine?.textures.suspend(false)}
-    if(!loading)loading=init(priority).catch(e=>{error=e.code||'failed';revision++;canvas.hidden=true;report({key:error});onReady?.();console.warn('實景立面未能載入',e)});
+  function ensure(){
+    if(paused){paused=null;resume();resume=null;rankedAt=-Infinity;engine?.textures.suspend(false)}
+    if(!loading)loading=init().catch(e=>{error=e.code||'failed';revision++;canvas.hidden=true;report({key:error});onReady?.();console.warn('實景立面未能載入',e)});
     return loading;
   }
   function schedule(){if(!pending){pending=true;requestAnimationFrame(()=>{pending=false;paint()})}}
   // frame: {width,height,scale,angle,tilt,pivot:[x,y,zMpd],centerY}，與主地圖 project() 同一投影。
-  function render(next){if(fly&&!next){if(fly.walk)setFly(fly);return;}frame=next;canvas.hidden=!next;if(next)paint()}
+  function render(next){if(fly&&!next){if(fly.walk)setFly(fly);return;}frame=next;canvas.hidden=!next||!displayable();if(next)paint()}
   function axesFor(f){
     const c=Math.cos(f.angle),s=Math.sin(f.angle),st=Math.sin(f.tilt),ct=Math.cos(f.tilt);
     return [[c,-s,0],[s*st,c*st,-ct],[s*ct,c*ct,st]];
@@ -377,7 +494,7 @@ precision highp float;out vec4 o;void main(){o=vec4(1.);}`);
     m[15]=1;return m;
   }
   function paint(){
-    if(!engine||!frame||paused||stage==='idle'||(stage!=='campus'&&!fly?.walk))return;
+    if(error||!engine||!frame||paused||stage==='idle')return;
     paintCount++;
     const f=frame,dpr=devicePixelRatio||1,w=f.width,h=f.height;
     if(canvas.width!==Math.round(w*dpr)||canvas.height!==Math.round(h*dpr)){canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr)}
@@ -393,33 +510,52 @@ precision highp float;out vec4 o;void main(){o=vec4(1.);}`);
       cam={persp:false,eye:target.map((v,i)=>v-fwd[i]*3000),fwd,time,treeCenter:target,treeRadius:span<1100?span*.55:0};
     }
 
+    const period=frame.period||intent().period,history=!period.current;
+    periodModels(period);
+    prioritize(cam,viewProj,f.scale*dpr,period);
+    if(stage==='index')return;
     gl.viewport(0,0,canvas.width,canvas.height);gl.disable(gl.STENCIL_TEST);
     gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
-    nature.updateShadow(m=>drawSolids(m,engine.shadow,true),cam);
+    if(!history&&zones.size)nature.updateShadow(m=>drawSolids(m,engine.shadow,true),cam);
     gl.viewport(0,0,canvas.width,canvas.height);
     if(cam.persp)nature.drawSky(skyInv,skyEye,cam);
     // For an orthographic map every ray points down. A sky dome behind
     // an unloaded landscape made the whole campus appear to float.
-    if(!regionReady){
+    if(!regionReady&&!history&&(zones.size||cam.persp)){
       gl.disable(gl.STENCIL_TEST);
       foundation.paint(gl,viewProj,true,detail);
     }
-    const surround=regionReady?'native':foundation.loaded?'grid':'pending';
+    const surround=history?'relief':regionReady?'native':foundation.loaded?'grid':'pending';
     if(canvas.dataset.surround!==surround)canvas.dataset.surround=surround;
     nature.setEnv(engine.prog,cam);
+    if(history)gl.uniform1i(gl.getUniformLocation(engine.prog,'shadowOn'),false);
     gl.disable(gl.STENCIL_TEST);
     gl.uniformMatrix4fv(u.viewProj,false,viewProj);
     for(const b of engine.batches)b.inView=filmInFrame(viewProj,b.bounds);
-    engine.textures.select(engine.batches,cam,viewProj,f.scale*dpr);
+
     const coast=engine.textures.get({file:'stream/coast.png'});
     gl.uniform1i(u.coastReady,!!coast);
     gl.activeTexture(gl.TEXTURE7);gl.bindTexture(gl.TEXTURE_2D,coast||engine.textures.get({terrain:true}));
     gl.uniform1i(u.detailReady,!!detail);
     gl.activeTexture(gl.TEXTURE6);gl.bindTexture(gl.TEXTURE_2D,engine.shoreline);
     gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,detail||engine.textures.get({terrain:true}));
-    paving?.bind();gl.activeTexture(gl.TEXTURE0);
+    if(!history)paving?.bind();
+    gl.activeTexture(gl.TEXTURE0);
+    let growing=0,shown=0;
+    const now=performance.now();
     for(const b of engine.batches){
-      if(!b.inView)continue;
+      const model=b.model;
+      if(!b.inView||history&&!model?.show)continue;
+      let cut=1e6;
+      if(model?.start&&!period.route){
+        const t=Math.max(0,(now-model.start)/840);
+        if(t<1){
+          cut=model.z[0]+(model.z[1]-model.z[0])*t*t*(3-2*t);
+          growing++;
+        }else model.start=0;
+      }
+      if(model)shown++;
+      gl.uniform1f(u.roofCut,cut);
       const tex=engine.textures.get(b);
       gl.uniform1i(u.textured,!!tex);gl.uniform1i(u.terrain,!!b.terrain);
       gl.uniform1i(u.regional,b.family===3);gl.uniform1i(u.water,!!b.water);gl.uniform1i(u.building,b.building);
@@ -429,10 +565,14 @@ precision highp float;out vec4 o;void main(){o=vec4(1.);}`);
       if(b.ranges){
         for(const r of b.ranges)if(filmInFrame(viewProj,r.bounds))
           gl.drawElements(gl.TRIANGLES,r.count,gl.UNSIGNED_INT,r.offset);
-      }else gl.drawElements(gl.TRIANGLES,b.indices,gl.UNSIGNED_INT,0);
+      }else gl.drawElements(gl.TRIANGLES,history&&model.only||b.indices,gl.UNSIGNED_INT,0);
     }
-    blender?.draw(viewProj,cam,nature,true);
-    nature.drawTrees(viewProj,cam);
+    canvas.dataset.growing=String(growing);canvas.dataset.shown=String(shown);
+    if(growing)schedule();
+    if(!history&&zones.size){
+      blender?.draw(viewProj,cam,nature,true);
+      nature.drawTrees(viewProj,cam);
+    }
     gl.useProgram(engine.prog);canvas.dataset.ready='true';
   }
   function setEnvironment(next){pendingEnv=next;if(nature){nature.environment(next);schedule()}}
@@ -440,16 +580,18 @@ precision highp float;out vec4 o;void main(){o=vec4(1.);}`);
     fly=next;
     if(fly){
       canvas.hidden=false;
-      if(fly.walk)frame={width:canvas.parentElement.clientWidth,height:canvas.parentElement.clientHeight,
+      if(fly.walk)frame={period:intent().period,width:canvas.parentElement.clientWidth,height:canvas.parentElement.clientHeight,
         pivot:fly.pos,scale:1,angle:0,tilt:0,centerY:0};
-    }else if(stage!=='campus')canvas.hidden=true;
+    }else if(!displayable())canvas.hidden=true;
     schedule();
   }
   function release(){
     if(loading&&!paused)paused=new Promise(resolve=>{resume=resolve});
     engine?.textures.suspend(true);
   }
-  return {ensure,render,release,hidden,groundDelta,setEnvironment,setFly,paintNow(){paint()},
+  function displayable(){return !error&&stage!=='idle'&&stage!=='index'}
+  return {ensure,render,release,get displayable(){return displayable()},
+    get terrainLoaded(){return zones.size>0},linked:id=>records.has(id),shared:id=>shared.has(id),hidden,groundDelta,setEnvironment,setFly,paintNow(){paint()},
     get blender(){return blender},get nature(){return nature},get forest(){return forest},
     walkPatch(x,y){nature.walkPatch(x,y,m=>drawSolids(m,engine.height))},
     walkReady,get revision(){return revision},get stage(){return stage},

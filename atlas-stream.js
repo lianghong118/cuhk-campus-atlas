@@ -26,25 +26,60 @@ function unpackCampusBlock(buffer,scene){
   if(offset!==src.length)throw Error('Unexpected mesh length');
   return result;
 }
-async function campusBlock(meta,scene,onBytes){
-  let data=await atlasBytes('stream/'+meta.file,onBytes);
+async function campusBlock(meta,scene,onBytes,priority){
+  let data=await atlasBytes('stream/'+meta.file,onBytes,priority);
   if(new Uint8Array(data)[0]===31&&new Uint8Array(data)[1]===139)
     data=await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
   if(data.byteLength!==meta.bytes)throw Error('Incomplete campus block');
   return unpackCampusBlock(data,scene);
 }
-// Never show the cut edge of a tile as if it were the end of a walkway.
-function campusInside(core,entryOnly,x,y){
-  const [a,b,r]=core.entry;
-  if(entryOnly&&Math.hypot(x-a,y-b)>r-86)return false;
-  return core.axis.slice(1).some(([u,v],i)=>{
-    const [s,t]=core.axis[i],dx=u-s,dy=v-t;
+// Same partition as tools/export-film.py. The 86 m margin covers the
+// camera, high-resolution walking patch and the next step on a bend.
+function filmZones(core,x,y,margin=0){
+  const [a,b,r]=core.entry,station=Math.hypot(x-a,y-b);
+  let distance=Infinity;
+  for(let i=1;i<core.axis.length;i++){
+    const [u,v]=core.axis[i],[s,t]=core.axis[i-1],dx=u-s,dy=v-t;
     const f=Math.min(1,Math.max(0,((x-s)*dx+(y-t)*dy)/(dx*dx+dy*dy)));
-    return Math.hypot(x-s-f*dx,y-t-f*dy)<core.radius-86;
-  });
+    distance=Math.min(distance,Math.hypot(x-s-f*dx,y-t-f*dy));
+  }
+  const zones=[];
+  if(distance<core.radius+margin){
+    if(station<r+margin)zones.push(0);
+    if(station>=r-margin)zones.push(4);
+  }
+  if(distance>=core.radius-margin){
+    if(y<905+margin)zones.push(1);
+    if(y>=905-margin){
+      if(x<855+margin)zones.push(2);
+      if(x>=855-margin)zones.push(3);
+    }
+  }
+  return zones;
 }
-async function filmGroundPages(file){
-  let data=await atlasBytes('stream/'+file);
+function filmDistance([lo,hi],[x,y]){
+  return Math.hypot(Math.max(lo[0]-x,x-hi[0],0),Math.max(lo[1]-y,y-hi[1],0));
+}
+// Cache along-route distances per itinerary. Sampling every 12 metres also
+// covers long edges without requiring nodes at every façade.
+function filmCorridor(core,route){
+  const points=[];
+  for(let i=0;i<route.length;i++){
+    const a=route[i-1]||route[i],b=route[i],dx=b.x-a.x,dy=b.y-a.y;
+    const n=Math.max(1,Math.ceil(Math.hypot(dx,dy)/12));
+    for(let k=1;k<=n;k++)points.push([a.x+dx*k/n,a.y+dy*k/n]);
+  }
+  const zones=new Set(),distances=new Map();
+  for(const p of points)for(const i of filmZones(core,...p,12))zones.add(i);
+  for(const b of core.batches)if(b.building){
+    let d=Infinity;
+    for(const p of points)d=Math.min(d,filmDistance(b.bounds,p));
+    distances.set(b,d);
+  }
+  return {route,zones,distances};
+}
+async function filmGroundPages(file,priority){
+  let data=await atlasBytes('stream/'+file,null,priority);
   if(new Uint8Array(data)[0]===31&&new Uint8Array(data)[1]===139)
     data=await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
   const length=new DataView(data).getUint32(0,true);
@@ -107,8 +142,47 @@ function filmInFrame(m,box){
 // packed images. Keep levels observable in this viewport resident. Reload
 // the unmodified source on zoom. Never select a replacement facade atlas.
 function createFilmTextures(gl,canvas,schedule,report){
+  const packs=new Map();
+  function group(index,core){
+    for(const pack of index.sets){
+      pack.files=pack.ids.map(id=>core.batches[id]);
+      for(const b of pack.files)packs.set(b.file,pack);
+    }
+  }
+  // A sparse view (e.g. one early campus building) needs only its individual
+  // source. Coalesce adjacent full files when the view needs most of a pack.
+  async function source(e,priority){
+    const pack=packs.get(e.file);
+    if(pack?.pending)await pack.pending;
+    if(e.source)return;
+    if(pack&&!pack.failed){
+      let count=0,bytes=0;
+      for(const b of pack.files)if((wanted.has(b.file)||preload.has(b.file))&&!entries.get(b.file)?.source){count++;bytes+=b.bytes}
+      if(count>=2&&(bytes>=pack.size*.55||count>=6)){
+        pack.pending=atlasBytes(pack.file,null,priority).then(data=>{
+          if(data.byteLength!==pack.size)throw Error('Image pack length');
+          let off=0;
+          for(const b of pack.files){
+            entry(b).source=new Blob([new Uint8Array(data,off,b.bytes)]);
+            off+=b.bytes;
+          }
+        }).catch(()=>{pack.failed=true}).finally(()=>{pack.pending=null});
+        await pack.pending;
+        if(e.source)return;
+      }
+    }
+    const data=await atlasBytes(e.file+'?sha='+e.sha256.slice(0,16),null,priority);
+    if(data.byteLength!==e.bytes)throw Error('Texture length');
+    e.source=new Blob([data]);
+  }
+  function entry(b){
+    if(!entries.has(b.file))entries.set(b.file,{file:b.file,sha256:b.sha256,size:b.size,bytes:b.bytes});
+    return entries.get(b.file);
+  }
+  let preload=new Map(),background=0;
+
   const entries=new Map(),limit=gl.getParameter(gl.MAX_TEXTURE_SIZE);
-  let wanted=new Map(),busy=0,lastUpdate=-1e6,suspended=false,timer=0;
+  let wanted=new Map(),busy=0,suspended=false,timer=0;
   const unit=gl.TEXTURE_2D,anis=gl.getExtension('EXT_texture_filter_anisotropic');
   function setup(){
     const texture=gl.createTexture();gl.activeTexture(gl.TEXTURE0);gl.bindTexture(unit,texture);
@@ -148,14 +222,10 @@ function createFilmTextures(gl,canvas,schedule,report){
     if(timer)return;
     timer=setTimeout(()=>{timer=0;schedule()},160);
   }
-  async function load(e){
+  async function load(e,priority){
     e.loading=true;busy++;
     try{
-      if(!e.source){
-        const data=await atlasBytes(e.file);
-        if(data.byteLength!==e.bytes)throw Error('Texture length');
-        e.source=new Blob([data]);
-      }
+      if(!e.source)await source(e,priority);
       if(suspended||!wanted.has(e.file))return;
       const image=await createImageBitmap(e.source,{premultiplyAlpha:'none',colorSpaceConversion:'none'});
       try{
@@ -171,51 +241,59 @@ function createFilmTextures(gl,canvas,schedule,report){
   }
   function pump(){
     if(suspended)return;
-    let loaded=0,missing=0;
-    for(const {entry:e,level} of wanted.values()){
+    let loaded=0,missing=0,near=0,ready=0;
+    for(const {entry:e,level,priority} of wanted.values()){
+      const focus=priority<1000;
+      if(focus)near++;
       if(e.failed){missing++;continue}
-      if(e.tex&&e.level<=level&&e.level+1>=level){loaded++;continue}
-      if(e.loading||busy>=4)continue;
-      load(e);
+      if(e.tex&&e.level<=level&&e.level+1>=level){loaded++;if(focus)ready++;continue}
+      if(e.loading||busy>=10)continue;
+      // Do not occupy multiple request slots waiting for the same pack.
+      if(!e.source&&packs.get(e.file)?.pending)continue;
+      load(e,focus?'high':priority<3000?'auto':'low');
     }
     const count=wanted.size;
+    if(loaded+missing===count){
+      for(const e of preload.values()){
+        if(background>=2)break;
+        if(e.source||e.loading||e.failed||packs.get(e.file)?.pending)continue;
+        background++;e.loading=true;
+        source(e,'low').catch(()=>{preload.delete(e.file)}).finally(()=>{background--;e.loading=false;pump()});
+      }
+    }
     canvas.dataset.textures=missing?'partial':loaded===count?'full':'loading';
     canvas.dataset.materials=loaded+'/'+count;
+    canvas.dataset.focusMaterials=ready+'/'+near;
     report(loaded,count,missing);
   }
-  function select(batches,cam,m,scale){
+  function select(batches,cam,scale,current){
     if(suspended)return;
-    const now=performance.now();
-    if(now-lastUpdate<240){
-      clearTimeout(select.retry);select.retry=setTimeout(()=>{lastUpdate=-1e6;schedule()},250);
-      return;
-    }
-    lastUpdate=now;
-    const items=new Map();
+    const items=new Map();preload=new Map();
     for(const b of batches){
-      if(!b.file||b.terrain||!b.inView)continue;
+      if(!b.file||b.terrain)continue;
+      if(b.rank===Infinity){
+        if(b.next)preload.set(b.file,entry(b));
+        continue;
+      }
+      const priority=b.rank;
+      if((!b.inView||cam.waiting)&&priority>=1000){
+        if(current&&!cam.waiting)preload.set(b.file,entry(b));
+        continue;
+      }
       const [lo,hi]=b.bounds||[[],[]];
       const d=b.bounds?Math.hypot(...lo.map((x,i)=>Math.max(0,x-cam.eye[i],cam.eye[i]-hi[i]))):0;
       const span=b.bounds?Math.max(...lo.map((x,i)=>hi[i]-x)):b.family===3?18070:100;
-      const priority=cam.persp?d:1/(span*scale+.1);
       const pixels=cam.persp?Math.max(canvas.height,480)*span/Math.max(d,1):span*scale;
-      // Keep at least four texels per projected pixel, with full-res
-      // re-entry on approach. The browser handles filtering within this chain.
       const level=Math.max(0,Math.floor(Math.log2(Math.max(...b.size)/Math.max(128,pixels*4))));
-      if(!entries.has(b.file))entries.set(b.file,{file:b.file,size:b.size,bytes:b.bytes});
       const old=items.get(b.file);
-      items.set(b.file,{priority:Math.min(priority,old?.priority??Infinity),entry:entries.get(b.file),level:Math.min(level,old?.level??Infinity)});
+      items.set(b.file,{priority:Math.min(priority,old?.priority??Infinity),entry:entry(b),level:Math.min(level,old?.level??Infinity)});
     }
     wanted=new Map([...items].sort((a,b)=>a[1].priority-b[1].priority));
-    for(const [file,e] of entries)if(e.tex){
-      const next=wanted.get(file);
-      if(!next){
-        gl.deleteTexture(e.tex);e.tex=null;
-      }
+    for(const [file,e] of entries)if(e.tex&&!wanted.has(file)){
+      gl.deleteTexture(e.tex);e.tex=null;
     }
     pump();
   }
-  return {patch,select,get:b=>b.terrain?ground:entries.get(b.file)?.tex,
-    suspend(on){suspended=on;lastUpdate=-1e6;if(on)clearTimeout(select.retry)},
-    invalidate(){lastUpdate=-1e6}};
+  return {group,patch,select,get:b=>b.terrain?ground:entries.get(b.file)?.tex,
+    suspend(on){suspended=on}};
 }

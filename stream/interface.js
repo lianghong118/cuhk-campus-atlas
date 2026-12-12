@@ -93,7 +93,7 @@
       if($('map-year').textContent!==label)$('map-year').textContent=label;
     }
     map.classList.toggle('walk-mode',mode==='route');
-    const help=flatMap?'© OpenStreetMap · Lands Department / CSDI':t('拖動旋轉 · Shift＋拖動平移 · 地政總署／CSDI · © OpenStreetMap');
+    const help=flatMap||matchMedia('(max-width:640px)').matches?'© OpenStreetMap · Lands Department / CSDI':t('拖動旋轉 · Shift＋拖動平移 · 地政總署／CSDI · © OpenStreetMap');
     if($('map-help').textContent!==help)$('map-help').textContent=help;
     bar.hidden=photo||!!exteriorReturn;
     if(bar.hidden)return;
@@ -105,19 +105,36 @@
     $('fresh-walk').hidden=!!window.rehearsal?.active||!!trip&&mode==='route';
     settings.hidden=flatMap;
     if(flatMap)configure(false);
-    const scene=$('scene-3d').dataset;
+    const scene=$('scene-3d').dataset,periodNote=$('period-note');
+    periodNote.hidden=current||!literal;
+    if(!periodNote.hidden){
+      const message=tr('歷年校舍 · 現況立面與地形 ','历年校舍 · 现况立面与地形 ','Period map · Modern façades and terrain ');
+      if(periodNote.textContent!==message)periodNote.textContent=message;
+    }
     let note=flatMap?tr('正北向上 · 拖動平移','正北向上 · 拖动平移','North up · Drag to pan')
-      :!current?tr('歷年校舍 · 現況地形','历年校舍 · 现况地形','Period buildings · Modern terrain')
       :!literal?tr('體量示意 · 拖動旋轉','体量示意 · 拖动旋转','Massing · Drag to orbit')
       :facadeLayer.error?tr('實景未載入 · 體量示意','实景未载入 · 体量示意','Models unavailable · Massing')
-      :!facadeLayer.ready?(facadeLayer.stage==='route'?tr('沿線已就緒 · 全校','沿线已就绪 · 全校','Route ready · Campus'):
-       facadeLayer.stage==='station'?tr('車站已就緒 · 全校','车站已就绪 · 全校','Station ready · Campus'):
-       tr('載入三維校園','载入三维校园','Loading 3D'))+' '+(facadeLoad.percent||0)+'%'
+      :!facadeLayer.displayable?tr('載入眼前三維模型','载入眼前三维模型','Loading nearby models')
+      :!current&&(scene.archive==='failed'||scene.textures==='partial')?tr('部分立面未載入','部分立面未载入','Some façades unavailable')
+      :!current?tr('歷年校舍 · 借用現況立面','历年校舍 · 借用现况立面','Period map · Modern façades')
+      :!facadeLayer.ready?tr('近景材質 ','近景材质 ','Nearby textures ')+(scene.focusMaterials||'…')+tr(' · 全校 ',' · 全校 ',' · Campus ')+(facadeLoad.percent||0)+'%'
       :['forest','landmarks','paving','region'].some(k=>scene[k]==='failed')||scene.textures==='partial'?tr('部分資源載入失敗','部分资源载入失败','Some assets unavailable')
       :scene.textures==='loading'?tr('原始材質 ','原始材质 ','Materials ')+scene.materials
       :facadeLoad.key==='loading'||!scene.blender?.includes('region')?tr('載入遠景','载入远景','Loading surroundings')
       :tr('Blender · 拖動旋轉','Blender · 拖动旋转','Blender · Drag to orbit');
     if(labels.textContent!==note)labels.textContent=note;
+    const tag=$('building-tag'),b=byId.get(chosen);
+    if(b&&!current&&literal&&facadeLayer.displayable){
+      const extra=!periodRecords[active].has(b.id)?'':facadeLayer.shared(b.id)?tr(' · 共用現況模型',' · 共用现况模型',' · Shared present-day model'):
+        facadeLayer.linked(b.id)?tr(' · 現況立面',' · 现况立面',' · Present-day façade'):
+        tr(' · 示意',' · 示意',' · Schematic');
+      const text=areaName(b)+' · '+t(statusNames[state(b)])+extra;
+      if(tag.textContent!==text)tag.textContent=text;
+      tag.dataset.period='on';
+    }else if(tag.dataset.period){
+      delete tag.dataset.period;
+      if(b&&state(b))tag.textContent=areaName(b)+' · '+t(statusNames[state(b)]);
+    }
   }
   const here=document.createElement('button');here.id='walk-here';$('library-focus').after(here);
   here.onclick=()=>{
@@ -129,9 +146,9 @@
   };
   function localize(){
     details.textContent=tr(
-      'Blender 場景匯出於 2026 年 12 月 13 日。各年代共用現況地形與海岸。未圓湖 6.86 mPD 與合一亭池面 141.75 mPD 屬估算。路寬、鋪裝、樹位、橋高、立面與雕塑細節為示意。試走時隱藏擋路的樹木。',
-      'Blender 场景导出于 2026 年 12 月 13 日。各年代共用现况地形与海岸。未圆湖 6.86 mPD 与合一亭池面 141.75 mPD 属估算。路宽、铺装、树位、桥高、立面与雕塑细节为示意。试走时隐藏挡路的树木。',
-      'Blender export dated 13 December 2026. All years share the present terrain and shoreline. Lake and pool levels of 6.86 and 141.75 mPD are estimates. Road widths, surfacing, trees, bridge heights, facades and sculpture details are illustrative. Trees obscuring the path are hidden during rehearsal.');
+      'Blender 場景匯出於 2026 年 12 月 13 日。各年代共用現況地形與海岸。歷年按校圖及文獻顯示，立面借用現況模型。共用模型的翼樓未逐期拆分。未圓湖 6.86 mPD 與合一亭池面 141.75 mPD 屬估算。路寬、鋪裝、樹位、橋高、立面與雕塑細節為示意。試走時隱藏擋路的樹木。',
+      'Blender 场景导出于 2026 年 12 月 13 日。各年代共用现况地形与海岸。历年按校图及文献显示，立面借用现况模型。共用模型的翼楼未逐期拆分。未圆湖 6.86 mPD 与合一亭池面 141.75 mPD 属估算。路宽、铺装、树位、桥高、立面与雕塑细节为示意。试走时隐藏挡路的树木。',
+      'Blender export dated 13 December 2026. All years share the present terrain and shoreline. Period records use modern façades. Wings within a shared model appear together. Lake and pool levels of 6.86 and 141.75 mPD are estimates. Road widths, surfacing, trees, bridge heights, facades and sculpture details are illustrative. Trees obscuring the path are hidden during rehearsal.');
     info.textContent=tr('地標模型說明 ↗','地标模型说明 ↗','Landmark model notes ↗');
     details.append(' ',info);
     here.textContent=tr('由大學站步行至此','由大学站步行至此','Walk here from University Station');
@@ -173,7 +190,7 @@
       else [view.angle,view.tilt]=sessionAngle;
     }
     flatMap=flat;
-    if(!flat&&mode==='history'&&active===latest&&$('map-colour').value!=='terrain'){
+    if(!flat&&mode==='history'&&$('map-colour').value!=='terrain'){
       $('map-colour').value='terrain';updateMapColour();
     }
     setFacade(!flat&&facadeAllowed());sync();if(mode==='route')routeNotice();
@@ -625,7 +642,8 @@ function drawWalkGuide(ctx,x,y,direction,stride,scale){
     if(delta>=0&&delta<7)boom=Math.min(boom,cam.boom+.6*delta);
     const base=weight?clamp(height/weight,z-1.5,z+1.5):z;
     cam.distance=d;cam.boom=boom;cam.yaw=yaw;
-    cam.excludeTrees??=blockedTrees();
+    const count=facadeLayer.forest?.trees?.length||0;
+    if(cam.treeCount!==count){cam.treeCount=count;cam.excludeTrees=blockedTrees()}
     cam.pos=[p[0]-Math.cos(yaw)*boom,p[1]-Math.sin(yaw)*boom,base+flightHeight];
     // Optical zoom keeps the same sight line and obstacle clearance. Scale
     // the framing offset with the lens so the position marker stays in view.
@@ -756,6 +774,7 @@ function drawWalkGuide(ctx,x,y,direction,stride,scale){
     const d=run.metres=s.distance+s.metres*f,ahead=sample(d+6),back=sample(Math.max(0,d-1.5));
     const yaw=Math.atan2(ahead[1]-back[1],ahead[0]-back[0]);
     const next=stops.find(k=>k.start>time);
+    run.focus=p.slice(0,2);
     const perspective=follow(p,d,yaw);
     if(run.perspective&&!perspective)facadeLayer.setFly(null);
     run.perspective=perspective;
@@ -812,7 +831,7 @@ function drawWalkGuide(ctx,x,y,direction,stride,scale){
   $('walk-layer').onclick=()=>atlasTools.dimension(!flatMap);
   $('walk-exit').onclick=stop;button.onclick=quick.onclick=()=>start();
   document.addEventListener('keydown',e=>{if(!run)return;if(e.key==='Escape')stop()});
-  window.rehearsal={start,stop,localize,get snapshot(){return run&&{at:run.at,playing:run.playing,angle:run.angle,zoom:run.zoom,planAngle:run.planAngle,orbit:run.orbit&&{...run.orbit}}},get active(){return !!run}};
+  window.rehearsal={start,stop,localize,get focus(){return run?.focus},get snapshot(){return run&&{at:run.at,playing:run.playing,angle:run.angle,zoom:run.zoom,planAngle:run.planAngle,orbit:run.orbit&&{...run.orbit}}},get active(){return !!run}};
   localize();syncPlaybackControls();
   if(linkParams.get('start')==='1'&&trip?.points?.length&&mode==='route'){
     start();

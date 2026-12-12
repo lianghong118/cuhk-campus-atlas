@@ -48,22 +48,69 @@ function checkRanges(xyz,raw){
   assert.deepEqual(faces(raw),faces(ordered));
   console.log(ranges.length,'regions preserve',next/3,'faces');
 }
+async function checkPriority(original){
+  const index=json('stream/priority/index.json'),used=new Set(),images=new Set();
+  assert.equal(index.source,scene.sourceSHA256);
+  for(const cell of index.grid){
+    assert(cell.file.includes(hash(read('stream/'+cell.file)).slice(0,12)));
+    const decoded=await api.campusBlock(cell,scene);
+    assert.deepEqual(Array.from(decoded,r=>r.id),cell.ids);
+    for(const {id,raw,xyz} of decoded){
+      assert(!used.has(id));used.add(id);
+      const source=original.get(id);
+      assert(cell.zones.includes(source.zone));
+      assert.equal(hash(xyz),source.positions);assert.equal(hash(raw),source.indices);
+    }
+  }
+  assert.equal(used.size,original.size);
+  for(const set of index.sets){
+    const bytes=read(set.file);
+    assert(set.file.includes(hash(bytes).slice(0,12)));
+    let p=0;
+    for(const id of set.ids){
+      const b=scene.batches[id];
+      assert(!images.has(b.file));images.add(b.file);
+      assert.equal(hash(bytes.subarray(p,p+b.bytes)),b.sha256);
+      p+=b.bytes;
+    }
+    assert.equal(p,bytes.length);
+  }
+  const hd=json('isometric/orbit-assets/hd-index.json');
+  for(const m of index.models){
+    assert(m.owners.length&&m.z[1]>m.z[0]);
+    if(m.only){
+      assert.deepEqual(m.owners,['b6']);assert.equal(m.only,407*3);
+      assert(m.only<scene.batches[m.ids[0]].indices);continue;
+    }
+    assert.deepEqual(m.ids.map(i=>scene.batches[i].sha256),hd.models.find(x=>x.id===m.model).parts.map(p=>p.texture.sha256));
+  }
+  for(const [x,y,z] of [[1202,1441,0],[220,705,1],[440,1200,2],[1400,1310,3],[775,1074,4]]){
+    assert.deepEqual(Array.from(api.filmZones(scene,x,y)),[z]);
+    assert(api.filmZones(scene,x,y,86).includes(z));
+  }
+  const route=api.filmCorridor(scene,[{x:220,y:705},{x:1202,y:1441}]);
+  assert(route.zones.has(0)&&route.zones.has(1));
+  assert([...route.distances.values()].some(d=>d===0));
+  console.log(used.size,'identical vertex/index buffers,',images.size,'identical source images,',index.models.length,'period links, 5 ground zones');
+}
 async function test(){
   checkGround();
   assert.equal(scene.sourceSHA256,forest.sourceSHA256);
   assert.equal(scene.sourceSHA256,sites.sourceSHA256);
   assert.equal(scene.stride,32);assert.equal(scene.parts.length,6);
-  const counts=scene.batches.map(()=>0);
+  const counts=scene.batches.map(()=>0),original=new Map();
   for(const part of scene.parts){
     const bytes=read('stream/'+part.file);
     assert.equal(hash(bytes),part.sha256);assert.equal(bytes.length,part.size);
     for(const {id,raw,xyz} of await api.campusBlock(part,scene)){
       counts[id]+=raw.length;
+      if(scene.batches[id].building)original.set(id,{zone:scene.parts.indexOf(part),positions:hash(xyz),indices:hash(raw)});
       if(scene.batches[id].family===3&&!scene.batches[id].water)checkRanges(xyz,raw);
       assert.equal(xyz.length%8,0);
       for(const value of xyz)assert(Number.isFinite(value));
     }
   }
+  await checkPriority(original);
   assert.deepEqual(counts,scene.batches.map(b=>b.indices));
   assert.equal(counts.reduce((a,b)=>a+b)/3,scene.triangles);
   const pixels=Buffer.alloc(3520*4096*3);

@@ -1,7 +1,7 @@
 'use strict';
 // Large assets may share a slow connection. A steady trickle of bytes is
 // progress, so expire only a stalled transfer and retry a transient failure.
-async function atlasBytes(url,progress){
+async function atlasBytes(url,progress,priority='auto'){
   for(let attempt=0;attempt<2;attempt++){
     const ctrl=new AbortController();
     let timer;
@@ -11,7 +11,8 @@ async function atlasBytes(url,progress){
     }
     try{
       renew();
-      const res=await fetch(url,{signal:ctrl.signal});
+      const res=await fetch(url,{signal:ctrl.signal,priority,
+        cache:/[-?=][0-9a-f]{12}\./.test(url)||/[?&]sha=[a-f0-9]{16}/.test(url)?'force-cache':'default'});
       if(!res.ok)throw Object.assign(Error(url+' '+res.status),{status:res.status});
       if(!res.body)return await res.arrayBuffer();
       const reader=res.body.getReader(),parts=[];

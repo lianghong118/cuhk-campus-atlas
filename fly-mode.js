@@ -147,7 +147,8 @@
     if(document.fullscreenElement===map)document.exitFullscreen?.();
     if(typeof redraw==='function')redraw();
   }
-  enter.addEventListener('click',open);
+  // Both entry points use present-day flight cameras and their collision map.
+  enter.addEventListener('click',()=>window.atlasTools?atlasTools.visit(6):open());
 
   // ---- 每幀 ------------------------------------------------------------------------------
   function step(now){

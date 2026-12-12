@@ -308,7 +308,8 @@
     if(delta>=0&&delta<7)boom=Math.min(boom,cam.boom+.6*delta);
     const base=weight?clamp(height/weight,z-1.5,z+1.5):z;
     cam.distance=d;cam.boom=boom;cam.yaw=yaw;
-    cam.excludeTrees??=blockedTrees();
+    const count=facadeLayer.forest?.trees?.length||0;
+    if(cam.treeCount!==count){cam.treeCount=count;cam.excludeTrees=blockedTrees()}
     cam.pos=[p[0]-Math.cos(yaw)*boom,p[1]-Math.sin(yaw)*boom,base+flightHeight];
     // Optical zoom keeps the same sight line and obstacle clearance. Scale
     // the framing offset with the lens so the position marker stays in view.
@@ -439,6 +440,7 @@
     const d=run.metres=s.distance+s.metres*f,ahead=sample(d+6),back=sample(Math.max(0,d-1.5));
     const yaw=Math.atan2(ahead[1]-back[1],ahead[0]-back[0]);
     const next=stops.find(k=>k.start>time);
+    run.focus=p.slice(0,2);
     const perspective=follow(p,d,yaw);
     if(run.perspective&&!perspective)facadeLayer.setFly(null);
     run.perspective=perspective;
@@ -495,7 +497,7 @@
   $('walk-layer').onclick=()=>atlasTools.dimension(!flatMap);
   $('walk-exit').onclick=stop;button.onclick=quick.onclick=()=>start();
   document.addEventListener('keydown',e=>{if(!run)return;if(e.key==='Escape')stop()});
-  window.rehearsal={start,stop,localize,get snapshot(){return run&&{at:run.at,playing:run.playing,angle:run.angle,zoom:run.zoom,planAngle:run.planAngle,orbit:run.orbit&&{...run.orbit}}},get active(){return !!run}};
+  window.rehearsal={start,stop,localize,get focus(){return run?.focus},get snapshot(){return run&&{at:run.at,playing:run.playing,angle:run.angle,zoom:run.zoom,planAngle:run.planAngle,orbit:run.orbit&&{...run.orbit}}},get active(){return !!run}};
   localize();syncPlaybackControls();
   if(linkParams.get('start')==='1'&&trip?.points?.length&&mode==='route'){
     start();
