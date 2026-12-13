@@ -432,17 +432,33 @@ precision highp float;out vec4 o;void main(){o=vec4(1.);}`);
     }
     if(!reserving)resumeRest();
     else timer=setTimeout(resumeRest,6500);
+    // On a walk, once the first geometry arrives, leave bandwidth for its
+    // full-resolution facades. One worker per queue keeps the next stretch
+    // moving. Release all workers on a camera change, failure or time limit.
+    let deferFar=!!origin;
+    const nearby=origin?opened.then(async()=>{
+      const until=performance.now()+15000;
+      while(performance.now()<until&&!paused&&flightRequest===null&&!error){
+        const p=intent().focus;
+        if(!p||Math.hypot(origin[0]-p[0],origin[1]-p[1])>35)break;
+        const [ready,total]=(canvas.dataset.focusMaterials||'').split('/').map(Number);
+        if(canvas.dataset.textures==='partial'||(total>0&&ready===total&&walkReady(p[0],p[1])))break;
+        await new Promise(r=>setTimeout(r,150));
+      }
+      deferFar=false;
+    }):opened;
     const order=(a,b)=>Number(reserved(b))-Number(reserved(a));
     const buildingOrder=(a,b)=>order(a,b)||rank(a)-rank(b)||a.size-b.size;
     // Once streaming today's ground, drain all its building packs even if
     // the user scrolls back in time. Historical rendering still filters them.
     let completeCampus=false;
-    async function worker(){
+    async function worker(lead=false){
       while(queue.length){
         if(paused)await visibleAgain();
         if(!queue.length)break;
         queue.sort(buildingOrder);
         if(reserving&&!reserved(queue[0])){await opened;continue}
+        if(deferFar&&!reserving&&!lead&&rank(queue[0])>86){await nearby;continue}
         const cell=queue.shift();
         if(cell.ids.every(i=>installed.has(i))){done(cell);continue}
         if(rank(cell)===Infinity&&!completeCampus){
@@ -463,7 +479,7 @@ precision highp float;out vec4 o;void main(){o=vec4(1.);}`);
         done(cell);
       }
     }
-    const loadCells=()=>Promise.all([worker(),worker(),worker()]);
+    const loadCells=()=>Promise.all([worker(true),worker(),worker()]);
     let workers=loadCells();
     // Old dates require neither today's roads nor the photomosaic/forest.
     // Wake the workers on a new year without starting a second GL scene.
@@ -487,6 +503,16 @@ precision highp float;out vec4 o;void main(){o=vec4(1.);}`);
     }).catch(e=>optional('paving',e)):null;
     function startLandmarks(){
       return siteLayer().then(async b=>{
+      // A walk beside the lake or on the Mall should see that site first.
+      // The same pending request is reused by all() after the foreground.
+      const point=deferFar&&intent().focus;
+      if(point){
+        for(const id of b.nearWalk(point)){
+          b.request(id).then(()=>{nature.markShadowDirty();completeInfo();schedule()})
+            .catch(e=>optional(id,e));
+        }
+        await nearby;
+      }
       await b.all();
       blender=b;if(b.ids.length!==3)canvas.dataset.landmarks='failed';nature.markShadowDirty();completeInfo();schedule();return b;
     }).catch(e=>optional('landmarks',e));
@@ -496,7 +522,7 @@ precision highp float;out vec4 o;void main(){o=vec4(1.);}`);
     const decoder=surface?surfaceDecoder(core):null;
     const queueGround=surface?.cells.slice(),pendingZones=new Set([0,1,2,3,4]);
     let retryOriginal=false;
-    async function groundWorker(){
+    async function groundWorker(lead=false){
       while(true){
         if(paused)await visibleAgain();
         if(retryOriginal)return;
@@ -505,6 +531,7 @@ precision highp float;out vec4 o;void main(){o=vec4(1.);}`);
           if(!queueGround.length)return;
           queueGround.sort((a,b)=>order(a,b)||a.rank-b.rank||a.size-b.size);
           if(reserving&&!reserved(queueGround[0])){await opened;continue}
+          if(deferFar&&!reserving&&!lead&&queueGround[0].rank>86){await nearby;continue}
           const cell=queueGround.shift();key=cell.key;
           const i=surface.cells.indexOf(cell);
           try{
@@ -523,17 +550,17 @@ precision highp float;out vec4 o;void main(){o=vec4(1.);}`);
         zones.add(key);canvas.dataset.zones=[...zones].join(',');
         install([area],'ground');
         done(area.cell);
-        if(zones.size===1)opened.then(()=>{
+        if(zones.size===1)nearby.then(()=>{
           startRest();loadSurvey().catch(e=>optional('survey',e));
           if(flightRequest!==null)landmarks??=startLandmarks();
         });
-        if(surface&&zones.size===5)opened.then(()=>{landmarks??=startLandmarks()});
-        if(surface&&zones.size===8)opened.then(regionData);
+        if(surface&&zones.size===(origin?1:5))opened.then(()=>{landmarks??=startLandmarks()});
+        if(surface&&zones.size===8)nearby.then(regionData);
         // Allow input and a frame between cached VAO uploads.
         if(surface)await new Promise(requestAnimationFrame);
       }
     }
-    const jobs=[groundWorker()];
+    const jobs=[groundWorker(true)];
     if(surface)jobs.push(groundWorker(),groundWorker(),groundWorker());
     await workers;
     if(queue.length)await loadCells();

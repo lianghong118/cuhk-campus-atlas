@@ -75,3 +75,29 @@ for(const m of manifest.groups){
   assert.equal(normals.length,m.vertices*12);
   console.log(m.id,m.triangles,'triangles');
 }
+// Photo dates are not new map snapshots. Open the institution's page, never
+// treat a reference image as period geometry or a modern texture as evidence.
+const context={};
+vm.runInNewContext(text('atlas-rephoto.js'),context);
+const dates=vm.runInNewContext(text('atlas-data.js')+'; atlasData.snapshots.map(s=>s[0])');
+for(const locale of ['zh-Hant','zh-Hans','en']){
+  const photos=context.atlasRephotos(locale);
+  assert.equal(new Set(photos.map(p=>p.code)).size,photos.length);
+  for(const p of photos){
+    const owner=data.buildings.find(b=>b.code===p.code);
+    assert(owner&&owner.states[p.to]&&dates.includes(p.from)&&dates.includes(p.to)&&p.from<p.to);
+    assert(p.title&&p.caption&&p.source&&p.uncertainty);
+    assert(p.view.length===5&&p.view.every(Number.isFinite));
+    for(const href of [p.url,p.afterUrl]){
+      const u=new URL(href);
+      assert(u.protocol==='https:'&&u.hostname.endsWith('.cuhk.edu.hk')&&!u.username&&!u.password);
+    }
+  }
+  const mall=photos.find(p=>p.code==='H7'),library=photos.find(p=>p.code==='N3');
+  assert(mall.from===1973&&mall.caption.includes('1975')&&mall.caption.includes('1973')&&mall.to===2012);
+  assert(library.from===1973&&library.to===1994&&library.uncertainty);
+}
+for(const name of ['atlas-desk.js','atlas-register.js','atlas-catalogue.js','atlas-rephoto.js'])assert(files.includes(name));
+assert(files.indexOf('atlas-desk.js')>files.indexOf('atlas-growth.js'));
+assert(files.indexOf('atlas-register.js')>files.indexOf('atlas-catalogue.js'));
+console.log('Photo viewpoints, corresponding snapshots and linked sources OK');

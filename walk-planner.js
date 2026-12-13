@@ -659,12 +659,51 @@ function chooseOption(i){
   if(greenRoute)greenCheck=compareGreen(trip.points,greenRoute.line);
   refreshPlanner();redraw();
 }
+// Compare only computed, directional alternatives. Unknown stairs and
+// missing links cannot be used to certify a step-free or accessible route.
+function preferredTrip(options,metric){
+  if(!['stairs','walk','climb','lifts'].includes(metric))return -1;
+  let best=-1,value=Infinity,metres=Infinity;
+  options.forEach(({trip:candidate},i)=>{
+    if(!candidate)return;
+    const s=walkSummary(candidate.points);
+    if(s[metric]<value||s[metric]===value&&s.walk<metres){
+      best=i;value=s[metric];metres=s.walk;
+    }
+  });
+  return best;
+}
 function renderOptions(){
   const box=$('route-options');box.replaceChildren();
   const ready=tripOptions.filter(o=>o.trip);
   if(ready.length<2&&!tripOptions.some(o=>o.missing)){box.hidden=true;return;}
   box.hidden=false;
   box.append(section('p','可選路線','eyebrow'));
+  if(ready.length>1){
+    const shortcuts=document.createElement('div');
+    shortcuts.id='trip-preference';
+    const options=[
+      ['stairs','少樓梯','少楼梯','Fewer stairs'],
+      ['walk','少步行','少步行','Less walking'],
+      ['climb','少上坡','少上坡','Less climbing'],
+      ['lifts','少乘升降機','少乘电梯','Fewer lifts']
+    ];
+    const hint=section('p',walkText('只比較下列路線。樓梯按已標路段計算，未核實無障礙通行。','只比较下列路线。楼梯按已标路段计算，未核实无障碍通行。','Compares listed routes and mapped stairs only. Step-free access is unverified.'),'fine');
+    for(const [k,...labels] of options){
+      const b=document.createElement('button'),target=preferredTrip(tripOptions,k);
+      b.type='button';b.dataset.metric=k;b.textContent=walkText(...labels);
+      b.onclick=()=>{
+        chooseOption(target);fitPlannerView();
+        const control=$('trip-preference')?.querySelector('[data-metric="'+k+'"]');
+        if(control){
+          control.setAttribute('aria-pressed','true');control.focus({preventScroll:true});
+          $('route-options').querySelector('.option-card[aria-pressed=true]')?.scrollIntoView({block:'nearest'});
+        }
+      };
+      shortcuts.append(b);
+    }
+    box.append(shortcuts,hint);
+  }
   const grid=document.createElement('div');grid.className='option-grid';
   tripOptions.forEach((o,i)=>{
     if(!o.trip)return;

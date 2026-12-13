@@ -11,6 +11,7 @@
      '拖动看四周 · W/S 或 ↑/↓ 前后 · A/D 或 ←/→ 左右 · E/Q 升降 · Shift 加速 · Esc 退出',
      'Drag to look · W/S or ↑/↓ move · A/D or ←/→ strafe · E/Q up/down · Shift faster · Esc exit'],
     ['拖動看四周 · 用下方按鈕前進、後退和升降','拖动看四周 · 用下方按钮前进、后退和升降','Drag to look · use the buttons to move'],
+    ['未圓湖水位估算為 6.86 mPD，水紋及倒影為示意。','未圆湖水位估算为 6.86 mPD，水纹及倒影为示意。','Estimated lake level 6.86 mPD. Ripples and reflections are illustrative.'],
     ['正在載入附近地形與飛行高度…','正在载入附近地形与飞行高度…','Loading nearby terrain and flight clearance…'],
     ['選「現況」和「地形與樓宇」開始穿梭。','选“现况”和“地形与楼宇”开始穿梭。','To fly, choose the present day and Terrain and buildings.']
   ];
@@ -61,6 +62,11 @@
   function localize(){
     enter.textContent='✈ '+tr('穿梭飛行');
     hint.textContent=tr(coarse?'拖動看四周 · 用下方按鈕前進、後退和升降':'拖動看四周 · W/S 或 ↑/↓ 前後 · A/D 或 ←/→ 左右 · E/Q 升降 · Shift 加速 · Esc 退出');
+    if(!tour&&(requested===1||requested===2)){
+      const note=document.createElement('small');
+      note.id='lake-note';note.textContent=tr('未圓湖水位估算為 6.86 mPD，水紋及倒影為示意。');
+      hint.append(note);
+    }
     syncRate();hud.querySelector('[data-act=reset]').textContent=tr('回到起點');
     hud.querySelector('[data-move=mu]').textContent=tr('上升');hud.querySelector('[data-move=md]').textContent=tr('下降');
     hud.querySelector('[data-act=tour]').textContent=tr(tour?'停止巡航':'自動巡航');

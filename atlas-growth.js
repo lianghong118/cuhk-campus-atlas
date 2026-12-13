@@ -137,6 +137,8 @@
       layer:flatMap?'2d':'3d',view:v.join(','),record:chosen||'',colour:$('map-colour').value});
     const entry=currentSite(byId.get(chosen));
     if(entry)url.searchParams.set('era',entry.id);
+    const photo=window.atlasDesk?.photoCode();
+    if(photo)url.searchParams.set('rephoto',photo);
     const out=$('compare-url');
     try{
       await navigator.clipboard.writeText(url.href);
@@ -256,7 +258,7 @@
     }
     detail();
   }
-  window.atlasGrowth={sync,exit,trace};
+  window.atlasGrowth={sync,exit,trace,pair,setSplit};
   if(mode==='history'&&!linkParams.has('camera')){
     preferred=linkParams.get('era')||'';
     const values=linkParams.get('compare')?.split(',').map(idx);

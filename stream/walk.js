@@ -1769,12 +1769,51 @@ function chooseOption(i){
   if(greenRoute)greenCheck=compareGreen(trip.points,greenRoute.line);
   refreshPlanner();redraw();
 }
+// Compare only computed, directional alternatives. Unknown stairs and
+// missing links cannot be used to certify a step-free or accessible route.
+function preferredTrip(options,metric){
+  if(!['stairs','walk','climb','lifts'].includes(metric))return -1;
+  let best=-1,value=Infinity,metres=Infinity;
+  options.forEach(({trip:candidate},i)=>{
+    if(!candidate)return;
+    const s=walkSummary(candidate.points);
+    if(s[metric]<value||s[metric]===value&&s.walk<metres){
+      best=i;value=s[metric];metres=s.walk;
+    }
+  });
+  return best;
+}
 function renderOptions(){
   const box=$('route-options');box.replaceChildren();
   const ready=tripOptions.filter(o=>o.trip);
   if(ready.length<2&&!tripOptions.some(o=>o.missing)){box.hidden=true;return;}
   box.hidden=false;
   box.append(section('p','可選路線','eyebrow'));
+  if(ready.length>1){
+    const shortcuts=document.createElement('div');
+    shortcuts.id='trip-preference';
+    const options=[
+      ['stairs','少樓梯','少楼梯','Fewer stairs'],
+      ['walk','少步行','少步行','Less walking'],
+      ['climb','少上坡','少上坡','Less climbing'],
+      ['lifts','少乘升降機','少乘电梯','Fewer lifts']
+    ];
+    const hint=section('p',walkText('只比較下列路線。樓梯按已標路段計算，未核實無障礙通行。','只比较下列路线。楼梯按已标路段计算，未核实无障碍通行。','Compares listed routes and mapped stairs only. Step-free access is unverified.'),'fine');
+    for(const [k,...labels] of options){
+      const b=document.createElement('button'),target=preferredTrip(tripOptions,k);
+      b.type='button';b.dataset.metric=k;b.textContent=walkText(...labels);
+      b.onclick=()=>{
+        chooseOption(target);fitPlannerView();
+        const control=$('trip-preference')?.querySelector('[data-metric="'+k+'"]');
+        if(control){
+          control.setAttribute('aria-pressed','true');control.focus({preventScroll:true});
+          $('route-options').querySelector('.option-card[aria-pressed=true]')?.scrollIntoView({block:'nearest'});
+        }
+      };
+      shortcuts.append(b);
+    }
+    box.append(shortcuts,hint);
+  }
   const grid=document.createElement('div');grid.className='option-grid';
   tripOptions.forEach((o,i)=>{
     if(!o.trip)return;
@@ -3040,6 +3079,7 @@ $('restart-route').onclick=startPlayback;
      '拖动看四周 · W/S 或 ↑/↓ 前后 · A/D 或 ←/→ 左右 · E/Q 升降 · Shift 加速 · Esc 退出',
      'Drag to look · W/S or ↑/↓ move · A/D or ←/→ strafe · E/Q up/down · Shift faster · Esc exit'],
     ['拖動看四周 · 用下方按鈕前進、後退和升降','拖动看四周 · 用下方按钮前进、后退和升降','Drag to look · use the buttons to move'],
+    ['未圓湖水位估算為 6.86 mPD，水紋及倒影為示意。','未圆湖水位估算为 6.86 mPD，水纹及倒影为示意。','Estimated lake level 6.86 mPD. Ripples and reflections are illustrative.'],
     ['正在載入附近地形與飛行高度…','正在载入附近地形与飞行高度…','Loading nearby terrain and flight clearance…'],
     ['選「現況」和「地形與樓宇」開始穿梭。','选“现况”和“地形与楼宇”开始穿梭。','To fly, choose the present day and Terrain and buildings.']
   ];
@@ -3090,6 +3130,11 @@ $('restart-route').onclick=startPlayback;
   function localize(){
     enter.textContent='✈ '+tr('穿梭飛行');
     hint.textContent=tr(coarse?'拖動看四周 · 用下方按鈕前進、後退和升降':'拖動看四周 · W/S 或 ↑/↓ 前後 · A/D 或 ←/→ 左右 · E/Q 升降 · Shift 加速 · Esc 退出');
+    if(!tour&&(requested===1||requested===2)){
+      const note=document.createElement('small');
+      note.id='lake-note';note.textContent=tr('未圓湖水位估算為 6.86 mPD，水紋及倒影為示意。');
+      hint.append(note);
+    }
     syncRate();hud.querySelector('[data-act=reset]').textContent=tr('回到起點');
     hud.querySelector('[data-move=mu]').textContent=tr('上升');hud.querySelector('[data-move=md]').textContent=tr('下降');
     hud.querySelector('[data-act=tour]').textContent=tr(tour?'停止巡航':'自動巡航');

@@ -4279,6 +4279,33 @@ async function atlasDownload(url,progress,priority){
     }finally{clearTimeout(timer)}
   }
 }
+// Locate the actual flat lake in the export. A new sloped or missing water
+// surface must keep the normal Blender shader instead of a false reflection.
+function atlasLakePlane(group,bytes,slot){
+  if(group.id!=='lake'||!slot)return null;
+  const data=new DataView(bytes),lo=[Infinity,Infinity,Infinity],hi=lo.map(v=>-v);
+  for(const range of group.ranges){
+    const at=range.firstTriangle*60;
+    if(data.getUint8(at+19)!==slot)continue;
+    for(let p=at;p<at+range.triangles*60;p+=20){
+      if(data.getUint8(p+15)!==3||data.getUint8(p+19)!==slot)return null;
+      for(let i=0;i<3;i++){
+        const value=data.getFloat32(p+i*4,true);
+        lo[i]=Math.min(lo[i],value);hi[i]=Math.max(hi[i],value);
+      }
+    }
+  }
+  return lo[2]===hi[2]&&lo[0]<hi[0]&&lo[1]<hi[1]?[lo,hi]:null;
+}
+// Postmultiply the live camera by reflection about z=level (column major).
+function atlasLakeMatrix(matrix,level){
+  const result=matrix.slice();
+  for(let i=0;i<4;i++){
+    result[12+i]+=2*level*matrix[8+i];
+    result[8+i]=-matrix[8+i];
+  }
+  return result;
+}
 // Real Blender meshes in the existing Atlas frame (east, south, mPD).
 // Shoreline and bridge geometry is already present in the native export.
 async function createBlenderLayer(gl,shader,progress,regionInfo,deferred=false) {
@@ -4288,6 +4315,7 @@ async function createBlenderLayer(gl,shader,progress,regionInfo,deferred=false) 
   const [meta,packed]=await Promise.all([manifest('native/manifest.json?v=original'),
     manifest('native/packed.json?v=1').catch(()=>null)]),region=regionInfo;
   if(meta.stride!==20||meta.version!==1)throw Error('Blender asset version');
+  const lakeSlot=meta.materials?.find(m=>m.kind===3&&m.name==='WATER | Lake Ad Excellentiam')?.id;
   const p=gl.createProgram();
   gl.attachShader(p,shader(gl.VERTEX_SHADER,`#version 300 es
   layout(location=0) in vec3 position;layout(location=1) in vec3 normal;
@@ -4301,6 +4329,11 @@ async function createBlenderLayer(gl,shader,progress,regionInfo,deferred=false) 
   precision highp float;precision highp int;
   in vec3 point,norm,base;flat in int material,slot;out vec4 outColor;
   uniform bool daylight;
+  uniform mat4 vp;
+  uniform bool mirrorPass,showLake;
+  uniform float lakeLevel;
+  uniform vec2 viewportSize;
+  uniform highp sampler2D lakeImage;
   // Six vec4s per Principled node. At 154 materials this needs 14,880 bytes.
   layout(std140) uniform AtlasNative { vec4 nativeRows[${6*((meta.materials?.length||0)+1)}]; };
   ${NATURE_GLSL}
@@ -4320,11 +4353,19 @@ async function createBlenderLayer(gl,shader,progress,regionInfo,deferred=false) 
     }
     return .5+value/max(weight,.0001);
   }
+  // Illustrative small wind waves. Analytic slopes use metres, with the
+  // deep-water dispersion relation and damping below the pixel footprint.
+  vec2 lakeSlope(vec2 axis,float k,float amplitude,vec2 xy,float phase,float footprint){
+    float resolved=1.-smoothstep(1.,3.1,k*footprint);
+    return axis*(resolved*amplitude*cos(k*dot(xy,axis)-sqrt(9.81*k)*time+phase));
+  }
   void main(){
+    if(mirrorPass&&(point.z<lakeLevel||material==3))discard;
     int row=slot<${(meta.materials?.length||0)+1}?6*slot:0;
     vec4 paint=nativeRows[row],bs=nativeRows[row+1],grain=nativeRows[row+2],detail=nativeRows[row+3];
     vec4 low=nativeRows[row+4],high=nativeRows[row+5];
     vec3 n=normalize(norm),v=toEye(point);
+    if(mirrorPass)v=normalize(vec3(eye.xy,2.*lakeLevel-eye.z)-point);
     if(daylight&&dot(v,n)<0.)n=-n;
     vec3 dx=dFdx(point),dy=dFdy(point);
     vec3 q=point*vec3(1.,-1.,1.);
@@ -4338,6 +4379,16 @@ async function createBlenderLayer(gl,shader,progress,regionInfo,deferred=false) 
       vec3 tx=cross(dy,n),ty=cross(n,dx);
       float det=dot(dx,tx);
       n=normalize(n-(slope.x*tx+slope.y*ty)*sign(det)/max(abs(det),1e-10));
+    }
+    bool lake=showLake&&material==3&&slot==${lakeSlot||-1};
+    vec2 waves=vec2(0.);
+    if(lake){
+      float footprint=max(length(dx),length(dy));
+      float drift=noise2(point.xy*.77+vec2(.18,.06)*time)*4.;
+      waves=lakeSlope(vec2(.6,-.8),4.1,.012,point.xy,drift,footprint)
+           +lakeSlope(vec2(.28,-.96),8.7,.018,point.xy,drift*1.6,footprint)
+           +lakeSlope(vec2(.8,.6),17.4,.011,point.xy,drift*.8,footprint);
+      n=normalize(n-vec3(waves,0.));
     }
     vec3 colorLinear=paint.rgb;
     if(detail.w>0.)colorLinear=mix(low.rgb,high.rgb,clamp((h-low.w)/(high.w-low.w),0.,1.));
@@ -4354,6 +4405,17 @@ async function createBlenderLayer(gl,shader,progress,regionInfo,deferred=false) 
         float fresnel=mix(ratio*ratio,1.,fr);
         float gloss=1.-rough*rough;
         vec3 reflection=skyBase(normalize(vec3(r.xy,abs(r.z)+.02)));
+        if(lake){
+          // The plane is invariant under reflection. Project a small change
+          // in reflected direction onto the screen. Transparent pixels
+          // retain the original sky.
+          vec2 uv=gl_FragCoord.xy/viewportSize;
+          vec4 shift=vp*vec4(-v.z*waves,dot(v.xy,waves),0.);
+          uv+=clamp(.23*(shift.xy-shift.w*(uv*2.-1.)),vec2(-.022),vec2(.022));
+          vec2 edge=min(uv,1.-uv);
+          vec4 local=textureLod(lakeImage,uv,0.);
+          reflection+=smoothstep(0.,.023,min(edge.x,edge.y))*(local.rgb-local.a*reflection);
+        }
         float strength=gloss*mix(fresnel+(1.-fresnel)*trans*.38,.68+.32*fr,metal);
         strength+=coat*(.04+.96*fr)*(1.-strength);
         c=mix(c,reflection*mix(vec3(1.),albedo,metal),clamp(strength,0.,1.));
@@ -4370,6 +4432,8 @@ async function createBlenderLayer(gl,shader,progress,regionInfo,deferred=false) 
   gl.linkProgram(p);
   if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));
   const vp=gl.getUniformLocation(p,'vp'),lighting=gl.getUniformLocation(p,'daylight');
+  const lakeUniforms=Object.fromEntries(['mirrorPass','showLake','lakeLevel','viewportSize','lakeImage']
+    .map(key=>[key,gl.getUniformLocation(p,key)]));
   const groups=new Map();
   async function load(g){
     const normal=g.normals,total=g.compressedBytes+(normal?.compressedBytes||0),received=[0,0];
@@ -4429,7 +4493,7 @@ async function createBlenderLayer(gl,shader,progress,regionInfo,deferred=false) 
       gl.vertexAttribPointer(1,3,gl.FLOAT,false,12,0);
     }
     gl.bindVertexArray(null);
-    groups.set(g.id,{...g,vao});
+    groups.set(g.id,{...g,vao,plane:atlasLakePlane(g,bytes,lakeSlot)});
   }
   // A historic visit may need only the square. Returning to the present
   // reuses its VAO, shader and material table, and adds the other sites.
@@ -4488,16 +4552,89 @@ async function createBlenderLayer(gl,shader,progress,regionInfo,deferred=false) 
     gl.disable(gl.SCISSOR_TEST);
     return names.join('|');
   }
+  let mirror,mirrorUnavailable=false;
+  function releaseMirror(){
+    if(!mirror)return;
+    gl.deleteTexture(mirror.image);gl.deleteRenderbuffer(mirror.depth);gl.deleteFramebuffer(mirror.fb);
+    mirror=null;
+  }
+  function reflectionTarget(width,height){
+    if(mirror&&mirror.width===width&&mirror.height===height)return;
+    releaseMirror();
+    const image=gl.createTexture(),depth=gl.createRenderbuffer(),fb=gl.createFramebuffer();
+    mirror={image,depth,fb,width,height};
+    gl.bindTexture(gl.TEXTURE_2D,image);
+    gl.texStorage2D(gl.TEXTURE_2D,1,gl.RGBA8,width,height);
+    for(const param of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,param,gl.LINEAR);
+    for(const param of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,param,gl.CLAMP_TO_EDGE);
+    gl.bindRenderbuffer(gl.RENDERBUFFER,depth);
+    gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT24,width,height);
+    gl.bindRenderbuffer(gl.RENDERBUFFER,null);
+    gl.bindFramebuffer(gl.FRAMEBUFFER,fb);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,image,0);
+    gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,depth);
+    mirrorUnavailable=gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE;
+    gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+    if(mirrorUnavailable)releaseMirror();
+  }
+  // Current, close perspective only. The reflection contains the real lake
+  // group (bridges, banks and pavilion), not the more distant campus.
+  function reflectLake(matrix,cam,nature){
+    const lake=groups.get('lake');
+    if(mirrorUnavailable||!cam.persp||!lake?.plane)return false;
+    const [lo,hi]=lake.plane,level=lo[2];
+    if(cam.eye[2]<=level||filmDistance(lake.plane,cam.eye)>80||cam.eye[2]>level+80)return false;
+    if(!filmInFrame(matrix,[lo,hi]))return false;
+    const w=gl.drawingBufferWidth,h=gl.drawingBufferHeight;
+    if(!w||!h)return false;
+    // Bound the extra reflection buffer to 8 MiB. No native geometry,
+    // material, texture or primary framebuffer changes resolution.
+    const scale=Math.min(1,Math.sqrt(1048576/(w*h)));
+    gl.activeTexture(gl.TEXTURE8);
+    reflectionTarget(Math.max(1,Math.round(w*scale)),Math.max(1,Math.round(h*scale)));
+    if(!mirror){gl.activeTexture(gl.TEXTURE0);return false}
+    gl.uniform1f(lakeUniforms.lakeLevel,level);
+    // A fixed view only needs to resample the rippled normal, not redraw
+    // the pavilion. Lighting, vegetation shadows and camera changes invalidate.
+    if(!mirror.matrix||!matrix.every((n,i)=>n===mirror.matrix[i])||
+        mirror.light!==nature.env||mirror.trees!==nature.treeCount||mirror.walk!==cam.walk){
+      gl.bindTexture(gl.TEXTURE_2D,null);
+      gl.bindFramebuffer(gl.FRAMEBUFFER,mirror.fb);
+      gl.viewport(0,0,mirror.width,mirror.height);
+      gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+      gl.uniform1i(lakeUniforms.mirrorPass,true);
+      gl.uniformMatrix4fv(vp,false,atlasLakeMatrix(matrix,level));
+      gl.bindVertexArray(lake.vao);
+      gl.drawArrays(gl.TRIANGLES,0,lake.vertices);
+      gl.uniform1i(lakeUniforms.mirrorPass,false);
+      gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+      gl.viewport(0,0,w,h);
+      mirror.matrix=matrix.slice();mirror.light=nature.env;mirror.trees=nature.treeCount;mirror.walk=cam.walk;
+    }
+    gl.bindTexture(gl.TEXTURE_2D,mirror.image);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.uniform1i(lakeUniforms.lakeImage,8);
+    gl.uniform2f(lakeUniforms.viewportSize,w,h);
+    gl.uniform1i(lakeUniforms.showLake,true);
+    return true;
+  }
   function draw(matrix,cam,nature,lit,period){
     if(!groups.size)return;
     gl.useProgram(p);if(nature)nature.setEnv(p,cam);
     gl.uniform1i(gl.getUniformLocation(p,'shadowMap'),2);
-    gl.uniformMatrix4fv(vp,false,matrix);gl.uniform1i(lighting,lit);
+    gl.uniform1i(lighting,lit);
     gl.disable(gl.STENCIL_TEST);
+    gl.uniform1i(lakeUniforms.showLake,false);
+    gl.uniform1i(lakeUniforms.lakeImage,3);
+    const active=!period&&lit&&nature&&reflectLake(matrix,cam,nature);
+    if(!active)releaseMirror();
+    gl.uniformMatrix4fv(vp,false,matrix);
     if(period)return drawPeriod(period);
     drawGeometry();gl.enable(gl.STENCIL_TEST);
   }
-  return {draw,drawGeometry,region,request,all,get ids(){return [...groups.keys()].sort()},has:id=>groups.has(id)};
+  const nearWalk=point=>meta.groups.filter(g=>filmDistance(g.bounds,point)<160).map(g=>g.id);
+  return {draw,drawGeometry,region,request,all,nearWalk,get ids(){return [...groups.keys()].sort()},has:id=>groups.has(id),
+    get lakeReflection(){return !!mirror}};
 }
 ;
 
@@ -4518,6 +4655,35 @@ function earlyLibraryRoof(gl){
   gl.enableVertexAttribArray(0);
   gl.vertexAttribPointer(0,3,gl.FLOAT,false,12,0);
   return vao;
+}
+;
+
+// --- atlas-rephoto.js ---
+// Linked institutional exhibits only. The pivot is a map target, not an
+// identified photographer position. See collaboration/research/20261214-rephoto.md.
+function atlasRephotos(lang){
+  const t=(tc,sc,en)=>lang==='en'?en:lang==='zh-Hans'?sc:tc;
+  const lib='https://www.lib.cuhk.edu.hk/tc/libraries/nal/nal50/';
+  return [{
+    code:'N3',from:1973,to:1994,view:[971,791,32,1.3,.39],
+    title:t('錢穆圖書館的屋頂線','钱穆图书馆的屋顶线','Ch’ien Mu Library roofline'),
+    url:lib+'gallery-1970s/',
+    source:t('中大圖書館 · 1973 側面（圖 5）','中大图书馆 · 1973 侧面（图 5）','CUHK Library · 1973 side view (no. 5)'),
+    caption:t('從東南偏東望向圖書館，沿牆頂比較 1994 年加建前後的高度。','从东南偏东望向图书馆，沿墙顶比较 1994 年加建前后的高度。','Look west-northwest and compare the roofline before and after the 1994 extension.'),
+    uncertainty:t('按館舍位置及圖注估計取景，原拍攝點與方向未核。舊屋頂及地形為示意，牆面沿用現況。','按馆舍位置及图注估计取景，原拍摄点与方向未核。旧屋顶及地形为示意，墙面沿用现况。','Framing inferred from the building and caption. Original camera position and direction unknown. The earlier roof and ground are approximate, with modern wall textures.'),
+    afterUrl:lib+'gallery-1990s/',
+    afterSource:t('1994 加建（圖 1）','1994 加建（图 1）','1994 extension (no. 1)')
+  },{
+    // The archival pair is 1975/2012. Do not invent a 1975 snapshot.
+    code:'H7',from:1973,to:2012,view:[830,982,7.2,-1.86,.46],
+    title:t('沿百萬大道看科學館','沿百万大道看科学馆','Science Centre from the Mall'),
+    url:'https://www.iso.cuhk.edu.hk/chinese/publications/newsletter/article.aspx?articleid=54179',
+    source:t('《中大通訊》1975 及 2012 照片','《中大通讯》1975 及 2012 照片','CUHK Newsletter · 1975 and 2012 photos'),
+    caption:t('照片攝於 1975 和 2012 年。地圖以 1973 年作早期參照，2012 年可見 1977 年落成的碧秋樓。','照片摄于 1975 和 2012 年。地图以 1973 年作早期参照，2012 年可见 1977 年落成的碧秋楼。','The photos date from 1975 and 2012. The earlier map is from 1973. Look for Pi Ch’iu Building, completed in 1977, on the 2012 map.'),
+    uncertainty:t('沿大道向東南偏東取景，原機位待核。地形及立面沿用現況，校徽未分期。','沿大道向东南偏东取景，原机位待核。地形及立面沿用现况，校徽未分期。','Estimated view east-southeast. The terrain, façades and crest use modern data.'),
+    afterUrl:'https://www.iso.cuhk.edu.hk/images/publication/archive/newsletter/403/pdf/NSL403.pdf#page=9',
+    afterSource:t('第 403 期 · 頁 9','第 403 期 · 页 9','No. 403 · p. 9')
+  }];
 }
 ;
 
@@ -4956,17 +5122,33 @@ precision highp float;out vec4 o;void main(){o=vec4(1.);}`);
     }
     if(!reserving)resumeRest();
     else timer=setTimeout(resumeRest,6500);
+    // On a walk, once the first geometry arrives, leave bandwidth for its
+    // full-resolution facades. One worker per queue keeps the next stretch
+    // moving. Release all workers on a camera change, failure or time limit.
+    let deferFar=!!origin;
+    const nearby=origin?opened.then(async()=>{
+      const until=performance.now()+15000;
+      while(performance.now()<until&&!paused&&flightRequest===null&&!error){
+        const p=intent().focus;
+        if(!p||Math.hypot(origin[0]-p[0],origin[1]-p[1])>35)break;
+        const [ready,total]=(canvas.dataset.focusMaterials||'').split('/').map(Number);
+        if(canvas.dataset.textures==='partial'||(total>0&&ready===total&&walkReady(p[0],p[1])))break;
+        await new Promise(r=>setTimeout(r,150));
+      }
+      deferFar=false;
+    }):opened;
     const order=(a,b)=>Number(reserved(b))-Number(reserved(a));
     const buildingOrder=(a,b)=>order(a,b)||rank(a)-rank(b)||a.size-b.size;
     // Once streaming today's ground, drain all its building packs even if
     // the user scrolls back in time. Historical rendering still filters them.
     let completeCampus=false;
-    async function worker(){
+    async function worker(lead=false){
       while(queue.length){
         if(paused)await visibleAgain();
         if(!queue.length)break;
         queue.sort(buildingOrder);
         if(reserving&&!reserved(queue[0])){await opened;continue}
+        if(deferFar&&!reserving&&!lead&&rank(queue[0])>86){await nearby;continue}
         const cell=queue.shift();
         if(cell.ids.every(i=>installed.has(i))){done(cell);continue}
         if(rank(cell)===Infinity&&!completeCampus){
@@ -4987,7 +5169,7 @@ precision highp float;out vec4 o;void main(){o=vec4(1.);}`);
         done(cell);
       }
     }
-    const loadCells=()=>Promise.all([worker(),worker(),worker()]);
+    const loadCells=()=>Promise.all([worker(true),worker(),worker()]);
     let workers=loadCells();
     // Old dates require neither today's roads nor the photomosaic/forest.
     // Wake the workers on a new year without starting a second GL scene.
@@ -5011,6 +5193,16 @@ precision highp float;out vec4 o;void main(){o=vec4(1.);}`);
     }).catch(e=>optional('paving',e)):null;
     function startLandmarks(){
       return siteLayer().then(async b=>{
+      // A walk beside the lake or on the Mall should see that site first.
+      // The same pending request is reused by all() after the foreground.
+      const point=deferFar&&intent().focus;
+      if(point){
+        for(const id of b.nearWalk(point)){
+          b.request(id).then(()=>{nature.markShadowDirty();completeInfo();schedule()})
+            .catch(e=>optional(id,e));
+        }
+        await nearby;
+      }
       await b.all();
       blender=b;if(b.ids.length!==3)canvas.dataset.landmarks='failed';nature.markShadowDirty();completeInfo();schedule();return b;
     }).catch(e=>optional('landmarks',e));
@@ -5020,7 +5212,7 @@ precision highp float;out vec4 o;void main(){o=vec4(1.);}`);
     const decoder=surface?surfaceDecoder(core):null;
     const queueGround=surface?.cells.slice(),pendingZones=new Set([0,1,2,3,4]);
     let retryOriginal=false;
-    async function groundWorker(){
+    async function groundWorker(lead=false){
       while(true){
         if(paused)await visibleAgain();
         if(retryOriginal)return;
@@ -5029,6 +5221,7 @@ precision highp float;out vec4 o;void main(){o=vec4(1.);}`);
           if(!queueGround.length)return;
           queueGround.sort((a,b)=>order(a,b)||a.rank-b.rank||a.size-b.size);
           if(reserving&&!reserved(queueGround[0])){await opened;continue}
+          if(deferFar&&!reserving&&!lead&&queueGround[0].rank>86){await nearby;continue}
           const cell=queueGround.shift();key=cell.key;
           const i=surface.cells.indexOf(cell);
           try{
@@ -5047,17 +5240,17 @@ precision highp float;out vec4 o;void main(){o=vec4(1.);}`);
         zones.add(key);canvas.dataset.zones=[...zones].join(',');
         install([area],'ground');
         done(area.cell);
-        if(zones.size===1)opened.then(()=>{
+        if(zones.size===1)nearby.then(()=>{
           startRest();loadSurvey().catch(e=>optional('survey',e));
           if(flightRequest!==null)landmarks??=startLandmarks();
         });
-        if(surface&&zones.size===5)opened.then(()=>{landmarks??=startLandmarks()});
-        if(surface&&zones.size===8)opened.then(regionData);
+        if(surface&&zones.size===(origin?1:5))opened.then(()=>{landmarks??=startLandmarks()});
+        if(surface&&zones.size===8)nearby.then(regionData);
         // Allow input and a frame between cached VAO uploads.
         if(surface)await new Promise(requestAnimationFrame);
       }
     }
-    const jobs=[groundWorker()];
+    const jobs=[groundWorker(true)];
     if(surface)jobs.push(groundWorker(),groundWorker(),groundWorker());
     await workers;
     if(queue.length)await loadCells();

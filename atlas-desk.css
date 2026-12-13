@@ -1,0 +1,145 @@
+/* The atlas masthead and the five ways into the same map. */
+html[data-desk] .intro{align-items:center;flex-wrap:wrap;gap:12px}
+html[data-desk] .intro h1{font-size:clamp(29px,3vw,42px);color:var(--green);margin:0}
+html[data-desk] .intro p{display:none}
+#atlas-nav{display:flex;max-width:100%;gap:3px;border-radius:9px;flex-wrap:nowrap}
+#atlas-nav button{display:flex;align-items:center;justify-content:center;gap:7px;white-space:nowrap;font-size:14px;padding:10px 13px;color:var(--green)}
+#atlas-nav button[aria-pressed=true]{color:var(--card)}
+#atlas-nav button:not([aria-pressed=true]):hover{background:#d8dfd0}
+#atlas-nav svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+#atlas-tools .dimension button{padding-inline:12px}
+#atlas-tools #panel-toggle{color:var(--green);border-color:transparent;background:none;font-weight:650;text-decoration:underline;text-underline-offset:4px}
+#atlas-tools .dimension #solid-view{border-inline-width:0;border-radius:0}
+#atlas-tools .dimension #photo-mode{border-radius:0 6px 6px 0}
+#atlas-tools .dimension #photo-mode[aria-pressed=true]{background:#214839}
+#entry-book{background:none;padding:0 0 7px;border:0;font-size:13px;color:var(--green);font-weight:bold}
+html[data-desk=history] :is(#growth-bar,#timeline,#growth-detail,#history-kicker,#history-title,#history-text,#era-story),
+html[data-desk=tour] :is(#timeline,#growth-bar),
+.atlas.map-only #map:not(.flying,.rehearsing) :is(.map-top,.map-key,.compass,.story-card,.atmosphere,#facade-panel){display:none!important}
+html[data-desk=history] .filters{border-top:none;padding-top:0;margin-top:0}
+html[data-desk] .atlas.map-only{grid-template-columns:minmax(0,1fr)}
+html[data-desk] .atlas.map-only #map{min-height:76svh}
+#growth-bar #rephoto-pick{max-width:154px;font-weight:650;color:#8a401c}
+#rephoto-card{font:500 13px/1.5 var(--sans);color:var(--green);display:flex;justify-content:space-between;align-items:center;gap:16px;padding:12px 16px;border-left:4px solid #a96335;background:#f1ebd9;margin-bottom:10px}
+#rephoto-card strong{font:700 18px var(--serif)}
+#rephoto-card p{margin:3px 0}
+#rephoto-card small{font-size:12px;color:#69533c}
+#rephoto-card>div:last-child{display:flex;align-items:center;flex-wrap:wrap;gap:10px;min-width:200px}
+#rephoto-card a{font-weight:700}
+#rephoto-card button{border:1px solid #c3bfae;border-radius:5px;background:var(--card);padding:6px 10px;font-weight:650}
+#rephoto-card #rephoto-close{font-size:19px;padding:1px 9px}
+#lake-note{display:block;color:#ffe5a0;font-size:11px;margin-top:3px;line-height:1.35}
+@media(max-width:1060px){
+ #atlas-nav{flex:1;align-self:stretch;min-width:min(100%,620px)}
+ #atlas-nav button{flex:1;padding:9px 6px}
+}
+@media(max-width:840px){
+ html[data-desk] .folio{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+ html[data-desk] .folio>span:nth-child(2){display:none}
+ html[data-desk] .folio>span:first-child{font-size:10px;letter-spacing:.07em}
+ html[data-desk] .intro{display:block;margin:10px 0}
+ html[data-desk] .intro h1{margin:0 0 10px;font-size:26px}
+ #atlas-nav{width:100%;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:1px;padding:3px}
+ #atlas-nav button{flex-direction:column;gap:4px;padding:7px 1px;font-size:clamp(11px,3.1vw,14px);white-space:normal;line-height:1.25}
+ #atlas-nav svg{width:19px;height:19px}
+ #rephoto-card{display:block;padding:9px 12px}
+ #rephoto-card>div:last-child{margin-top:6px;gap:6px}
+ #atlas-tools #panel-toggle{order:0;margin-left:auto}
+ #atlas-tools .destinations{order:1}
+ #atlas-tools #layer-state{flex:1 0 100%;order:2;margin:0}
+ #growth-bar #rephoto-pick{max-width:34%;flex:1;min-width:78px}
+}
+@media(max-width:650px){
+ #map .fly-hud:has(#lake-note) .flight-tools{top:101px}
+ html[data-desk] .folio .language-picker{gap:1px}
+ html[data-desk] .folio .language-picker button{padding-inline:5px}
+ #atlas-tools .dimension button{padding-inline:9px}
+ #atlas-tools .destinations{display:grid;grid-template-columns:repeat(auto-fit,minmax(85px,1fr))}
+ #atlas-tools .destinations #camera-select{width:100%;max-width:none}
+ #atlas-tools .destinations>*{min-width:0;overflow:hidden;text-overflow:ellipsis}
+ #atlas-tools .destinations button{white-space:normal}
+}
+/* Search and reading panes use independent scroll containers. */
+#catalogue{width:min(1020px,95vw);height:min(790px,91dvh);max-height:94dvh;overflow:hidden;padding:0;border:1px solid var(--line);color:var(--green);overscroll-behavior:contain}
+#catalogue[open]{display:flex;flex-direction:column}
+#catalogue .dialog-top{padding:14px 21px;border-bottom:1px solid #aab6a577;background:var(--card)}
+#catalogue-title{font-size:26px;letter-spacing:.03em}
+#catalogue-close{min-width:40px;min-height:40px}
+.catalogue-body{display:grid;grid-template-columns:30% minmax(0,1fr);flex:1;min-height:0}
+#catalogue-index{display:flex;flex-direction:column;min-width:0;min-height:0;border-right:1px solid var(--line)}
+#catalogue #catalogue-query{width:calc(100% - 28px);margin:15px 14px 6px;background:#fffef9;padding:10px;font-size:16px}
+#catalogue-count{margin:2px 16px 9px;color:var(--mute);font-size:12px;letter-spacing:.05em}
+#catalogue-items,#catalogue-record{overflow:auto;scrollbar-width:thin;overscroll-behavior:contain}
+#catalogue-items button{background:transparent;border:0;border-top:1px solid #daddcf;display:grid;grid-template-columns:55px 1fr;gap:5px;width:100%;text-align:left;align-items:baseline;padding:13px 15px;font-size:14px;overflow-wrap:anywhere;outline-offset:-3px}
+#catalogue-items button:hover{background:#e3e9db}
+#catalogue-items button[aria-pressed=true]{color:var(--card);background:var(--green)}
+#catalogue-items button b{font-size:12px;font-variant-numeric:tabular-nums}
+#catalogue-record{background:var(--card);padding:clamp(18px,3vw,36px);color:var(--ink);font:400 14px/1.65 var(--sans);overflow-wrap:anywhere;outline-offset:-3px}
+#catalogue-record :is(h3,h4){color:var(--green);font-family:var(--serif)}
+#catalogue-record h3{margin:4px 0;font-size:clamp(25px,3vw,37px);line-height:1.23}
+#catalogue-record h4{font-size:21px;margin:22px 0 10px;border-top:1px solid #b6c0b1;padding-top:12px}
+#catalogue-record p{margin:4px 0 8px}
+#catalogue-record ul{padding-left:18px}
+#catalogue-record li{margin-bottom:6px}
+.record-code{font-size:13px;letter-spacing:.09em;font-weight:750;color:#9b461d}
+.record-first,.record-alias{font-size:13px;color:var(--mute)}
+.record-first{background:#ebefe3;display:inline-block;padding:3px 9px;border-radius:5px}
+.record-note{padding-left:12px;border-left:3px solid #a16131;color:#754620}
+.record-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:15px}
+.record-actions button,.record-back{font:650 13px var(--sans);background:var(--card);border:1px solid #b8c2b1;color:var(--green);border-radius:6px;padding:10px 13px}
+.record-actions button:hover{background:#dbe6d6}
+.record-actions button.record-primary{background:var(--green);color:white}
+.record-actions button:disabled{opacity:.6;cursor:default}
+.record-actions a{margin-left:auto;font-size:13px}
+.record-timeline>div{display:grid;grid-template-columns:minmax(66px,19%) 1fr;gap:10px;padding:9px 0}
+.record-timeline time{font-weight:700;color:#8c431f;font-variant-numeric:tabular-nums}
+.record-timeline a{font-weight:700}
+.record-sources{display:grid;gap:5px;font-size:13px}
+.record-back{display:none}
+#catalogue-draft{padding:14px 17px;background:#edf0e6;border-radius:8px;margin-top:24px;color:var(--green)}
+#catalogue-draft summary{cursor:pointer;font-weight:700}
+#catalogue-draft label{display:grid;gap:3px;margin-top:10px}
+#catalogue-draft :is(select,textarea,input){min-width:0;width:100%;border-radius:5px;border:1px solid #acb8a9;background:#fffef9;font:inherit;padding:8px}
+#draft-description{min-height:100px;resize:vertical}
+@media(max-width:700px){
+ #catalogue .dialog-top{padding:7px 15px}
+ #catalogue-title{font-size:22px}
+ .catalogue-body{display:flex}
+ #catalogue-index,#catalogue-record{width:100%;min-height:0}
+ #catalogue:not(.reading) #catalogue-record,#catalogue.reading #catalogue-index{display:none}
+ .record-back{display:block;margin-bottom:14px}
+ #catalogue-record{padding:17px}
+ .record-actions button{padding-inline:10px}
+ #catalogue-draft :is(select,textarea,input){font-size:16px}
+}
+.record-year{padding:2px 0;font-size:13px;color:var(--green);border:0;background:none;font-weight:650}
+.record-year:hover{text-decoration:underline}
+#entry-book{margin-right:8px}
+@media(max-width:700px){
+ #atlas-tools .destinations:has(#settings-open[hidden]){grid-template-columns:repeat(4,minmax(0,1fr))}
+ #atlas-tools .destinations:has(#settings-open[hidden]) #film-open{grid-column:auto}
+ #atlas-tools .destinations:not(:has(#settings-open[hidden])){grid-template-columns:repeat(6,minmax(0,1fr))}
+ #atlas-tools .destinations:not(:has(#settings-open[hidden]))>*{grid-column:span 2}
+ #atlas-tools .destinations:not(:has(#settings-open[hidden])) :is(#film-open,#settings-open){grid-column:span 3}
+}
+#trip-preference{display:flex;flex-wrap:wrap;gap:5px;margin:8px 0}
+#trip-preference button{color:var(--green);background:#f6f6eb;border:1px solid #acb9a9;border-radius:5px;padding:7px 9px;font:650 12px var(--sans)}
+#trip-preference button[aria-pressed=true],#trip-preference button:hover{background:var(--green);color:var(--card)}
+
+/* The comparison pickers retain the dates while a photo is pinned. */
+.photo-comparison :is(#timeline,#era-story){display:none!important}
+.photo-comparison #rephoto-card>div:first-child{flex:1 1 52%}
+.photo-comparison #rephoto-card>div:last-child{flex:1 1 42%;justify-content:flex-end}
+@media(max-width:840px){
+ .photo-comparison #rephoto-card>div:last-child{justify-content:flex-start}
+ #atlas-nav button{min-height:44px}
+}
+#rephoto-card #photo-sides{display:inline-flex;align-items:center}
+#photo-sides button{border-radius:0;padding-inline:8px}
+#photo-sides button:first-child{border-radius:5px 0 0 5px}
+#photo-sides button:last-child{border-radius:0 5px 5px 0;color:#8c431f}
+#photo-sides button+button{border-left:0}
+#rephoto-card button:is(:hover,:focus-visible){background:var(--green);color:var(--card)}
+@media(max-width:460px){
+ #rephoto-card #photo-sides button,#rephoto-card #rephoto-reset{padding:7px 6px;font-size:12px}
+}

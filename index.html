@@ -90,6 +90,7 @@ html.terrain-frame, .terrain-frame body, .terrain-frame main, .terrain-frame .at
 @media (max-width:640px){.facade-panel{top:108px;left:10px;right:auto;width:128px;padding:5px 7px;gap:3px;font-size:11px}.facade-panel button{padding:2px 4px}#facade-status[data-kind=hd]{display:none}}
 </style>
 <link rel="stylesheet" href="atlas-experience.css?v=1213-versions2">
+<link rel="stylesheet" href="atlas-desk.css?v=1214a">
 </head>
 <body>
 <header>
@@ -103,11 +104,18 @@ html.terrain-frame, .terrain-frame body, .terrain-frame main, .terrain-frame .at
   </div>
   <div class="intro">
     <div><p class="eyebrow">馬料水 · 香港中文大學</p><h1>中大山城圖誌</h1><p>從舊校圖到現況，逐棟追查校舍變遷。</p></div>
-    <nav class="modes" aria-label="地圖模式"><button id="history-mode" aria-pressed="true">校園圖層</button><button id="route-mode" aria-pressed="false">立體地圖</button><button id="photo-mode" aria-pressed="false">航拍實景</button></nav>
+    <nav class="modes" id="atlas-nav" aria-label="地圖模式">
+      <button id="history-mode" aria-pressed="true">探索校園</button>
+      <button id="route-mode" aria-pressed="false">校園尋路</button>
+      <button id="time-mode" aria-pressed="false">時光地圖</button>
+      <button id="book-mode" aria-haspopup="dialog">建築圖誌</button>
+      <button id="tour-mode" aria-pressed="false">山城漫遊</button>
+    </nav>
   </div>
 </header>
 <main>
   <section class="atlas" aria-label="中大互動校園地圖">
+    <button id="photo-mode" aria-pressed="false" hidden>航拍實景</button>
     <div class="map" id="map">
       <canvas id="period-ground" hidden aria-hidden="true" style="pointer-events:none"></canvas>
       <canvas id="scene-3d" hidden aria-hidden="true"></canvas>
@@ -142,7 +150,7 @@ html.terrain-frame, .terrain-frame body, .terrain-frame main, .terrain-frame .at
         <p id="map-help">拖動旋轉 · Shift＋拖動平移 · 地政總署／CSDI · © OpenStreetMap</p>
       </div>
     </div>
-    <aside>
+    <aside id="atlas-panel">
       <section id="history-panel">
         <p class="eyebrow" id="history-kicker">年代與證據</p>
         <h2 id="history-title">校園圖版</h2>
@@ -249,7 +257,7 @@ html.terrain-frame, .terrain-frame body, .terrain-frame main, .terrain-frame .at
   <p class="project-credit" lang="en">Conceived and built by Alan WANG and Cindy CHEN (CUHK)</p>
   <p class="project-credit" lang="en">Thank you, Nga Shun and Linfei, for the support.</p>
 </footer>
-<script src="stream/core.js?v=064be35ddd66" data-sources="atlas-data.js building-names.js terrain-dtm.js osm-context.js shortcut-data.js translations.js library-exterior.js building-stories.js building-evidence.js building-additions.js atlas-chronology.js building-story.js campus-photo.js atlas-foundation.js atlas-nature.js atlas-forest.js atlas-paving.js atlas-stream.js atlas-blender.js atlas-n3.js atlas-3d-layer.js"></script>
+<script src="stream/core.js?v=32818b6b9a53" data-sources="atlas-data.js building-names.js terrain-dtm.js osm-context.js shortcut-data.js translations.js library-exterior.js building-stories.js building-evidence.js building-additions.js atlas-chronology.js building-story.js campus-photo.js atlas-foundation.js atlas-nature.js atlas-forest.js atlas-paving.js atlas-stream.js atlas-blender.js atlas-n3.js atlas-rephoto.js atlas-3d-layer.js"></script>
 <script>
 const $ = id => document.getElementById(id);
 const languageButtons=[...document.querySelectorAll('[data-language]')];
@@ -1140,6 +1148,7 @@ function updateHistory() {
   updatePicker();
   renderChanges();
   window.atlasGrowth?.sync();
+  window.atlasDesk?.sync();
 }
 function setYear(year) {
   if(window.campusFly?.active)campusFly.close();
@@ -1216,6 +1225,7 @@ function setMode(next) {
   else if(route)updateRoute();
   window.atlasTools?.sync();
   window.atlasGrowth?.sync();
+  window.atlasDesk?.sync();
 }
 $('history-mode').addEventListener('click',()=>setMode('history'));
 $('route-mode').addEventListener('click',()=>setMode('route'));
@@ -1331,6 +1341,7 @@ function applyLanguage(next) {
   if(mode==='history')updateHistory();
   else if(mode==='route')updateRoute(false);
   else photoView.localize();
+  window.atlasDesk?.localize();
 }
 for(const button of languageButtons)button.addEventListener('click',()=>{
   const next=button.dataset.language;
@@ -1339,7 +1350,7 @@ for(const button of languageButtons)button.addEventListener('click',()=>{
   applyLanguage(next);
 });
 </script>
-<script src="stream/walk.js?v=21effb630e6e" data-sources="engineering-link.js walk-geometry.js walk-network.js drawn-network.js walk-for-green.js place-aliases.js yasumoto-passage.js walk-planner.js walk-search.js walk-guidance.js route-playback.js atmosphere.js fly-mode.js"></script>
+<script src="stream/walk.js?v=6b51f1f7ec1b" data-sources="engineering-link.js walk-geometry.js walk-network.js drawn-network.js walk-for-green.js place-aliases.js yasumoto-passage.js walk-planner.js walk-search.js walk-guidance.js route-playback.js atmosphere.js fly-mode.js"></script>
 <script>
 // 季節時間面板與實景立面面板同在右上角：實景面板排在其下方（窄屏時實景面板在左側，不需調整）。
 (()=>{const panel=$('facade-panel'),atmo=document.querySelector('.atmosphere');if(!atmo)return;
@@ -1353,7 +1364,9 @@ const linkParams=launchParams;
 // preloads can start all modern ground and forest jobs on a history link.
 if(!['walk','demo','route','camera','connection','building','focus'].some(k=>linkParams.has(k))){
   const yearIndex=y=>snapshots.findIndex(s=>s.year===Number(y));
-  const dates=linkParams.get('compare')?.split(',').map(yearIndex);
+  const photo=linkParams.has('rephoto')&&atlasRephotos(language).find(p=>p.code===linkParams.get('rephoto'));
+  const dates=linkParams.get('compare')?.split(',').map(yearIndex)||
+    (photo?[photo.from,photo.to].map(yearIndex):null);
   const year=yearIndex(linkParams.get('year'));
   if(dates?.length===2&&dates.every(i=>i>=0)){
     comparison={left:dates[0],split:.5};active=dates[1];
@@ -1408,7 +1421,7 @@ if(linkParams.get('layer')==='3d')setFacade(true);
 const viewParam=(linkParams.get('view')||'').split(',').map(Number);
 if(viewParam.length===5&&viewParam.every(Number.isFinite)){const [x,y,zoom,angle,tilt]=viewParam;view={...view,x,y,zoom,angle,tilt};redraw();}
 </script>
-<script src="stream/interface.js?v=455257305195" data-sources="access-reference.js atlas-experience.js walk-guide.js walk-rehearsal.js atlas-growth.js"></script>
+<script src="stream/interface.js?v=2275ae383e6d" data-sources="access-reference.js atlas-experience.js walk-guide.js walk-rehearsal.js atlas-growth.js atlas-catalogue.js atlas-desk.js atlas-register.js"></script>
 <script>if(!mapReady){mapReady=true;redraw()}</script>
 </body>
 </html>

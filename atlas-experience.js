@@ -155,8 +155,8 @@
     $('access-query').placeholder=tr('搜尋樓名、編號、樓層或天橋','搜索楼名、编号、楼层或天桥','Search buildings, codes, floors or bridges');
     $('access-query').setAttribute('aria-label',$('access-query').placeholder);
     here.textContent=tr('由大學站步行至此','由大学站步行至此','Walk here from University Station');
-    $('history-mode').textContent=tr('校園成長史','校园成长史','Campus history');
-    $('route-mode').textContent=tr('步行找路','步行找路','Walking');
+    $('history-mode').textContent=tr('探索校園','探索校园','Explore');
+    $('route-mode').textContent=tr('校園尋路','校园寻路','Directions');
     document.querySelector('#route-panel h2').textContent=tr('規劃步行路線','规划步行路线','Plan your walk');
     $('class-example').textContent=tr('新生路線 · 大學站 → 圖書館（四梯）','新生路线 · 大学站 → 图书馆（四梯）','University Station → Library · 4 lifts');
     $('fresh-walk').textContent='▶ '+tr('新生試走','新生试走','First walk');

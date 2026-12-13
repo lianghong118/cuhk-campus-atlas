@@ -213,6 +213,18 @@ for(const mode of ['proposed','raw','osm'])runTest(mode,`
     assert.equal(testPair('U11','U5')[0].trip.points.find(isTransfer).to,'10/F');
     assert.equal(testPair('U5','U11')[0].trip.points.find(isTransfer).to,'G/F');
     const up=testPair('XMTRN','H3'),demo=up[0].trip;
+    const beforeIDs=up.map(o=>o.id).join(',');
+    assert.equal(preferredTrip(up,'unverified'),-1);
+    assert.equal(preferredTrip([{missing:['lift']}],'stairs'),-1);
+    for(const metric of ['stairs','walk','climb','lifts']){
+      const choice=preferredTrip(up,metric);
+      const scores=up.filter(o=>o.trip).map(o=>walkSummary(o.trip.points));
+      const s=walkSummary(up[choice].trip.points);
+      assert.equal(s[metric],Math.min(...scores.map(r=>r[metric])));
+      assert.equal(s.walk,Math.min(...scores.filter(r=>r[metric]===s[metric]).map(r=>r.walk)));
+    }
+    assert.equal(beforeIDs,up.map(o=>o.id).join(','));
+    assert.equal(demo,up[0].trip);
     assert(demo.classDemo&&demo.shortLibraryJoin&&demo.proposed===1);
     assert.equal(rideText(demo),'C38 G/F→4/F C41B LG5/F→LG1/F H32 G/F→9/F H24 LG1/F→R/F');
     assert(demo.pondPavement&&demo.points.some(p=>p.deck==='pwl-approach'&&p.absolute));

@@ -367,8 +367,8 @@
     $('access-query').placeholder=tr('搜尋樓名、編號、樓層或天橋','搜索楼名、编号、楼层或天桥','Search buildings, codes, floors or bridges');
     $('access-query').setAttribute('aria-label',$('access-query').placeholder);
     here.textContent=tr('由大學站步行至此','由大学站步行至此','Walk here from University Station');
-    $('history-mode').textContent=tr('校園成長史','校园成长史','Campus history');
-    $('route-mode').textContent=tr('步行找路','步行找路','Walking');
+    $('history-mode').textContent=tr('探索校園','探索校园','Explore');
+    $('route-mode').textContent=tr('校園尋路','校园寻路','Directions');
     document.querySelector('#route-panel h2').textContent=tr('規劃步行路線','规划步行路线','Plan your walk');
     $('class-example').textContent=tr('新生路線 · 大學站 → 圖書館（四梯）','新生路线 · 大学站 → 图书馆（四梯）','University Station → Library · 4 lifts');
     $('fresh-walk').textContent='▶ '+tr('新生試走','新生试走','First walk');
@@ -1423,6 +1423,8 @@ function drawWalkGuide(ctx,x,y,direction,stride,scale){
       layer:flatMap?'2d':'3d',view:v.join(','),record:chosen||'',colour:$('map-colour').value});
     const entry=currentSite(byId.get(chosen));
     if(entry)url.searchParams.set('era',entry.id);
+    const photo=window.atlasDesk?.photoCode();
+    if(photo)url.searchParams.set('rephoto',photo);
     const out=$('compare-url');
     try{
       await navigator.clipboard.writeText(url.href);
@@ -1542,7 +1544,7 @@ function drawWalkGuide(ctx,x,y,direction,stride,scale){
     }
     detail();
   }
-  window.atlasGrowth={sync,exit,trace};
+  window.atlasGrowth={sync,exit,trace,pair,setSplit};
   if(mode==='history'&&!linkParams.has('camera')){
     preferred=linkParams.get('era')||'';
     const values=linkParams.get('compare')?.split(',').map(idx);
@@ -1557,5 +1559,475 @@ function drawWalkGuide(ctx,x,y,direction,stride,scale){
     else if(linkParams.has('chapter'))chapter(chapters.findIndex(c=>c.b.code===linkParams.get('chapter')));
   }
   trace(byId.get(chosen));sync();
+})();
+;
+
+// --- atlas-catalogue.js ---
+// A read-only view of the map's directory, dated evidence and access sources.
+// Construct on demand, after the walk and interface scripts have loaded.
+function atlasCatalogue(lang){
+  'use strict';
+  const tr=(tc,sc,en)=>lang==='en'?en:lang==='zh-Hans'?sc:tc;
+  const translate=text=>atlasTranslations[lang]?.[text]??text;
+  const records=window.buildingEvidence.records,refs=window.atlasAccess;
+  const key=text=>String(text).normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]/gu,'');
+  const index=[];
+  const all=atlasData.buildings.map(b=>{
+    // H4 is shared. The ICS abbreviation and side door are documented
+    // specifically for the Institute (b7), not the Art Museum (b8).
+    const {id,code}=b,site=buildingNameRecord.byId.get(id),r=records[id];
+    const names=[site.zh,site.hans||site.zh,site.en];
+    const byCode=code!=='H4'||id==='b7';
+    const abbreviations=byCode?placeAliases[code]||[]:[];
+    const aliases=abbreviations.map(row=>row[0]);
+    const notes=[],links=new Map();
+    function cite(url,label){
+      if(links.has(url))return url;
+      let u;
+      try{u=new URL(url)}catch{return null}
+      if(u.protocol!=='https:')return null;
+      const source=u.hostname+(u.hash.startsWith('#page=')?' · p. '+u.hash.slice(6):'');
+      if(!label&&u.pathname.endsWith('/cuhk-campus-map.html'))label=tr('校園地圖','校园地图','Campus map');
+      if(!label&&u.pathname.endsWith('/cdo/bldgdir.htm'))label=tr('校園發展處名錄','校园发展处名录','CDO directory');
+      links.set(url,{url,label:label?label+' · '+source:source});
+      return url;
+    }
+    const mapYear=r.map?.[0]??null;
+    if(mapYear)cite(r.map[1],tr('校圖首見','校图首见','First map record')+' · '+mapYear);
+    if(r.mapPredatesCompletion)notes.push(tr('校圖早於文獻記載的落成年份。','校图早于文献记载的落成年份。','The map predates the documented completion year.'));
+    if(r.editionPending)cite(r.editionPending[1],tr('校圖版次待核','校图版次待核','Map edition unverified'));
+    if(!r.located)notes.push(tr('位置待核。','位置待核。','Location unverified.'));
+    else if(r.note&&r.code.includes(' / ')){
+      notes.push(tr(r.code+' 沿用同址紀錄，編號和名稱對應待核。',r.code+' 沿用同址记录，编号和名称对应待核。',r.code+' share a site record. The correspondence of codes and names is unconfirmed.'));
+    }else if(r.note)notes.push(translate(r.note));
+    if(!/[\u3400-\u9fff]/.test(site.zh))notes.push(tr('名錄只有英文名稱。','名录只有英文名称。','Only an English name is recorded.'));
+    if(code==='H4')notes.push(tr('中國文化研究所和文物館共用 H4 編號。','中国文化研究所和文物馆共用 H4 编号。','The Institute of Chinese Studies and the Art Museum share code H4.'));
+    if(code==='H18'||code==='IH5')notes.push(tr('校圖將 H18 列作職工宿舍第一座，與名錄有別。','校图将 H18 列作职工宿舍第一座，与名录有别。','The campus map labels H18 as Minor Staff Quarters 1, unlike the directory.'));
+    if(code==='H40'||code==='E13')notes.push(tr('H40 與 E13 同名，位置不同。','H40 与 E13 同名，位置不同。','H40 and E13 share a name at different sites.'));
+    if(code==='H5')notes.push(tr('校圖作「羅桂祥館」，開幕新聞稿作「羅桂祥閣」。','校图作「罗桂祥馆」，开幕新闻稿作「罗桂祥阁」。','The campus map lists the Lo Kwee Seong Pavilion under the Art Museum.'));
+    if(code==='H32')notes.push(tr('手繪路網標示 G/F 只入，現場通行方向待核。','手绘路网标示 G/F 只进，现场通行方向待核。','The drawn route lists G/F as entry only. Direction on site unverified.'));
+    // A single article may document several phases, even decades apart.
+    const dates=new Map();
+    for(const [year,,,url] of r.events||[]){
+      if(!dates.has(url))dates.set(url,[]);
+      dates.get(url).push(year);
+    }
+    const events=(r.events||[]).map(([year,kind,text,url,date,phase])=>{
+      const label=translate(kind);
+      const stamp=String(date||year).replace(/^(\d+) 夏季$/,tr('$1 夏季','$1 夏季','Summer $1'))
+        .replace('（入住）',tr('（入住）','（入住）',' (move-in)'));
+      const years=dates.get(url);
+      const caption=years.length===1?year+' · '+label:[...new Set(years)].join(' / ');
+      return {year,label,detail:translate(text),date:stamp,phase:phase||null,url:cite(url,caption)};
+    });
+    const rows=byCode?refs.buildings[code]||[]:[];
+    const access=rows.map(row=>(row.floor==='—'?'':row.floor+' · ')+tr(row.tc,row.sc,row.en));
+    const accessUrls=rows.map(row=>{
+      const source=refs.sources[row.source];
+      return cite(source.url,source.title);
+    });
+    for(const [, ...sources] of abbreviations){
+      for(const source of sources)cite(placeAliasSources[source],tr('校方簡稱','校方简称','Official abbreviation')+' · '+(source==='gs'?'GS':'CUHK'));
+    }
+    if(site.src==='map')cite(placeAliasSources.map,tr('校圖名錄','校图名录','Campus map directory'));
+    for(const url of r.sources)cite(url);
+    const record={id,code,name:tr(...names),names,aliases,events,access,accessUrls,
+      mapYear,located:r.located,notes,sources:[...links.values()]};
+    // Search also includes former names from the map, without relabelling
+    // the building or treating a former address as a new destination.
+    const other=(b.aliases||[]).flatMap(x=>[x,atlasTranslations['zh-Hans'][x]||x]);
+    const terms=[...new Set([...aliases,...names,...other].map(key))];
+    index.push({record,code:key(code),terms});
+    return record;
+  });
+  function search(query=''){
+    const raw=String(query??'').trim();
+    if(!raw)return all.slice();
+    const q=key(raw);
+    if(!q)return [];
+    const parts=raw.split(/\s+/).map(key).filter(Boolean);
+    const hits=[];
+    for(const {record,code,terms} of index){
+      const score=code===q?0:terms.includes(q)?1:code.startsWith(q)?2:
+        terms.some(s=>s.startsWith(q))?3:terms.some(s=>s.includes(q))?4:
+        parts.length>1&&parts.every(p=>code===p||terms.some(s=>s.includes(p)))?5:-1;
+      if(score>=0)hits.push({score,record});
+    }
+    return hits.sort((a,b)=>a.score-b.score).map(hit=>hit.record);
+  }
+  return {all,search};
+}
+;
+
+// --- atlas-desk.js ---
+// The five entrances share one map, route planner and timeline.
+(()=>{
+  'use strict';
+  if(terrainFrame)return;
+  const {tr}=atlasTools;
+  const map=$('map'),aside=$('atlas-panel'),nav=$('atlas-nav'),tools=$('atlas-tools');
+  const button=(id,fn)=>{
+    const b=document.createElement('button');
+    b.id=id;b.type='button';b.onclick=fn;return b;
+  };
+  let time=['year','chapter','era','compare','rephoto'].some(k=>linkParams.has(k));
+  let photos,photo;
+  const folded=()=>aside.hidden;
+  function expand(open){
+    aside.hidden=!open;
+    map.parentElement.classList.toggle('map-only',!open);
+    fold.setAttribute('aria-expanded',String(open));
+    fold.textContent=open?tr('收起面板','收起面板','Hide panel'):tr('展開面板','展开面板','Show panel');
+    if(!open&&$('settings-open').getAttribute('aria-expanded')==='true')$('settings-open').click();
+  }
+  const fold=button('panel-toggle',()=>expand(folded()));
+  fold.setAttribute('aria-controls',aside.id);
+  $('settings-open').addEventListener('click',()=>{if(folded())expand(true)});
+  const aerial=$('photo-mode');
+  tools.querySelector('.dimension').append(aerial);aerial.hidden=false;
+  tools.append(fold);
+  const entry=button('entry-book',()=>window.atlasBook.open(chosen));
+  $('building-name').after(entry);
+  const reset=()=>{photo=null;expand(true);aside.scrollTop=0};
+  $('history-mode').addEventListener('click',()=>{
+    reset();time=false;atlasGrowth.exit();setYear(latest);sync();
+  });
+  for(const id of ['route-mode','photo-mode'])$(id).addEventListener('click',()=>{reset();sync()});
+  $('time-mode').onclick=()=>{
+    reset();time=true;
+    if(mode!=='history')setMode('history');
+    if(window.campusFly?.active)campusFly.close();
+    leaveExterior();
+    if(!comparison){
+      if(active===latest)atlasGrowth.pair(year(1972),latest,.5);
+      else $('compare-mode').click();
+    }
+    sync();
+  };
+  $('book-mode').onclick=()=>window.atlasBook.open();
+  $('tour-mode').onclick=()=>{
+    if(window.campusFly?.active){campusFly.close();return}
+    reset();atlasTools.visit(0);
+  };
+  function locate(id,snapshot){
+    const b=byId.get(id);
+    if(!b?.point)return;
+    const year=snapshot??snapshots.findLastIndex((_,i)=>state(b,i));
+    if(year<0)return;
+    reset();time=snapshot!=null||year!==latest;
+    if(mode!=='history')setMode('history');
+    atlasGrowth.exit();setYear(year);showBuilding(b,true);
+    map.scrollIntoView({block:'nearest'});
+  }
+  const pick=document.createElement('select');
+  pick.id='rephoto-pick';$('era-sites').after(pick);
+  const bar=document.createElement('div');
+  bar.id='rephoto-card';bar.hidden=true;
+  bar.innerHTML='<div><strong></strong><p></p><small></small></div><div><a target="_blank" rel="noopener noreferrer"></a></div>';
+  $('growth-bar').after(bar);
+  const again=button('rephoto-reset',()=>{
+    const current=photo;
+    if(!current)return;
+    if(flatMap||!facadeWanted)atlasTools.dimension(false);
+    framePhoto(current);
+    bar.scrollIntoView({block:'start'});
+  });
+  const done=button('rephoto-close',()=>{photo=null;sync()});
+  const later=bar.querySelector('a').cloneNode();
+  const views=document.createElement('div');
+  views.id='photo-sides';
+  const sideA=button('rephoto-a',()=>atlasGrowth.setSplit(.98));
+  const sideB=button('rephoto-b',()=>atlasGrowth.setSplit(.02));
+  const both=button('rephoto-both',()=>atlasGrowth.setSplit(.5));
+  views.append(sideA,both,sideB);
+  bar.lastChild.append(later,views,again,done);
+  const year=y=>snapshots.findIndex(s=>s.year===y);
+  function matches(p){
+    if(!p||!comparison||mode!=='history')return false;
+    const years=[snapshots[comparison.left].year,snapshots[active].year];
+    return years.includes(p.from)&&years.includes(p.to);
+  }
+  function framePhoto(site){
+    const [x,y,zoom,angle,tilt]=site.view;
+    view={...view,x,y,zoom,angle,tilt};
+    redraw();
+  }
+  function openPhoto(code,restore=false){
+    const site=photos.find(p=>p.code===code);
+    if(!site||year(site.from)<0||year(site.to)<0)return;
+    const owner=buildings.find(b=>b.code===code);
+    if(!owner)return;
+    const saved=restore&&matches(site)&&viewParam.length===5&&viewParam.every(Number.isFinite);
+    reset();time=true;
+    if(mode!=='history')setMode('history');
+    if(!saved){
+      atlasGrowth.pair(year(site.from),year(site.to));
+      if(flatMap||!facadeWanted)atlasTools.dimension(false);
+      framePhoto(site);
+    }
+    showBuilding(owner);
+    photo=site;sync();redraw();
+    if(!restore||matchMedia('(max-width:840px)').matches)bar.scrollIntoView({block:'start'});
+  }
+  pick.onchange=()=>openPhoto(pick.value);
+  // A camera preset still belongs to the same photo after panning.
+  function sync(){
+    if(mode!=='history'||window.campusFly?.active||exteriorReturn)photo=null;
+    if(!matches(photo))photo=null;
+    if(comparison||active!==latest)time=true;
+    const current=window.campusFly?.active?'tour':mode==='history'&&time?'time':mode;
+    document.documentElement.dataset.desk=current;
+    for(const id of ['history','route','time','tour'])$(id+'-mode').setAttribute('aria-pressed',String(id===current));
+    if(mode==='photo'||mode==='route'&&folded()&&lastMode!=='route')expand(true);
+    lastMode=mode;
+    entry.hidden=!chosen;
+    if(current==='history')$('map-type').textContent=tr('探索校園','探索校园','Explore campus');
+    if(current==='time')$('map-type').textContent=tr('時光地圖','时光地图','Time map');
+    bar.hidden=!photo;
+    document.documentElement.classList.toggle('photo-comparison',!!photo);
+    pick.value=photo?.code||'';
+    if(!photo)return;
+    sideA.textContent='A · '+snapshots[comparison.left].year;
+    sideB.textContent='B · '+snapshots[active].year;
+    both.textContent=tr('並排','并排','Split');
+    bar.querySelector('strong').textContent=photo.title;
+    bar.querySelector('p').textContent=photo.caption;
+    bar.querySelector('small').textContent=photo.uncertainty;
+    const source=bar.querySelector('a');
+    source.href=photo.url;source.textContent=photo.source+' ↗';
+    later.hidden=!photo.afterUrl;
+    if(photo.afterUrl){later.href=photo.afterUrl;later.textContent=photo.afterSource+' ↗'}
+  }
+  let lastMode=mode;
+  function localize(){
+    nav.setAttribute('aria-label',tr('瀏覽圖誌','浏览图志','Atlas navigation'));
+    const items=[
+      ['history-mode',tr('探索校園','探索校园','Explore'),'M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2zM9 3v16M15 5v16'],
+      ['route-mode',tr('校園尋路','校园寻路','Directions'),'M7 18h10a3 3 0 000-6H7a3 3 0 010-6h9M16 3l4 3-4 3M7 18a2.5 2.5 0 11-5 0 2.5 2.5 0 015 0'],
+      ['time-mode',tr('時光地圖','时光地图','Time map'),'M4 10a8.5 8.5 0 118 11 9 9 0 01-7-3M1 6l3 4 4-3M12 7v5l4 2'],
+      ['book-mode',tr('建築圖誌','建筑图志','Buildings'),'M3 4q5-2 9 1 4-3 9-1v15q-4-2-9 1-5-3-9-1zM12 5v15'],
+      ['tour-mode',tr('山城漫遊','山城漫游','Campus tour'),'M2 19l8-15 5 10 3-5 4 10zM7 10l3 2 2-2']
+    ];
+    for(const [id,label,path] of items){
+      const b=$(id);
+      b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+path+'"/></svg>';
+      b.append(label);
+    }
+    entry.textContent=tr('翻閱建築圖誌','翻阅建筑图志','Open building record')+' ↗';
+    aerial.textContent=tr('航拍','航拍','Aerial');
+    expand(!folded());
+    photos=atlasRephotos(language);
+    const title=tr('原位看舊照','原位看旧照','Photo viewpoints');
+    pick.replaceChildren(new Option(title,''),...photos.map(p=>new Option(p.title,p.code)));
+    pick.setAttribute('aria-label',title);pick.options[0].disabled=true;
+    pick.hidden=!photos.length;
+    if(photo)photo=photos.find(p=>p.code===photo.code);
+    again.textContent=tr('回到取景方向','回到取景方向','Restore view');
+    done.textContent='×';done.title=tr('收起照片說明','收起照片说明','Close photo notes');
+    done.setAttribute('aria-label',done.title);
+    sync();
+  }
+  window.atlasDesk={sync,localize,locate,openPhoto,photoCode:()=>photo?.code,hasPhoto:code=>photos.some(p=>p.code===code)};
+  new MutationObserver(sync).observe(map,{attributes:true,attributeFilter:['class']});
+  localize();
+  if(mode==='history'&&linkParams.has('rephoto')&&!linkParams.has('camera'))openPhoto(linkParams.get('rephoto'),true);
+})();
+;
+
+// --- atlas-register.js ---
+// A local reading room. Records are immutable. Notes stay separate, even
+// when an editor saves or exports an incomplete suggestion for review.
+(()=>{
+  'use strict';
+  if(terrainFrame)return;
+  const {tr}=atlasTools;
+  const el=(tag,text,cls)=>{
+    const n=document.createElement(tag);
+    if(text!=null)n.textContent=text;
+    if(cls)n.className=cls;
+    return n;
+  };
+  function action(label,fn,cls){
+    const b=el('button',label,cls);b.type='button';b.onclick=fn;return b;
+  }
+  function link(title,href){
+    const a=el('a',title+' ↗');
+    a.href=href;a.target='_blank';a.rel='noopener noreferrer';return a;
+  }
+  const dialog=el('dialog',null,'atlas-dialog');
+  dialog.id='catalogue';dialog.setAttribute('aria-labelledby','catalogue-title');
+  dialog.innerHTML='<div class="dialog-top"><h2 id="catalogue-title"></h2><button id="catalogue-close">×</button></div>'+
+    '<div class="catalogue-body"><div id="catalogue-index"><input id="catalogue-query" type="search" autocomplete="off">'+
+    '<p id="catalogue-count" role="status"></p><div id="catalogue-items"></div></div>'+
+    '<article id="catalogue-record" tabindex="-1"></article></div>';
+  document.body.append(dialog);
+  const query=$('catalogue-query'),items=$('catalogue-items'),page=$('catalogue-record');
+  const mobile=matchMedia('(max-width:700px)');
+  let data,lang,selected;
+  const notes=new Map();
+  function edit(record){
+    const key='cuhk-atlas-note-v1-'+record.id;
+    const fields=el('details');fields.id='catalogue-draft';
+    const heading=el('summary',tr('補充一條資料','补充一条资料','Suggest a correction'));
+    const msg=el('p');msg.setAttribute('role','status');
+    const saved=()=>{
+      try{
+        const parsed=JSON.parse(localStorage.getItem(key));
+        if(parsed?.record?.id===record.id)return parsed.proposal;
+      }catch{}
+    };
+    const draft=notes.get(record.id)||saved()||{};
+    const inputs={};
+    function field(name,title,control){
+      const label=el('label',title);
+      control.id='draft-'+name;control.value=typeof draft[name]==='string'?draft[name]:'';
+      if(control.tagName==='SELECT'&&!control.value)control.selectedIndex=0;
+      if(control.tagName!=='SELECT')control.maxLength=name==='description'?2000:500;
+      control.autocomplete='off';inputs[name]=control;
+      label.append(control);fields.append(label);
+    }
+    const kinds=el('select');
+    for(const [id,...labels] of [
+      ['history','年代與沿革','年代与沿革','Building history'],['access','入口與交通','入口与交通','Access'],
+      ['image','照片及外觀','照片及外观','Photographs'],['name','名稱及別名','名称及别名','Names'],
+      ['other','其他','其他','Other']
+    ])kinds.append(new Option(tr(...labels),id));
+    fields.append(heading,el('p',tr('只存於這部裝置。請勿填入姓名、學號或聯絡資料。','只存在这台设备上。请勿填入姓名、学号或联系方式。','Stored on this device only. Omit names, student IDs and contact details.')));
+    field('topic',tr('類別','类别','Category'),kinds);
+    field('date',tr('相關日期或年代（可留空）','相关日期或年代（可留空）','Date or period (optional)'),el('input'));
+    field('description',tr('建議與待核實之處','建议与待核实之处','Change and uncertainties'),el('textarea'));
+    field('citation',tr('公開來源、館藏編號或實察記錄','公开来源、馆藏编号或观察记录','Public source, reference or field notes'),el('input'));
+    const proposal=()=>Object.fromEntries(Object.entries(inputs).map(([k,v])=>[k,v.value.trim()]));
+    const review=()=>({
+      schema:'cuhk-atlas.review.v1',record:{id:record.id,code:record.code,name:record.name},
+      language,proposal:proposal(),updatedAt:new Date().toISOString(),
+      review:{status:'pending',sourceVerified:null,locationVerified:null,rightsCleared:null,decision:null,comments:''}
+    });
+    fields.oninput=()=>{notes.set(record.id,proposal());msg.textContent=tr('尚未儲存','尚未保存','Unsaved changes')};
+    const actions=el('div',null,'record-actions');
+    actions.append(action(tr('儲存本機草稿','保存本地草稿','Save locally'),()=>{
+      try{
+        localStorage.setItem(key,JSON.stringify(review()));
+        msg.textContent=tr('已存於此瀏覽器。','已保存在此浏览器。','Saved in this browser.');
+      }catch{msg.textContent=tr('無法寫入本機，仍可匯出。','无法写入本地，仍可导出。','Storage unavailable. You can still export.')}
+    }),action(tr('匯出待審 JSON','导出待审 JSON','Export for review'),()=>{
+      const packet=review();
+      for(const k of ['description','citation']){
+        if(!packet.proposal[k]){
+          msg.textContent=tr('請填寫建議和來源，再匯出。','请填写建议和来源，再导出。','Add your suggestion and a source before exporting.');
+          inputs[k].focus();return;
+        }
+      }
+      const a=el('a'),url=URL.createObjectURL(new Blob([JSON.stringify(packet,null,2)],{type:'application/json'}));
+      a.href=url;a.download='atlas-review-'+record.id+'.json';a.click();
+      setTimeout(()=>URL.revokeObjectURL(url),15000);
+      msg.textContent=tr('檔案供人工核對，未送出。','文件供人工核对，未发送。','For manual review. Nothing was submitted.');
+    },'record-primary'),action(tr('清除草稿','清除草稿','Clear draft'),()=>{
+      try{localStorage.removeItem(key)}catch{msg.textContent=tr('無法存取本機草稿。','无法访问本地草稿。','Local storage unavailable.');return}
+      notes.delete(record.id);
+      for(const v of Object.values(inputs))v===kinds?kinds.selectedIndex=0:v.value='';
+      msg.textContent=tr('草稿已清除。','草稿已清除。','Draft cleared.');
+    }));
+    fields.append(actions,msg);
+    return fields;
+  }
+  function render(r){
+    page.replaceChildren();page.scrollTop=0;
+    if(!r){page.append(el('p',tr('試試其他名稱或編號。','试试其他名称或编号。','Try another name or code.')));return}
+    const back=action('‹ '+tr('名錄','名录','Directory'),()=>{dialog.classList.remove('reading');query.focus()},'record-back');
+    const unknown=tr('待核實','待核实','Unverified');
+    page.dataset.id=r.id;
+    page.append(back,el('span',[r.code,...r.aliases].filter(Boolean).join('  ·  '),'record-code'),el('h3',r.name));
+    const names=[...new Set(r.names)].filter(n=>n&&n!==r.name);
+    if(names.length)page.append(el('p',names.join('  /  '),'record-alias'));
+    const actions=el('div',null,'record-actions');
+    const b=byId.get(r.id);
+    const pin=action(tr('地圖定位','地图定位','Locate'),()=>{dialog.close();atlasDesk.locate(r.id)},'record-primary');
+    pin.disabled=!r.located||!b?.point||!snapshots.some((_,i)=>state(b,i));
+    if(pin.disabled)pin.textContent=tr('位置待核','位置待核','Location pending');
+    actions.append(pin);
+    const photo=atlasDesk.hasPhoto(r.code);
+    if(photo)actions.append(action(tr('原位看舊照','原位看旧照','Photo viewpoint'),()=>{dialog.close();atlasDesk.openPhoto(r.code)}));
+    actions.append(action(tr('補充資料','补充资料','Add a note'),()=>{
+      const draft=$('catalogue-draft');draft.open=true;draft.scrollIntoView({block:'start'});$('draft-description').focus({preventScroll:true});
+    }));
+    const permalink=el('a',tr('檔案連結','档案链接','Record link')+' ↗');
+    permalink.href='?atlas=1&layer=2d&catalogue='+encodeURIComponent(r.id);actions.append(permalink);
+    page.append(actions);
+    const timeline=el('div',null,'record-timeline');
+    for(const e of r.events){
+      const row=el('div'),description=el('div');
+      row.append(el('time',e.date||String(e.year)));
+      description.append(e.url?link(e.label,e.url):el('strong',e.label));
+      if(e.detail)description.append(el('p',e.detail));
+      // Name the actual map snapshot. An event can precede the first
+      // documented map state, or refer to a structure with no point.
+      if(r.located&&b?.point){
+        const i=snapshots.findIndex((s,i)=>s.year>=e.year&&state(b,i));
+        if(i>=0){
+          const label=tr('查看 '+snapshots[i].year+' 年地圖','查看 '+snapshots[i].year+' 年地图','View '+snapshots[i].year+' map');
+          const jump=action(label+' →',()=>{dialog.close();atlasDesk.locate(r.id,i)},'record-year');
+          jump.dataset.snapshot=snapshots[i].year;
+          description.append(jump);
+        }
+      }
+      row.append(description);timeline.append(row);
+    }
+    page.append(el('h4',tr('建築沿革','建筑沿革','History')),
+      el('p',tr('校圖首見','校图首见','First recorded map')+'  ·  '+(r.mapYear||unknown),'record-first'),
+      r.events.length?timeline:el('p',unknown));
+    for(const note of r.notes)page.append(el('p',note,'record-note'));
+    page.append(el('h4',tr('入口與通行','入口与通行','Access and entrances')));
+    if(!r.access.length)page.append(el('p',unknown));
+    else{
+      const list=el('ul');
+      r.access.forEach((text,i)=>{
+        const item=el('li',text+' ');
+        if(r.accessUrls[i])item.append(link(tr('來源','来源','Source'),r.accessUrls[i]));
+        list.append(item);
+      });
+      page.append(list);
+    }
+    const sources=el('div',null,'record-sources');
+    for(const src of r.sources)sources.append(link(src.label,src.url));
+    page.append(el('h4',tr('查閱來源','查阅来源','Sources')),r.sources.length?sources:el('p',unknown),edit(r));
+  }
+  function choose(record,focus){
+    selected=record?.id;
+    for(const b of items.children)b.setAttribute('aria-pressed',String(b.dataset.id===selected));
+    render(record);
+    if(focus){dialog.classList.add('reading');page.focus({preventScroll:true})}
+  }
+  function list(id){
+    const rows=data.search(query.value);
+    $('catalogue-count').textContent=rows.length+' / '+data.all.length+' '+tr('項','项','records');
+    const frag=document.createDocumentFragment();
+    for(const r of rows){
+      const item=action('',()=>choose(r,true));
+      item.dataset.id=r.id;
+      item.append(el('b',r.code),el('span',r.name));frag.append(item);
+    }
+    items.replaceChildren(frag);items.scrollTop=0;
+    const record=rows.find(r=>r.id===id)||rows[0];
+    choose(record,!!id&&!!record);
+    if(id&&record&&dialog.open)items.querySelector('[aria-pressed=true]')?.scrollIntoView({block:'nearest'});
+  }
+  query.oninput=()=>list();
+  query.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)items.firstElementChild?.click()};
+  $('catalogue-close').onclick=()=>dialog.close();
+  function open(id){
+    if(!data||lang!==language){lang=language;data=atlasCatalogue(lang)}
+    stop();resetRoutePlayback();if(window.campusFly?.active)campusFly.close();
+    $('catalogue-title').textContent=tr('建築圖誌','建筑图志','Building directory');
+    $('catalogue-close').setAttribute('aria-label',tr('關閉','关闭','Close'));
+    query.placeholder=tr('樓名、編號或簡稱','楼名、编号或简称','Search by name or code');
+    query.setAttribute('aria-label',query.placeholder);
+    dialog.classList.remove('reading');query.value='';
+    const found=data.all.find(r=>r.id===id);
+    dialog.showModal();list(found?.id);
+    if(!found||!mobile.matches)query.focus({preventScroll:true});
+  }
+  window.atlasBook={open};
+  if(linkParams.has('catalogue')&&!linkParams.has('camera')&&mode==='history'&&!document.querySelector('dialog[open]'))open(linkParams.get('catalogue'));
 })();
 ;
