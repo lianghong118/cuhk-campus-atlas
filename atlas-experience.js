@@ -107,7 +107,7 @@
     const scene=$('scene-3d').dataset,periodNote=$('period-note');
     periodNote.hidden=current||!literal;
     if(!periodNote.hidden){
-      const message=tr('歷年校舍 · 現況立面與地形 ','历年校舍 · 现况立面与地形 ','Period map · Modern façades and terrain ');
+      const message=tr('歷年校舍 · 地形及多數立面取自現況 ','历年校舍 · 地形及多数立面取自现况 ','Period map · Modern terrain and most façades ');
       if(periodNote.textContent!==message)periodNote.textContent=message;
     }
     let note=flatMap?tr('正北向上 · 拖動平移','正北向上 · 拖动平移','North up · Drag to pan')
@@ -115,7 +115,7 @@
       :facadeLayer.error?tr('實景未載入 · 體量示意','实景未载入 · 体量示意','Models unavailable · Massing')
       :!facadeLayer.displayable?tr('載入眼前三維模型','载入眼前三维模型','Loading nearby models')
       :!current&&(scene.archive==='failed'||scene.textures==='partial')?tr('部分立面未載入','部分立面未载入','Some façades unavailable')
-      :!current?tr('歷年校舍 · 借用現況立面','历年校舍 · 借用现况立面','Period map · Modern façades')
+      :!current?tr('分期校舍 · 多數為現況立面','分期校舍 · 多数为现况立面','Period map · Mostly modern façades')
       :!facadeLayer.ready?tr('近景材質 ','近景材质 ','Nearby textures ')+(scene.focusMaterials||'…')+tr(' · 全校 ',' · 全校 ',' · Campus ')+(facadeLoad.percent||0)+'%'
       :['forest','landmarks','paving','region'].some(k=>scene[k]==='failed')||scene.textures==='partial'?tr('部分資源載入失敗','部分资源载入失败','Some assets unavailable')
       :scene.textures==='loading'?tr('原始材質 ','原始材质 ','Materials ')+scene.materials
@@ -235,13 +235,13 @@
   urlField.id='route-url';urlField.readOnly=true;urlField.hidden=true;
   share.parentElement.after(urlField);
   function routeLink(){
-    if(!trip||greenRoute||!picks.every(p=>p?.crossing||p?.b?.code&&!p.reader&&!p.link&&!p.example))return;
+    if(!trip||greenRoute||!picks.every(p=>p?.path||p?.crossing||p?.b?.code&&!p.reader&&!p.link&&!p.example))return;
     const url=new URL(location.href);url.search='';url.hash='';
     const q=url.searchParams;
     q.set('walk','points');
     if(netMode!=='proposed')q.set('net',netMode);
     for(const [i,key] of ['from','to'].entries()){
-      const p=picks[i];q.set(key,p.crossing?.id||p.b.code);
+      const p=picks[i];q.set(key,p.path?.id||p.crossing?.id||p.b.code);
       if(p.port)q.set(key+'Floor',p.port.floor.replace(/\/F$/,''));
     }
     const option=tripOptions[chosenOption];
@@ -350,7 +350,7 @@
         rail.append(jump);
       });
     }
-    const codes=picks.map(p=>p?.b?.code||p?.crossing?.code);
+    const codes=picks.map(p=>p?.b?.code||p?.path?.code||p?.crossing?.code);
     for(const code of new Set([...codes,...transfers.map(p=>p.code)])){
       if(!refs.buildings[code])continue;
       if(!references.childNodes.length)references.append(tr('校方入口資料','校方入口资料','CUHK entrance references'));

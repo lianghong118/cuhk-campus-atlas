@@ -156,7 +156,7 @@ void main(){float d=clamp((world.z+50.)/600.,0.,1.)*16777215.;c=vec4(floor(d/655
   const uniforms=(p,keys)=>Object.fromEntries(keys.split(' ').map(n=>[n,gl.getUniformLocation(p,n)]));
   let stage='idle',core=null,revision=0,resume=null,paused=null;
   async function visibleAgain(){while(paused)await paused}
-  let index=null,corridor=null,wake,zoneOrder=[],rankedAt=-Infinity,previousYear,rankTimer=0,pose;
+  let hasFocus=false,index=null,corridor=null,wake,zoneOrder=[],rankedAt=-Infinity,previousYear,rankTimer=0,pose;
   const installed=new Set(),zones=new Set(),linked=new Map(),records=new Set(),shared=new Set();
   let surface=null,flightRequest=null,flightMap=null,clearance=false,focusCell=null;
   const noPath=[];
@@ -189,7 +189,7 @@ void main(){float d=clamp((world.z+50.)/600.,0.,1.)*16777215.;c=vec4(floor(d/655
     const floorReady=surface?surface.cells.every(c=>zones.has(c.key)||filmDistance(c.bounds,[x,y])>86):
       filmZones(core,x,y,86).every(i=>zones.has(i));
     return stage==='campus'||(floorReady&&
-      core.batches.every((b,id)=>!b.building||installed.has(id)||filmDistance(b.bounds,[x,y])>86));
+      core.batches.every((b,id)=>!b.building||installed.has(id)||filmBatchDistance(b,[x,y],86)>86));
   }
   function periodModels(period){
     const version=period.key??period.year;
@@ -217,15 +217,15 @@ void main(){float d=clamp((world.z+50.)/600.,0.,1.)*16777215.;c=vec4(floor(d/655
     const user=intent(),now=performance.now(),flight=flightRequest!==null;
     const route=flight?noPath:user.route,focus=flight?null:user.focus;
     // Also handle a final drag/zoom event inside the throttle interval.
-    const key=[...m,scale,focus?.[0],focus?.[1],period.next!=null].join(',');
+    const key=[...m,scale,cam.persp,focus?.[0],focus?.[1],period.next!=null].join(',');
     if(corridor?.route===route&&rankedAt!==-Infinity){
       if(key===pose)return;
-      if(now-rankedAt<175){
+      if(hasFocus===!!focus&&now-rankedAt<175){
         if(!rankTimer)rankTimer=setTimeout(()=>{rankTimer=0;schedule()},180-(now-rankedAt));
         return;
       }
     }
-    pose=key;
+    hasFocus=!!focus;pose=key;
     cam.waiting=!!focus&&!cam.persp||flight&&!cam.persp;
     rankedAt=now;
     if(corridor?.route!==route)corridor=filmCorridor(core,route);
@@ -260,12 +260,12 @@ void main(){float d=clamp((world.z+50.)/600.,0.,1.)*16777215.;c=vec4(floor(d/655
       if(!b.building){b.rank=period.current?4000:Infinity;continue}
       b.next=period.next&&b.inView&&linked.get(b)?.owners.some(id=>period.next.has(id));
       if(!period.current&&!linked.get(b)?.show){b.rank=Infinity;continue}
-      const d=filmDistance(b.bounds,point),road=corridor.distances.get(b);
+      const d=filmBatchDistance(b,point),road=corridor.distances.get(b);
       // Prioritise a façade filling the foreground even while the camera
       // is looking across the valley at a much more distant target.
       const eye=flight&&cam.persp&&b.inView?filmDistance(b.bounds,cam.eye):Infinity;
       const front=eye<210?eye*.6:Infinity;
-      b.rank=front<Infinity?Math.min(front,d):d<radius&&(b.inView||focus||flight)?d:road<58?300+road+Math.min(d*.2,480):
+      b.rank=front<Infinity?Math.min(front,d):d<=radius&&(b.inView||focus||flight)?d:road<58?300+road+Math.min(d*.2,480):
         b.inView?1000+Math.min(d,1900):5000+d;
     }
     canvas.dataset.focus=point.slice(0,2).map(Math.round).join(',');
@@ -294,13 +294,13 @@ void main(){float d=clamp((world.z+50.)/600.,0.,1.)*16777215.;c=vec4(floor(d/655
         }
         const tiles=batch.family===3&&!batch.water?filmRegionRanges(xyz,raw):null;
         const i=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,i);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,tiles?.ordered||raw,gl.STATIC_DRAW);
-        engine.batches.push({...batch,model:linked.get(batch),indices:raw.length,vao,ranges:tiles?.ranges,
+        engine.batches.push({...batch,id,model:linked.get(batch),indices:raw.length,vao,ranges:tiles?.ranges,
           bounds:cell?.bounds||batch.bounds,uv:cell?.uv,buffers:cell?[v,i]:null});
         if(batch.family===0&&groundRef)collectGround(xyz,raw);
       }
     }
     engine.batches.sort((a,b)=>a.family-b.family);
-    if(engine.batches.length)engine.textures.cellReady();
+    if(engine.batches.length&&!reserving)engine.textures.cellReady();
     if(next==='region')regionReady=true;
     else{
       const first=stage==='index';
@@ -324,6 +324,18 @@ void main(){float d=clamp((world.z+50.)/600.,0.,1.)*16777215.;c=vec4(floor(d/655
     canvas.dataset.trees=String(nature.treeCount);
     canvas.dataset.triangles=String(engine.batches.reduce((s,b)=>s+b.indices/3,0));
   }
+  let reserving=false,siteLayer;
+  const archived=new Set();
+  function historicSites(period){
+    const year=Math.max(period.leftYear||0,period.year);
+    for(const [id,from] of [['mall',1970],['harmony',2003]]){
+      if(year<from||archived.has(id)||blender.has?.(id))continue;
+      archived.add(id);
+      siteLayer().then(layer=>layer.request(id)).then(()=>{
+        completeInfo();schedule();
+      }).catch(e=>{canvas.dataset.landmarks='failed';console.warn('Historical site',id,e)});
+    }
+  }
   async function init(){
     let startRest;
     const background=new Promise(resolve=>{startRest=resolve});
@@ -332,7 +344,7 @@ void main(){float d=clamp((world.z+50.)/600.,0.,1.)*16777215.;c=vec4(floor(d/655
     if(typeof DecompressionStream==='undefined')throw Error('gzip unavailable');
     const manifest=async name=>JSON.parse(new TextDecoder().decode(await atlasBytes('stream/'+name,null,'high')));
     const levels=manifest('mips/index.json?v=747b944f').catch(()=>null);
-    const scene=Promise.all([manifest('film.json?v=2'),manifest('priority/index.json?v=2').catch(()=>null),
+    const scene=Promise.all([manifest('film.json?v=2'),manifest('priority/index.json?v=3').catch(()=>null),
       manifest('surface/index.json?v=1').catch(()=>null)]);
     const prog=program(vertex,fragment);
     depthProgram=program(orthoVertex,depthFragment);
@@ -367,6 +379,7 @@ precision highp float;out vec4 o;void main(){o=vec4(1.);}`);
     if(index?.source!==core.sourceSHA256){index=null;canvas.dataset.archive='failed'}
     if(index){
       textures.group(index,core);
+      for(const [i,boxes] of Object.entries(index.footprints||{}))core.batches[i].footprints=boxes;
       for(const model of index.models){
         for(const id of model.ids)linked.set(core.batches[id],model);
         for(const id of model.owners){
@@ -391,6 +404,8 @@ precision highp float;out vec4 o;void main(){o=vec4(1.);}`);
     const region={cameras:core.cameras};
     Object.defineProperty(region,'trees',{get:()=>forest?.trees||[]});
     blender={region,ids:[],draw(){},drawGeometry(){}};
+    let modelLayer;
+    siteLayer=()=>modelLayer??=createBlenderLayer(gl,shader,null,region,true).then(b=>blender=b);
     stage='index';
     // A cold link may arrive before layout or before the history script.
     while(!frame||paused){
@@ -399,6 +414,26 @@ precision highp float;out vec4 o;void main(){o=vec4(1.);}`);
     }
     paint();
     const queue=index?.grid.slice()||[];
+    // A cold walk needs *all* intersecting ground and building cells. Keep
+    // the first request window free of unrelated roads, trees and imagery.
+    const origin=surface&&frame.period.current&&intent().focus;
+    const rank=c=>Math.min(...c.ids.map(i=>core.batches[i].rank));
+    const urgent=new Set(origin?[...queue.filter(c=>rank(c)<=86),...surface.cells.filter(c=>c.rank<=86)]:[]);
+    reserving=urgent.size>0;
+    const reserved=cell=>reserving&&urgent.has(cell);
+    let release,timer;
+    const opened=new Promise(resolve=>{release=resolve});
+    function resumeRest(){
+      clearTimeout(timer);reserving=false;release();
+      if(engine.batches.length)textures.cellReady();
+    }
+    function done(cell){
+      if(reserving&&urgent.delete(cell)&&!urgent.size)resumeRest();
+    }
+    if(!reserving)resumeRest();
+    else timer=setTimeout(resumeRest,6500);
+    const order=(a,b)=>Number(reserved(b))-Number(reserved(a));
+    const buildingOrder=(a,b)=>order(a,b)||rank(a)-rank(b)||a.size-b.size;
     // Once streaming today's ground, drain all its building packs even if
     // the user scrolls back in time. Historical rendering still filters them.
     let completeCampus=false;
@@ -406,10 +441,10 @@ precision highp float;out vec4 o;void main(){o=vec4(1.);}`);
       while(queue.length){
         if(paused)await visibleAgain();
         if(!queue.length)break;
-        const rank=c=>Math.min(...c.ids.map(i=>core.batches[i].rank));
-        queue.sort((a,b)=>rank(a)-rank(b)||a.size-b.size);
+        queue.sort(buildingOrder);
+        if(reserving&&!reserved(queue[0])){await opened;continue}
         const cell=queue.shift();
-        if(cell.ids.every(i=>installed.has(i)))continue;
+        if(cell.ids.every(i=>installed.has(i))){done(cell);continue}
         if(rank(cell)===Infinity&&!completeCampus){
           queue.unshift(cell);return;
         }
@@ -425,6 +460,7 @@ precision highp float;out vec4 o;void main(){o=vec4(1.);}`);
         }
         if(paused)await visibleAgain();
         if(cell.ids.some(i=>!installed.has(i)))install([{rows}],'models');
+        done(cell);
       }
     }
     const loadCells=()=>Promise.all([worker(),worker(),worker()]);
@@ -440,17 +476,18 @@ precision highp float;out vec4 o;void main(){o=vec4(1.);}`);
       workers=loadCells();
     }
     completeCampus=true;
-    const backdrop=createFilmForest(gl,shader,()=>{completeInfo();schedule()},background).then(value=>{
+    const backdrop=opened.then(()=>createFilmForest(gl,shader,()=>{completeInfo();schedule()},background)).then(value=>{
       forest=value;nature.useForest(forest);
       forest.complete=forest.complete.catch(e=>optional('forest',e));
       canvas.dataset.forest='ready';return forest;
     }).catch(e=>optional('forest',e));
-    const roads=typeof createPaving==='function'?createPaving(gl,prog,schedule,background).then(p=>{
+    const roads=typeof createPaving==='function'?opened.then(()=>createPaving(gl,prog,schedule,background)).then(p=>{
       paving=p;canvas.dataset.paving='ready';
       p.ready=p.ready?.catch(e=>optional('paving',e));schedule();return p;
     }).catch(e=>optional('paving',e)):null;
     function startLandmarks(){
-      return createBlenderLayer(gl,shader,null,region).then(b=>{
+      return siteLayer().then(async b=>{
+      await b.all();
       blender=b;if(b.ids.length!==3)canvas.dataset.landmarks='failed';nature.markShadowDirty();completeInfo();schedule();return b;
     }).catch(e=>optional('landmarks',e));
     }
@@ -466,14 +503,15 @@ precision highp float;out vec4 o;void main(){o=vec4(1.);}`);
         let key,area;
         if(surface){
           if(!queueGround.length)return;
-          queueGround.sort((a,b)=>a.rank-b.rank||a.size-b.size);
+          queueGround.sort((a,b)=>order(a,b)||a.rank-b.rank||a.size-b.size);
+          if(reserving&&!reserved(queueGround[0])){await opened;continue}
           const cell=queueGround.shift();key=cell.key;
           const i=surface.cells.indexOf(cell);
           try{
             area=await decoder.load(cell,n=>progress(i,n),cell.rank<200?'high':cell.rank<1000?'auto':'low');
             area.cell=cell;
           }catch(e){
-            console.warn('Reloading original terrain',e);retryOriginal=true;return;
+            console.warn('Reloading original terrain',e);retryOriginal=true;resumeRest();return;
           }
         }else{
           if(!pendingZones.size)return;
@@ -484,18 +522,19 @@ precision highp float;out vec4 o;void main(){o=vec4(1.);}`);
         if(paused)await visibleAgain();
         zones.add(key);canvas.dataset.zones=[...zones].join(',');
         install([area],'ground');
-        if(zones.size===1){
+        done(area.cell);
+        if(zones.size===1)opened.then(()=>{
           startRest();loadSurvey().catch(e=>optional('survey',e));
-          if(flightRequest!==null)landmarks=startLandmarks();
-        }
-        if(surface&&zones.size===5)landmarks??=startLandmarks();
-        if(surface&&zones.size===14)regionData();
+          if(flightRequest!==null)landmarks??=startLandmarks();
+        });
+        if(surface&&zones.size===5)opened.then(()=>{landmarks??=startLandmarks()});
+        if(surface&&zones.size===8)opened.then(regionData);
         // Allow input and a frame between cached VAO uploads.
         if(surface)await new Promise(requestAnimationFrame);
       }
     }
     const jobs=[groundWorker()];
-    if(surface)jobs.push(groundWorker());
+    if(surface)jobs.push(groundWorker(),groundWorker(),groundWorker());
     await workers;
     if(queue.length)await loadCells();
     await Promise.all([...jobs,groundWorker(),backdrop,roads]);
@@ -698,6 +737,36 @@ precision highp float;out vec4 o;void main(){o=vec4(1.);}`);
       gl.uniform1i(u.regional,b.family===3);gl.uniform1i(u.water,!!b.water);gl.uniform1i(u.building,b.building);
       gl.uniform3fv(u.pigment,b.base);gl.uniform1f(u.roughness,b.roughness);
       gl.bindTexture(gl.TEXTURE_2D,tex||engine.textures.get({terrain:true}));
+      const early=history&&model?.model==='B395283134501063A1'&&atlasN3Early.ranges[b.id];
+      if(early&&(period.year<1994||period.leftYear<1994)){
+        const drawVersion=(year,offset,width)=>{
+          if(!width)return;
+          if(period.leftIds){
+            gl.enable(gl.SCISSOR_TEST);
+            gl.scissor(offset,0,width,canvas.height);
+          }else gl.disable(gl.SCISSOR_TEST);
+          gl.bindVertexArray(b.vao);
+          gl.uniform1i(u.textured,!!tex);
+          if(year>=1994){
+            gl.drawElements(gl.TRIANGLES,b.indices,gl.UNSIGNED_INT,0);
+            return;
+          }
+          for(const [start,end] of early)gl.drawElements(gl.TRIANGLES,(end-start)*3,gl.UNSIGNED_INT,start*12);
+          if(b.id===304){
+            engine.roof??=earlyLibraryRoof(gl);
+            gl.bindVertexArray(engine.roof);
+            gl.uniform1i(u.textured,false);
+            gl.uniform3fv(u.pigment,[.86,.813,.844]);
+            gl.vertexAttrib3f(2,0,0,1);
+            gl.drawArrays(gl.TRIANGLES,0,atlasN3Early.cap.length/3);
+            gl.uniform3fv(u.pigment,b.base);
+          }
+        };
+        const edge=period.leftIds?Math.round(canvas.width*period.split):0;
+        if(model.left)drawVersion(period.leftYear,0,edge);
+        if(model.right)drawVersion(period.year,edge,canvas.width-edge);
+        continue;
+      }
       if(period.leftIds){
         // Draw shared buildings once. The two years never use separate cameras.
         if(model.left===model.right)gl.disable(gl.SCISSOR_TEST);
@@ -716,6 +785,12 @@ precision highp float;out vec4 o;void main(){o=vec4(1.);}`);
     if(period.leftIds)gl.disable(gl.SCISSOR_TEST);
     canvas.dataset.pendingColour=String(pendingColour);canvas.dataset.growing=String(growing);canvas.dataset.shown=String(shown);
     if(growing)schedule();
+    if(history){
+      const phase=(year,ids)=>!ids.has('b84')?'absent':year<1994?'early':'extended';
+      canvas.dataset.n3=(period.leftIds?phase(period.leftYear,period.leftIds)+'|':'')+phase(period.year,period.ids);
+      historicSites(period);
+      canvas.dataset.datedSites=blender.draw(viewProj,cam,nature,false,period)||'';
+    }else{delete canvas.dataset.datedSites;delete canvas.dataset.n3}
     if(!history&&zones.size){
       blender?.draw(viewProj,cam,nature,true);
       nature.drawTrees(viewProj,cam);

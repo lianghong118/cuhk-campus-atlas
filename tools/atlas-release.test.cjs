@@ -13,7 +13,7 @@ assert(html.includes('mips/'+preview.first.file));
 assert(files.indexOf('atlas-growth.js')>files.indexOf('atlas-experience.js'));
 assert(files.includes('access-reference.js')&&files.indexOf('access-reference.js')<files.indexOf('atlas-experience.js'));
 const data={window:{}};
-vm.runInNewContext(['atlas-data.js','building-stories.js','building-evidence.js'].map(text).join('\n')+'\nthis.buildings=atlasData.buildings;this.stories=buildingStories.records',data);
+vm.runInNewContext(['atlas-data.js','translations.js','building-stories.js','building-evidence.js','building-additions.js','atlas-chronology.js'].map(text).join('\n')+'\nthis.buildings=atlasData.buildings;this.stories=buildingStories.records',data);
 const {records,meta}=data.window.buildingEvidence;
 assert.equal(Object.keys(records).length,data.buildings.length);
 let verifiedDates=0,events=0;
@@ -35,8 +35,22 @@ for(const {id} of data.buildings){
   events+=(record.events||[]).length;
 }
 assert.equal(events,meta.events);
+assert.equal(events,246+meta.supplement);
+assert.equal(meta.phaseCount.done,verifiedDates);
+assert(records.b84.phases.works.includes(1994)&&!records.b84.phases.done.includes(1994));
+assert(records.cS7.phases.done.includes(2026));
+assert.equal(records.b90.phases.done.join(','),'2002');
+assert(records.b90.phases.ceremony.includes(2003)&&records.b90.events.some(e=>e[1]==='院史異文'));
+assert(records.b89.phases.works.includes(2002)&&!records.b89.phases.done.includes(2002));
+assert(records.xmtrn.phases.open.includes(2012)&&records.xmtrn.phases.map[0]===2015);
+assert(!records.b80.phases.done.includes(2002));
+for(const e of data.window.atlasAdditionalEvents){
+  assert(e.tc&&e.sc&&e.en&&String(e.date).startsWith(e.year));
+  const owner=data.buildings.find(b=>b.code===e.code);
+  assert(records[owner.id].phases[e.phase].includes(e.year));
+}
 const chapters=[...text('atlas-growth.js').matchAll(/\[(\d{4}),(\d{4}),'([A-Z0-9]+)',/g)];
-assert.equal(chapters.length,9);
+assert.equal(chapters.length,16);
 for(const [,start,end,code] of chapters){
   const b=data.buildings.find(b=>b.code===code);
   assert(b?.states[end]&&records[b.id].events.some(([y,,note,url])=>y>+start&&y<=+end&&url&&note),code);

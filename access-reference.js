@@ -1,6 +1,7 @@
 // CUHK entrance references, checked 2026-12-13. Keys follow building-names.js.
 // These are dated observations, not routing edges, door coordinates or access grants.
-// A dash means no floor was specified. Keep separate sources and one-way instructions.
+// Only put supported levels in floor: the UI lists them in the building summary.
+// A dash also covers disputed levels and facility or access notes without a confirmed door.
 (function(){
   'use strict';
   const wacc='https://wacc.osa.cuhk.edu.hk/wp-content/uploads/SENS/';
@@ -24,6 +25,18 @@
     library:{url:'https://cloud.itsc.cuhk.edu.hk/enewsasp/app/article-details.aspx/97161EF1B3CA62048D487829F04F8C66/',title:'中大圖書館 CUHK Library · E-newsletter'},
     hoLift:{url:'https://www.cdo.cuhk.edu.hk/portfolio/accessibility-improvement-works-for-barrier-free-access-installation-of-lift-in-madam-s-h-ho-hall/',title:'校園發展處 CDO · Ho Hall lift · 2026'},
     lifts:{url:'https://www.cdo.cuhk.edu.hk/portfolio/accessibility-improvement-works-for-barrier-free-access/',title:'校園發展處 CDO · Lift works · 2022–23'},
+    naRules:{url:'https://www.na.cuhk.edu.hk/wp-content/uploads/2025/12/香港中文大學新亞書院學生宿舍章則-2025年5月修訂.pdf#page=1',title:'新亞書院 New Asia · 宿章 2.2.1'},
+    pgLobbies:{url:'https://www.pgh.cuhk.edu.hk/wp-content/uploads/documents/Declaration/Declaration-4-6.pdf#page=4',title:'研究生宿舍 PGH 4–6 · 2021/22'},
+    libraryExams:{url:'https://www.lib.cuhk.edu.hk/en/about/news/ls-exam-support/',title:'中大圖書館 Exam arrangements · 2026-12'},
+    naDirections:{url:'https://www.na.cuhk.edu.hk/access-to-new-asia/',title:'新亞書院 Access to New Asia · C'},
+    ucWalk:{url:'https://www.uc.cuhk.edu.hk/tc/story/new-buildings-unveil-where-sustainability-meets-innovation/',title:'聯合書院 United College · 蔡繼有宿舍'},
+    shawBlocks:{url:'https://www.shaw.cuhk.edu.hk/en/content/introduction',title:'逸夫書院 Shaw College · Hostels'},
+    shawRules:{url:'https://cuhk.edu.hk/shaw/hostel/files/regulations_chi.pdf#page=3',title:'逸夫書院 Shaw College · 訪客規則'},
+    ccLifts:{url:'https://ccc.cuhk.edu.hk/tc/content.php?wid=121',title:'崇基學院 Chung Chi · 宿舍設施'},
+    ccRules:{url:'https://www.ccc.cuhk.edu.hk/attachment/upload/files/Student%20Development/Hostels/PDF/Reg_Chi.pdf#page=1',title:'崇基學院 Chung Chi · 宿規 2.3.1'},
+    pgRules:{url:'https://www.pgh.cuhk.edu.hk/wp-content/uploads/documents/Hall-Regulations-2026-27.pdf#page=3',title:'研究生宿舍 PGH · 2026/27'},
+    ihRules:{url:'https://www.cuhk.edu.hk/osa/lces/HubsLibrary/IH_ResidentRegulations_2023Aug.pdf#page=2',title:'國際生舍堂 I-House · Art. 4.1'},
+    sport:{url:'https://infoday.cuhk.edu.hk/storage/files/List-of-easily-accessible-water-dispensers-in-CUHK.pdf#page=3',title:'中大資訊日 Info Day · 飲水機位置'},
     gates:{url:'https://www.oalglobal.cuhk.edu.hk/cuhkentrancemap/',title:'中大校門 CUHK Entrance Map'}
   };
   const buildings={};
@@ -59,7 +72,7 @@
   // https://www.ccc.cuhk.edu.hk/sc/content.php?wid=181
   add('C11','lower','LG/F','謝昭杰室正門','谢昭杰室正门','C.K. Tse Room main door');
   add('C11','lifts','—','校方記錄已改善升降機大堂，停層未列','校方记录已改善电梯大堂，停层未列','Lift lobby upgraded. Served floors unspecified');
-  add('C23','hoLift','G/F','客梯由地下至天台，宿舍通行權待核','客梯由地下至天台，宿舍通行权待核','Passenger lift from ground to roof. Check hostel access');
+  add('C23','hoLift','G/F','客梯由地下至天台，宿舍訪客安排另查','客梯由地下至天台，宿舍访客安排另查','Passenger lift from ground to roof. Check hostel access');
   entrance('C12','lower','G/F','1/F');
   entrance('C30','lower','G/F');
   for(const code of ['C32','C34A','C34B','C38','C39A','C39C'])main(code,'lower');
@@ -115,9 +128,10 @@
   add('H25','cse','5/F','天橋入口，從邵逸夫堂可循 W2 路線抵達','天桥入口，从邵逸夫堂可循 W2 路线抵达','Footbridge entrance via W2 from Sir Run Run Shaw Hall');
   add('H27','central','G/F','中文列側門，英文列後門。輪椅不能到 LG/F 太古堂 1、2','中文列侧门，英文列后门。轮椅不能到 LG/F 太古堂 1、2','Side (Chinese) or rear (English) door. No wheelchair route to LG/F SWH 1 or 2');
   entrance('H28','central','LG/F');
+  add('H30','naDirections','7/F','新亞書院指引由此層直行往書院','新亚书院指引由此层直行往书院','New Asia College directs walkers straight ahead from this level');
   add('H30','newAsia','7/F','新亞書院入口','新亚书院入口','New Asia College entrance');
   add('H30','asia','7/F','通訊記載乘升降機至此往新亞，舊圖標層有異','通讯记载乘电梯至此往新亚，旧图标层有异','Newsletter route by lift towards New Asia. Older map differs');
-  add('H30','oldWalks','8/F','舊圖標此層往新亞，與通訊的 7/F 不同，請核對現場指示','旧图标此层往新亚，与通讯的 7/F 不同，请核对现场指示','Earlier map differs from newsletter’s 7/F for New Asia. Check signs');
+  add('H30','oldWalks','—','舊圖標 8/F，現行書院指引為 7/F，未證實 8/F 有出口','旧图标 8/F，现行书院指引为 7/F，未证实 8/F 有出口','Old map says 8/F. College directions say 7/F. No 8/F exit verified');
   entrance('H32','central','G/F','9/F');
   add('H32','engineering','9/F','舊記載從地下乘特快升降機至此，過橋往何善衡工程學大樓','旧记载从地下乘特快电梯至此，过桥往何善衡工程学大楼','Earlier route by express lift from G/F, then bridge to Ho Sin-Hang Engineering');
   add('H32','engineering','4/F','舊記載列為特快升降機停層，未確認橋口','旧记载列为特快电梯停层，未确认桥口','Historical express lift stop. Bridge landing unconfirmed');
@@ -154,6 +168,39 @@
   for(const code of ['WS1','WS2']){
     add(code,'upper','G/F','和聲宿舍正門，未指明座別','和声宿舍正门，未指明座别','Lee Woo Sing hostel main door. Block unspecified');
     add(code,'tactile','G/F','宿舍正門引路帶通往顧鐵華費肇芬伉儷樓及北座升降機大堂','宿舍正门引路带通往顾铁华费肇芬伉俪楼及北座电梯大堂','Tactile path from hostel main door to lifts in Koo Building and North Block');
+  }
+  add('U9','ucWalk','—','沿「小百萬大道」往宿舍公共空間，門口樓層未列','沿“小百万大道”往宿舍公共空间，门口楼层未列','The “Little University Mall” leads to shared spaces. Door level unspecified');
+  for(const code of ['S6','S8']){
+    add(code,'shawBlocks','—','第二學生宿舍高低座有天橋相連，橋口樓層及通行權待核','第二学生宿舍高低座有天桥相连，桥口楼层及通行权待核','Footbridge between the two blocks of Hostel II. Levels and access unverified');
+  }
+  add('XSPORT','sport','—','校方設施表提及運動場入口樓梯，未列方位','校方设施表提及运动场入口楼梯，未列方位','Facility list identifies steps at the field entrance. Side unspecified');
+
+  add('H3B','libraryExams','—','2026 年 12 月考試期間可用閉館後入口，請查當日開放安排','2026 年 12 月考试期间可用闭馆后入口，请查当日开放安排','Dec 2026 exam notice lists an After Hours Entrance. Check library hours for your date');
+  for(const code of ['PGH4','PGH5','PGH6']){
+    add(code,'pgLobbies','—','舊宿舍資料列有大堂正門及升降機大堂，未列入口樓層','旧宿舍资料列有大堂正门及电梯大堂，未列入口楼层','Earlier guide lists main lobby doors and lift lobbies. Entry floor unspecified');
+  }
+
+  // College-wide rules apply to the hostel, not adjoining paths, bridges or classrooms.
+  for(const code of ['N5','N7','N8','N9','N12']){
+    add(code,'naRules','—','新亞宿舍訪客須按各舍探訪時間，由宿生或職員陪同進入','新亚宿舍访客须按各舍探访时间，由宿生或职员陪同进入','New Asia visitors must enter with a resident or staff member during hostel visiting hours');
+  }
+  for(const code of ['S1','S2','S6','S7','S8']){
+    add(code,'shawRules','—','按逸夫宿規，訪客如非中大全日制學生，進出須在詢問處登記','按逸夫宿规，访客如非中大全日制学生，进出须在询问处登记','Shaw rules require visitors other than full-time CUHK students to sign in and out at reception');
+  }
+  for(const code of ['C20','C21','C22','C24','C31']){
+    add(code,'ccLifts','—','崇基宿舍表列此宿舍沒有升降機','崇基宿舍表列此宿舍没有电梯','Chung Chi lists no lift for this hostel');
+  }
+  for(const code of ['C5','C23','C32','C34A','C34B']){
+    add(code,'ccLifts','—','崇基宿舍表列有升降機，表內未列停層','崇基宿舍表列有电梯，表内未列停层','Chung Chi lists a hostel lift without specifying stops');
+  }
+  for(const code of ['C5','C20','C21','C22','C23','C24','C31','C32','C34A','C34B']){
+    add(code,'ccRules','—','崇基宿規要求宿生攜學生證出入宿舍大門','崇基宿规要求宿生携学生证出入宿舍大门','Chung Chi residents must carry their student ID to enter or leave the hostel');
+  }
+  for(const code of ['PGH1','PGH2','PGH3','PGH4','PGH5','PGH6']){
+    add(code,'pgRules','—','宿生用中大通進入，訪客須到辦事處登記領證','宿生用中大通进入，访客须到办事处登记领证','Residents enter with CU Link. Visitors must register at the office for a visitor card');
+  }
+  for(const code of ['IH1','IH2','IH3','IH4','IH5']){
+    add(code,'ihRules','—','國際生舍堂訪客須在探訪時間內由宿生全程陪同','国际生舍堂访客须在探访时间内由宿生全程陪同','International House visits require a resident escort throughout visiting hours');
   }
   window.atlasAccess={sources,buildings};
 })();

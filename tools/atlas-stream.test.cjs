@@ -48,7 +48,53 @@ function checkRanges(xyz,raw){
   assert.deepEqual(faces(raw),faces(ordered));
   console.log(ranges.length,'regions preserve',next/3,'faces');
 }
+// Validate every original building triangle, including triangles crossing
+// a 48 m footprint bin. Never exclude a nearby vertex from the 86 m gate.
+function checkBoxes({xyz,raw},boxes){
+  for(let i=0;i<raw.length;i+=3){
+    assert(boxes.some(([lo,hi])=>{
+      for(let j=i;j<i+3;j++)for(let d=0;d<2;d++){
+        const x=xyz[raw[j]*8+d];if(x<lo[d]||x>hi[d])return false;
+      }
+      return true;
+    }),'Uncovered triangle');
+  }
+}
+function checkN3(rows,index){
+  const n3=vm.runInNewContext(read('atlas-n3.js').toString()+';atlasN3Early');
+  const m=index.models.find(x=>x.model==='B395283134501063A1');
+  assert.deepEqual(m.owners,['b84']);
+  assert.deepEqual(m.ids,Object.keys(n3.ranges).map(Number));
+  const edges=new Map(),roof=n3.cap[2];
+  const tri=pts=>{
+    for(let i=0;i<3;i++){
+      const x=pts[i],y=pts[(i+1)%3];
+      if(Math.max(x[2],y[2])<137.671||x.join()===y.join())continue;
+      const key=[x.join(),y.join()].sort().join('/');
+      edges.set(key,(edges.get(key)||0)+1);
+    }
+  };
+  for(const id of m.ids){
+    const {raw,xyz}=rows.get(id);
+    for(const [a,b] of n3.ranges[id]){
+      assert(a>=0&&b*3<=raw.length&&a<b);
+      for(let t=a;t<b;t++){
+        const pts=[0,1,2].map(k=>{const j=8*raw[t*3+k];return xyz.slice(j,j+3)});
+        assert(pts.every(p=>p[2]<=roof+.0001));
+        tri(pts);
+      }
+    }
+  }
+  for(let i=0;i<n3.cap.length;i+=9){
+    const pts=[0,3,6].map(d=>n3.cap.slice(i+d,i+d+3));
+    assert(pts.every(p=>p[2]===roof));tri(pts);
+  }
+  for(const [edge,n] of edges)assert.equal(n%2,0,'Open roof edge '+edge);
+  assert(edges.size>10);
+  console.log('N3 lower walls and roof closed above original base');
+}
 async function checkPriority(original){
+  const n3=new Map();
   const index=json('stream/priority/index.json'),used=new Set(),images=new Set();
   assert.equal(index.source,scene.sourceSHA256);
   for(const cell of index.grid){
@@ -57,11 +103,17 @@ async function checkPriority(original){
     assert.deepEqual(Array.from(decoded,r=>r.id),cell.ids);
     for(const {id,raw,xyz} of decoded){
       assert(!used.has(id));used.add(id);
+      if(index.footprints[id])checkBoxes({xyz,raw},index.footprints[id]);
+      if([304,305,306].includes(id))n3.set(id,{xyz,raw});
       const source=original.get(id);
       assert(cell.zones.includes(source.zone));
       assert.equal(hash(xyz),source.positions);assert.equal(hash(raw),source.indices);
     }
   }
+  checkN3(n3,index);
+  const north=[216.39,707.11];
+  const cells=index.grid.filter(c=>c.ids.some(id=>api.filmBatchDistance({...scene.batches[id],footprints:index.footprints[id]},north,86)<=86));
+  assert.equal(cells.length,2);
   assert.equal(used.size,original.size);
   for(const set of index.sets){
     const bytes=read(set.file);

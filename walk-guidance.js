@@ -179,6 +179,10 @@ function transferNotes(points){
 }
 function liftSteps(p,before,after){
   const owner=walkOwners.get(p.code),guide=liftGuides[p.code],name=owner?buildingName(owner):p.name||t('升降機');
+  if(p.surveyId===150001561)return [name+' · '+t(p.down?'乘升降機下行':'乘升降機上行')+' · '+floorLabel(p)+walkText(
+    '。上端接新亞坊天橋，下端接步道。數字為標高，樓層編號及通行安排待核。',
+    '。上端接新亚坊天桥，下端接步道。数字为标高，楼层编号及通行安排待核。',
+    '. The upper landing meets the New Asia Circle bridge, the lower one a path. These are elevations. Check floor numbers and access on site.')];
   if(p.kind==='level')return [name+' · '+t('樓層轉換中')+' '+floorLabel(p)];
   if(guide&&!p.drawn)return (p.down?guide.down:guide.up).map(text=>t(text));
   if(p.drawn&&p.entry&&p.exit&&(p.entry.label||p.exit.label)){
@@ -202,6 +206,16 @@ function tripGuidance(trip){
   };
   for(let i=1;i<pts.length;i++){
     const p=pts[i],prev=pts[i-1];
+    // A run of switchbacks points almost back to its starting position.
+    // Give the actual stair direction instead of a misleading compass bearing.
+    if(p.surveyId>=290054944&&p.surveyId<=290054950){
+      flush();
+      while(pts[i+1]?.surveyId>=290054944&&pts[i+1]?.surveyId<=290054950)i++;
+      const end=pts[i],up=end.z>prev.z;
+      out.push(up?walkText('沿新亞坊樓梯上行至天橋。','沿新亚坊楼梯上行至天桥。','Climb the New Asia Circle stairs to the footbridge.'):
+        walkText('從天橋沿新亞坊樓梯下行至步道。','从天桥沿新亚坊楼梯下行至步道。','Descend the New Asia Circle stairs from the footbridge to the path.'));
+      heading=null;run=[end];continue;
+    }
     // These flags describe the incoming edge. Announce before traversing it
     // in either direction. Adjacent crossing / refuge segments share a cue.
     if(p.surveyId&&((p.crossing&&!prev.crossing)||(p.uncertainLevel&&!prev.uncertainLevel))){

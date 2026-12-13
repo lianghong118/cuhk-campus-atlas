@@ -618,6 +618,7 @@ function prepareWalkNetwork(source){
   network.crossings={
     chan:[1824,at],eng:route(66)[3].slice(5,7),chung:route(66)[3].slice(2,4),
     pmh:[1945,head],shaw:[route(85)[3][1],end],
+    fok:[ends[150001510]?.[1],ends[150001561]?.[1]],
     asia:ends[150001495],kao:ends[150007601],shawScience:ends[150007962],
     pond:ends[150006794],hall:ends[150007515],
     church:[ends[150007384]?.[0],ends[150007913]?.[1]],
@@ -650,6 +651,32 @@ function addCampusApproaches(network,put){
   const ends={},approaches=network.approaches={};
   // [drawn way, consecutive vertex IDs, first XYZ, [LandsD ID,type,...XYZ]]
   const paths=[
+    // H40A via New Asia Circle. Lift 150001561 has elevations but no FloorID.
+    [175,1767,1768,[697.577,824.962,140.554],[
+      [150001078,1,[726.864,825.127,139.767]],
+      [150001203,1,[732.815,825.185,139.895]],
+      [150001245,32,[741.466,825.188,141.22]],
+      [150001256,1,[742.338,825.188,142.04]],
+      [150001085,1,[742.363,815.007,139.845]],
+      [150001166,1,[742.361,811.745,139.738],[742.658,809.959,139.687],[744.376,807.842,139.964],[747.91,804.304,140.746],[749.727,803.014,141.147],[753.36,801.725,142.683],[760.806,800.535,144.326]],
+      [150001210,1,[761.219,800.469,144.355],[768.584,798.751,145.672],[775.519,796.04,146.56],[781.398,792.766,146.08],[785.362,790.088,144.525],[794.887,782.906,140.076]],
+      [150001331,12,[796.079,782.443,139.917]],
+      [150001198,1,[797.869,781.812,139.737]],
+      [150000985,1,[799.528,781.228,139.571]],
+      [150000975,12,[801.581,780.507,139.408]],
+      [150001173,1,[806.552,778.899,139.437],[810.515,777.365,140.167],[815.799,774.455,140.761],[819.709,773.45,141.38],[827.952,773.346,141.149],[838.234,774.034,140.89]],
+      [150001268,1,[838.112,777.053,140.035]],
+      [290054937,1,[837.716,787.179,140.188]],
+      [290054939,1,[834.769,785.814,140.218]],
+      [290054940,12,[834.036,784.529,140.674]],
+      [290054941,1,[833.85,783.919,140.651]],
+      [290054938,1,[832.952,781.994,140.533]],
+      [150001386,1,[832.266,780.44,140.3]],
+      [150001561,10,[833.07,780.112,156.3]],
+      [150001378,2,[833.71,781.759,156.3]],
+      [290054958,2,[834.242,782.812,156.3],[831.962,783.84,156.3],[830.274,784.601,156.3]],
+      [150001510,2,[811.642,792.997,156.3]],
+    ]],
     // C3
     [34,471,472,[786.665,1413.47,32.248],[
       [150007098,1,[785.561,1414.022,32.529]],
@@ -754,7 +781,7 @@ function addCampusApproaches(network,put){
       [150007910,12,[691.074,1188.032,78.535]],
       [150007929,1,[689.609,1188.007,78.425],[689.567,1188.392,78.328]],
       [150007928,1,[689.509,1188.932,78.192]],
-      [150007657,1,[689.238,1191.447,77.556],[687.864,1193.829,76.7],[686.226,1195.839,76.606],[683.478,1198.062,76.615],[680.413,1199.755,76.734]],
+      [150007657,1,[689.238,1191.447,77.556],[687.864,1193.829,76.7],[686.226,1195.839,76.606],[683.478,1198.062,76.615],[680.413,1199.755,76.734],[675.922,1200.389,77.163],[670.902,1200.811,77.682],[665.619,1201.181,78.239],[661.445,1200.651,78.792],[657.905,1199.856,79.262],[653.52,1198.479,79.883],[647.127,1195.885,79.87],[640.312,1192.973,79.394],[636.878,1191.861,79.476],[628.583,1189.795,79.677],[614.74,1187.464,79.52]],
     ]],
     // E12
     [62,952,953,[1466.893,734.576,6.17],[
@@ -868,21 +895,46 @@ function addCampusApproaches(network,put){
     let prev=put(...first);
     heights[prev].survey=true;
     ways.push(['access-'+way+'-'+a,0,'walk',[split,prev],2,'access']);
+    appendRows(rows,prev);
+  }
+  // The independent stair flight shares two XYZ junctions with the lift route.
+  // Keep the upper bridge separate from the path directly underneath it.
+  if(ends[150001561]){
+    network.fokLift=ends[150001561];
+    appendRows([
+      [150001514,1,[831.731,784.929,140.887]],
+      [290054942,1,[831.64,782.717,140.887]],
+      [290054944,12,[829.886,778.767,144.74]],
+      [290054945,1,[829.475,777.842,144.74],[827.816,778.583,144.74],[828.214,779.496,144.74]],
+      [290054946,12,[829.365,782.136,148.594]],
+      [290054947,1,[829.685,782.87,148.594],[831.239,782.193,148.594],[830.919,781.474,148.594]],
+      [290054948,12,[829.754,778.857,152.447]],
+      [290054949,1,[829.401,778.064,152.447],[827.752,778.816,152.447],[828.083,779.572,152.447]],
+      [290054950,12,[829.237,782.211,156.3]],
+      [290054959,2,[830.274,784.601,156.3]],
+    ],ends[290054941][1],ends[290054958][1]);
+  }
+  function appendRows(rows,prev,last){
     for(const [id,type,...xyz] of rows){
       const nodes=[prev];
       for(const p of xyz){
-        const next=put(...p);
+        const next=last!=null&&id===rows.at(-1)[0]&&p===xyz.at(-1)?last:put(...p);
         heights[next].survey=true;
         nodes.push(next);prev=next;
       }
       ends[id]=[nodes[0],prev];
+      if(type===10)continue; // lift edges are never XY snapping targets
+      if(id===150007657){
+        approaches.H1A=nodes[5];
+        network.poolWest=prev;
+      }
       ways.push([id,0,type===12?'stairs':type===2?'bridge':'walk',nodes,1,'access',type]);
     }
   }
   // A named path, crossing or pavement endpoint; never an inferred entrance.
   for(const [code,id] of Object.entries({C3:150007577,E5:150008444,E5A:150008253,
     H31:150008074,E4:150008120,E13:150008353,CW2:150001399,CW3:150001215,
-    H1A:150007657,E12:150001985,S7:150041150,XSPORT:150008278})){
+    E12:150001985,S7:150041150,XSPORT:150008278})){
     if(ends[id])approaches[code]=ends[id][1];
   }
   return ends;
@@ -1086,6 +1138,12 @@ for(const [id,direction,kind,nodes,origin,source,type] of activeNetwork.ways){
     if(direction>=0)adjacency[a].push({to:b,...segment});
     if(direction<=0)adjacency[b].push({to:a,...segment});
   }
+}
+// LandsD 150001561 has two XYZ landings but no numbered floors or door data.
+// Keep this arc out of the ground snap index and out of the drawn lift inventory.
+if(activeNetwork.fokLift){
+  const [a,b]=activeNetwork.fokLift;
+  for(const [from,to] of [[a,b],[b,a]])adjacency[from].push({to,kind:'lift',length:16,surveyId:150001561});
 }
 const floorRank=(label,roofRank=99)=>{
   const s=String(label).toUpperCase().replace(/\s/g,'');let m;
@@ -1332,7 +1390,15 @@ function outdoorTrip(start,end,options={}){
   }
   const path=[];
   for(const p of points.reverse()){
-    if(p.incoming==='lift'&&p.drawnLift){
+    if(p.incoming==='lift'&&p.surveyId===150001561){
+      // The two recorded endpoints differ by 0.87 m in plan. Preserve them
+      // and use the midpoint only for drawing the vertical part of the ride.
+      const start=path.at(-1),down=p.z<start.z;
+      path.push({kind:'lift',code:'H40A',surveyId:p.surveyId,down,absolute:true,
+        from:down?'156.3 mPD':'140.3 mPD',to:down?'140.3 mPD':'156.3 mPD',
+        x:(start.x+p.x)/2,y:(start.y+p.y)/2,z:[start.z,p.z],rise:16,incoming:'walk'},
+        {...p,incoming:'walk'});
+    }else if(p.incoming==='lift'&&p.drawnLift){
       const low=path.pop(),down=floorRank(p.floor)<floorRank(low.floor),lowZ=low.shaftZ??low.z;
       path.push({x:p.x,y:p.y,kind:'lift',code:p.code,name:p.name,drawn:true,absolute:p.absolute&&low.absolute,down,from:low.floor,to:p.floor,
         rise:Math.max(1,Math.abs(p.z-lowZ)/1.15),z:[lowZ,p.z],incoming:low.incoming,proposed:p.proposedStop||low.proposedStop,
@@ -1858,7 +1924,10 @@ function refreshPlanner(){
       t('樓梯 {0} 段',s.stairs),t('升降機 {0} 次',s.lifts)].join(' · ');
     summary.title=t('時間按每分鐘 75 米、每 12 米上坡加 1 分鐘、每次升降機加 1 分鐘估算。');
     const start=picks[0],end=picks[1];
-    const lines=[t('由{0}出發。',pickName(start)),...tripGuidance(trip),window.atlasTools?.arrival?.()||t('到達{0}。',pickName(end))];
+    const lines=[t('由{0}出發。',pickName(start))];
+    if(start.approach)lines.push(pathNotice(start));
+    lines.push(...tripGuidance(trip),window.atlasTools?.arrival?.()||t('到達{0}。',pickName(end)));
+    if(end.approach)lines.push(pathNotice(end));
     steps.replaceChildren(...lines.map(text=>{const li=document.createElement('li');li.textContent=capitalise(text);return li;}));
   }else if(tripGap&&!tripGap.oneWay){
     summary.textContent=t('紅圈標出兩段步道的缺口，相距約 {0} 米。試選同一段步道上的位置。',Math.round(tripGap.length));
@@ -1914,11 +1983,16 @@ function refreshPlanner(){
     if(liftNotes)evidence.append(' '+liftNotes);
     if(trip.shortLibraryJoin)evidence.append(' '+t('邵逸夫夫人樓天台至圖書館有約 1 米的推算接駁。'));
     else if(trip.proposed)evidence.append(' '+t('沿途有 {0} 處推算接駁，涉及升降機停靠層或不足 5 米的缺口。',trip.proposed));
+    if(picks.some(p=>p?.path?.code==='XALUM'))evidence.append(' · ',external(
+      walkText('校友園歷史位置','校友园历史位置','Historical garden location'),
+      'https://www.alumni.cuhk.edu.hk/magazine/200512/htm/p56.htm'));
     if(trip.classDemo)evidence.append(' · ',external('路線參考','https://www.cuhk.edu.hk/ics/21c/media/articles/c196-202303005.pdf#page=4'));
   }
   window.atlasTools?.routeNotice();
 }
 $('pick-place').onchange=e=>{
+  const path=pathPlaces.find(place=>place.id===e.target.value);
+  if(path){acceptPick(pathPick(path));fitPlannerView();return;}
   const bridge=bridgePlaces.find(place=>place.id===e.target.value);
   if(bridge){acceptPick(bridgePick(bridge));fitPlannerView();return;}
   const b=byId.get(e.target.value);if(b)selectPlannerBuilding(b);
@@ -2015,6 +2089,9 @@ for(const [id,names,sides] of [
   ['pmh',['五旬節天橋','五旬节天桥','Pentecostal bridge'],[['C34B','4/F'],['C34A']]],
   ['shaw',['邵逸夫夫人樓北橋','邵逸夫夫人楼北桥','Lady Shaw north bridge'],[['H24','R/F'],['H24','', ['百萬大道側','百万大道侧','Mall side']]]],
   ['lee',['李兆基樓天橋','李兆基楼天桥','Lee Shau Kee bridge'],[['H23A','3/F'],['H23A','',['聯合路側','联合路侧','United Road side']]]],
+  ['fok',['新亞坊天橋','新亚坊天桥','New Asia Circle Footbridge'],[
+    ['H40A','',['科學館側','科学馆侧','Science building side']],
+    ['H40A','156.3 mPD',['升降機上端','电梯上端','Upper lift landing']]]],
   ['asia',['誠明徑天橋','诚明径天桥','New Asia bridge'],[['N8'],['N9']]],
   ['kao',['科學館北橋','科学馆北桥','Science north bridge'],[['XKAO'],['XMAL']]],
   ['shawScience',['科學館南橋','科学馆南桥','Science south bridge'],[['XMAL'],['H34']]],
@@ -2032,9 +2109,39 @@ for(const [id,names,sides] of [
     const labels=names.map((name,j)=>[name,side[j],floor].filter(Boolean).join(' · '));
     const terms=[...labels,...names,...side,...names.map(name=>code+' '+name),
       code+' 天橋',code+' 天桥',code+' bridge',b.name+'天橋',zhHans(b.name)+'天桥',b.en+' bridge'];
+    if(id==='fok'&&i===1)terms.push('H40A 156.3','H40A 上端','H40A upper','H40A lift','H40A 電梯','H40A 电梯','H40A 升降機','霍英東遙感科學館升降機','霍英东遥感科学馆电梯',b.en+' lift');
     bridgePlaces.push({kind:'bridge',id:'bridge-'+id+'-'+i,code,labels,names:terms,
       abbr:[],node:pair[i],pair:id,floor});
   });
+}
+// Explicit alternatives only. Neither the private residence nor the garden
+// pin has a verified walking connection. Do not rewrite their locations.
+const pathPlaces=[
+  {id:'fok-low',code:'H40A',node:activeNetwork.fokLift?.[0],
+    labels:['霍英東遙感科學館升降機下端 · 140.3 mPD','霍英东遥感科学馆电梯下端 · 140.3 mPD','Fok Ying Tung Remote Sensing Science Building · lower lift landing · 140.3 mPD'],
+    names:['H40A 140.3','H40A 下端','H40A lower','H40A lift','H40A 電梯','H40A 电梯','H40A 升降機','霍英東遙感科學館升降機','霍英东遥感科学馆电梯','Fok Ying Tung Remote Sensing Science Building lift']},
+  {id:'pool-west',code:'XALUM',node:activeNetwork.poolWest,
+    labels:['大學泳池西側步道','大学泳池西侧步道','Path west of University Swimming Pool'],
+    names:['校友園','校友园','Alumni Garden','泳池西側','泳池西侧','XALUM path']}
+].filter(e=>e.node!=null).map(e=>({...e,kind:'path',names:[...e.names,...e.labels],abbr:[]}));
+function pathPick(e){
+  const snap=vertexSnap(e.node);
+  return {path:e,approach:true,snap,point:snap.point};
+}
+function pathNotice(p){
+  if(p.path)return entryDetail(p.path);
+  const gap=walkText('步道與圖釘平距約 ','步道与图钉平距约 ','Map pin ≈ ')+p.offset+
+    walkText(' 米，入口及高差待核。',' 米，入口及高差待核。',' m away in plan. Door and level unverified.');
+  return /^CW[23]$/.test(p.b.code)?gap+walkText('只到書院外圍，兩處步道不同層。','只到书院外围，两处步道不同层。',
+    ' The two paths outside the college are at different levels.'):gap;
+}
+function unlinkedNotice(code){
+  if(netMode!=='proposed')return '';
+  if(code==='V1')return walkText('漢園為校長官邸，未核實公眾通道。','汉园为校长官邸，未核实公众通道。',
+    'The Vice-Chancellor’s residence has no verified public walking route.');
+  if(code==='XALUM'&&activeNetwork.poolWest!=null)return walkText('園門待核，可另選「大學泳池西側步道」。',
+    '园门待核，可另选「大学泳池西侧步道」。','Entrance unverified. Select “Path west of University Swimming Pool” separately.');
+  return '';
 }
 function bridgePick(e){
   const snap=vertexSnap(e.node);
@@ -2046,6 +2153,12 @@ function appendBridgeChoices(select){
   group.label=walkText('天橋兩端','天桥两端','Bridge ends');
   group.append(...bridgePlaces.map(e=>new Option(entryTitle(e),e.id)));
   select.append(group);
+  if(pathPlaces.length){
+    const paths=document.createElement('optgroup');
+    paths.label=walkText('升降機及步道','电梯及步道','Lift and path');
+    paths.append(...pathPlaces.map(e=>new Option(entryTitle(e),e.id)));
+    select.append(paths);
+  }
 }
 function placeEntries(){
   const entries=[];
@@ -2088,7 +2201,7 @@ function placeEntries(){
     entries.push({kind:'link',id:link.id,link,code:link.code,b:walkOwners.get(link.code)||plannerPlaces.find(p=>p.code===link.code),
       names:[link.label,zhHans(link.label),...link.terms],abbr:[]});
   }
-  entries.push(...bridgePlaces);
+  entries.push(...bridgePlaces,...pathPlaces);
   for(const e of entries)e.keys={code:searchKey(e.code),abbr:e.abbr.map(searchKey),names:e.names.filter(Boolean).map(searchKey)};
   return entries;
 }
@@ -2129,7 +2242,7 @@ function searchPlaces(query,limit=8){
   return scored.sort((a,b)=>b.score-a.score||collator.compare(a.e.code,b.e.code)||a.e.kind.localeCompare(b.e.kind)).slice(0,limit);
 }
 function entryTitle(e){
-  if(e.kind==='bridge')return walkText(...e.labels);
+  if(e.labels)return walkText(...e.labels);
   if(e.kind==='building')return buildingName(e.b);
   if(e.kind==='door')return e.port.floor+' · '+buildingName(e.b);
   if(e.kind==='reader')return language==='en'?e.reader.en:t(e.reader.zh);
@@ -2137,6 +2250,18 @@ function entryTitle(e){
 }
 function entryDetail(e,via){
   const parts=[];
+  if(e.kind==='building'&&e.code==='H40A'&&activeNetwork.fokLift)return walkText(
+    '樓宇定位 · 換層請另選升降機下端或新亞坊天橋。','楼宇定位 · 换层请另选电梯下端或新亚坊天桥。',
+    'Building pin · for the lift, select the lower landing or New Asia Circle Footbridge.');
+  if(e.kind==='building'&&unlinkedNotice(e.code))return unlinkedNotice(e.code);
+  if(e.kind==='path'&&e.code==='XALUM')return walkText(
+    '只到泳池西側。校友園歷史位置僅供參考，園門及後續步道待核。',
+    '只到泳池西侧。校友园历史位置仅供参考，园门及后续步道待核。',
+    'Route ends west of the pool. The garden location is historical. Entrance and onward path unverified.');
+  if(e.code==='H40A'&&(e.kind==='path'||e.kind==='bridge'))return walkText(
+    '地政總署標高 · 樓層編號及門禁待核，接近段有樓梯。',
+    '地政总署标高 · 楼层编号及门禁待核，接近段有楼梯。',
+    'LandsD elevations · check floor numbers and access. Approach includes stairs.');
   if(e.kind==='bridge')return walkText('橋頭位置 · 門禁及接駁待核','桥头位置 · 门禁及连接待核','Bridge end · check access and connections');
   if(e.kind==='building'&&activeNetwork.approaches?.[e.code]!=null)parts.push(walkText('附近步道','附近步道','Nearby path'));
   if(e.kind==='reader')parts.push('Walk for Green '+t('拍卡點')+' '+e.reader.n);
@@ -2158,6 +2283,7 @@ const pickInputs=['pick-input-a','pick-input-b'].map($),pickLists=['pick-list-a'
 const pickResults=[[],[]],pickActive=[-1,-1];
 function pickName(p){
   if(!p)return '';
+  if(p.path)return entryTitle(p.path);
   if(p.crossing)return entryTitle(p.crossing);
   if(p.approach)return labelFor(p.b)+walkText('附近步道','附近步道',' · nearby path');
   if(p.reader)return entryTitle({kind:'reader',reader:p.reader});
@@ -2196,6 +2322,7 @@ function choosePlace(slot,e){
   closePickList(slot);
   pickSlot=slot;
   if(e.kind==='building')selectPlannerBuilding(e.b);
+  else if(e.kind==='path')acceptPick(pathPick(e));
   else if(e.kind==='bridge')acceptPick(bridgePick(e));
   else if(e.kind==='door')acceptPick(plannerBuildingPick(e.b,e.port));
   else if(e.kind==='reader')acceptPick(readerPick(e.reader));
@@ -2251,7 +2378,8 @@ const doorControls=[];
 function syncDoorPicker(i){
   const pick=picks[i],port=pick?.port;
   const missing=pick?.b&&!pick.reader&&liftByCode(pick.b.code)?.stops.length===0;
-  if(!port&&!missing&&!pick?.approach&&!pick?.crossing){
+  const unlinked=!pick?.snap&&unlinkedNotice(pick?.b?.code);
+  if(!port&&!missing&&!pick?.approach&&!pick?.crossing&&!unlinked){
     if(doorControls[i])doorControls[i].box.hidden=true;
     return;
   }
@@ -2275,9 +2403,8 @@ function syncDoorPicker(i){
   }
   const {box,select,note}=doorControls[i];
   box.hidden=false;select.hidden=!port;
-  if(pick.approach){
-    note.textContent=walkText('步道距定位點約 ','步道距定位点约 ','Path to pin ≈ ')+pick.offset+
-      walkText(' 米，入口及高差待核。',' 米，入口及高差待核。',' m. Door and level unverified.');
+  if(unlinked||pick.approach){
+    note.textContent=unlinked||pathNotice(pick);
     return;
   }
   if(pick.crossing){
@@ -2483,6 +2610,10 @@ function transferNotes(points){
 }
 function liftSteps(p,before,after){
   const owner=walkOwners.get(p.code),guide=liftGuides[p.code],name=owner?buildingName(owner):p.name||t('升降機');
+  if(p.surveyId===150001561)return [name+' · '+t(p.down?'乘升降機下行':'乘升降機上行')+' · '+floorLabel(p)+walkText(
+    '。上端接新亞坊天橋，下端接步道。數字為標高，樓層編號及通行安排待核。',
+    '。上端接新亚坊天桥，下端接步道。数字为标高，楼层编号及通行安排待核。',
+    '. The upper landing meets the New Asia Circle bridge, the lower one a path. These are elevations. Check floor numbers and access on site.')];
   if(p.kind==='level')return [name+' · '+t('樓層轉換中')+' '+floorLabel(p)];
   if(guide&&!p.drawn)return (p.down?guide.down:guide.up).map(text=>t(text));
   if(p.drawn&&p.entry&&p.exit&&(p.entry.label||p.exit.label)){
@@ -2506,6 +2637,16 @@ function tripGuidance(trip){
   };
   for(let i=1;i<pts.length;i++){
     const p=pts[i],prev=pts[i-1];
+    // A run of switchbacks points almost back to its starting position.
+    // Give the actual stair direction instead of a misleading compass bearing.
+    if(p.surveyId>=290054944&&p.surveyId<=290054950){
+      flush();
+      while(pts[i+1]?.surveyId>=290054944&&pts[i+1]?.surveyId<=290054950)i++;
+      const end=pts[i],up=end.z>prev.z;
+      out.push(up?walkText('沿新亞坊樓梯上行至天橋。','沿新亚坊楼梯上行至天桥。','Climb the New Asia Circle stairs to the footbridge.'):
+        walkText('從天橋沿新亞坊樓梯下行至步道。','从天桥沿新亚坊楼梯下行至步道。','Descend the New Asia Circle stairs from the footbridge to the path.'));
+      heading=null;run=[end];continue;
+    }
     // These flags describe the incoming edge. Announce before traversing it
     // in either direction. Adjacent crossing / refuge segments share a cue.
     if(p.surveyId&&((p.crossing&&!prev.crossing)||(p.uncertainLevel&&!prev.uncertainLevel))){

@@ -33,6 +33,38 @@ async function campusBlock(meta,scene,onBytes,priority){
   if(data.byteLength!==meta.bytes)throw Error('Incomplete campus block');
   return unpackCampusBlock(data,scene);
 }
+// Re-expand positional and shading dictionaries in the exact original
+// triangle order. Preserve signed zero and every bit of the Float32 normals.
+function unpackAtlasSite(buffer,count){
+  const src=new Uint8Array(buffer),dv=new DataView(buffer);
+  const p=dv.getUint32(0,true),q=dv.getUint32(4,true);
+  if(!p||!q||p>count||q>count||8+12*p+20*q+8*count!==src.length)throw Error('Invalid site size');
+  let off=8;
+  function planes(n,w,delta){
+    const out=new Uint32Array(n*w);
+    for(let j=0;j<w;j++){
+      let v=0;
+      for(let i=j;i<out.length;i+=w){
+        const bits=src[off]|src[off+n]<<8|src[off+2*n]<<16|src[off+3*n]<<24;
+        out[i]=v=delta?(v+bits)>>>0:bits;off++;
+      }
+      off+=3*n;
+    }
+    return out;
+  }
+  const points=planes(p,3,true),appearance=planes(q,5,false);
+  const a=planes(count,1,true),b=planes(count,1,true);
+  const mesh=new Uint32Array(count*5),vectors=new Uint32Array(count*3);
+  for(let i=0;i<count;i++){
+    if(a[i]>=p||b[i]>=q)throw Error('Invalid site reference');
+    const x=a[i]*3,y=b[i]*5;
+    for(let j=0;j<3;j++){
+      mesh[i*5+j]=points[x+j];vectors[i*3+j]=appearance[y+j];
+    }
+    mesh[i*5+3]=appearance[y+3];mesh[i*5+4]=appearance[y+4];
+  }
+  return [mesh.buffer,vectors.buffer];
+}
 // Same partition as tools/export-film.py. The 86 m margin covers the
 // camera, high-resolution walking patch and the next step on a bend.
 function filmZones(core,x,y,margin=0){
@@ -60,6 +92,16 @@ function filmZones(core,x,y,margin=0){
 function filmDistance([lo,hi],[x,y]){
   return Math.hypot(Math.max(lo[0]-x,x-hi[0],0),Math.max(lo[1]-y,y-hi[1],0));
 }
+function filmBatchDistance(b,point,limit=Infinity){
+  let d=filmDistance(b.bounds,point);
+  if(!b.footprints||d>limit)return d;
+  d=Infinity;
+  for(const box of b.footprints){
+    d=Math.min(d,filmDistance(box,point));
+    if(!d)break;
+  }
+  return d;
+}
 // Cache along-route distances per itinerary. Sampling every 12 metres also
 // covers long edges without requiring nodes at every façade.
 function filmCorridor(core,route){
@@ -73,7 +115,7 @@ function filmCorridor(core,route){
   for(const p of points)for(const i of filmZones(core,...p,12))zones.add(i);
   for(const b of core.batches)if(b.building){
     let d=Infinity;
-    for(const p of points)d=Math.min(d,filmDistance(b.bounds,p));
+    for(const p of points)d=Math.min(d,filmBatchDistance(b,p,d));
     distances.set(b,d);
   }
   return {route,zones,distances,points};
@@ -424,6 +466,7 @@ function createFilmTextures(gl,canvas,schedule,report){
         continue;
       }
       const priority=b.rank;
+      if(cam.waiting&&priority>=300)continue;
       if((!b.inView||cam.waiting)&&priority>=1000){
         // The complete first pass is resident for fast turns. Do not
         // saturate a phone connection with HD files behind the camera.

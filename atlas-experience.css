@@ -242,3 +242,16 @@ html:not(.terrain-frame) .intro h1{font-size:clamp(34px,4.1vw,58px)}
   #compare-overlay span{font-size:14px;top:8px;padding:6px 8px}
   #compare-overlay #compare-late{right:84px}
 }
+
+#growth-bar #era-sites{max-width:190px;font-weight:600}
+#era-story{border-left:3px solid #b3774e;padding:9px 12px;background:#f4eddf;margin:12px 0;color:var(--green);font:500 13px/1.55 var(--sans)}
+#era-story button{color:inherit;text-align:left;font:700 14px/1.5 var(--sans);padding:0;border:0;background:none;cursor:pointer}
+#era-story p{margin:5px 0;font:inherit}
+#era-story>div{display:flex;gap:4px 12px;flex-wrap:wrap}
+#era-story a{color:#87411b;font-size:12px;text-underline-offset:3px;line-height:1.9}
+#era-story button:hover{text-decoration:underline}
+@media(max-width:680px){
+  #growth-bar #era-sites{flex:1;min-width:90px;max-width:100%}
+  #growth-bar .chapters{flex:1 0 100%;max-width:100%}
+  #growth-bar #growth-chapter{max-width:none}
+}

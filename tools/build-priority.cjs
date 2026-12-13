@@ -105,6 +105,33 @@ for(const {ids,x,y} of sorted){
   flush();
 }
 assert.deepEqual(grid.flatMap(c=>c.ids).sort((a,b)=>a-b),[...rows.keys()].sort((a,b)=>a-b));
-const manifest={source:scene.sourceSHA256,grid,sets,models};
+// Some material batches cover distant buildings. Bound whole triangles in
+// local groups, rounding outwards. The same uncut batch is still downloaded.
+const footprints={};
+for(const [id,{data,header:[,n,k]}] of rows){
+  const [a,b]=scene.batches[id].bounds;
+  if(Math.max(b[0]-a[0],b[1]-a[1])<180)continue;
+  const xyz=Buffer.alloc(32*n),idx=Buffer.alloc(4*k),bins=new Map();
+  let pos=0,v=0;
+  for(const [out,w] of [[xyz,32],[idx,4]])for(let d=0;d<w;d++)for(let j=d;j<out.length;j+=w)out[j]=data[pos++];
+  assert.equal(pos,data.length);
+  for(let i=0;i<k;){
+    const pts=[];
+    for(let j=0;j<3;j++){
+      v=(v+idx.readUInt32LE(i++*4))>>>0;
+      assert(v<n);
+      pts.push([xyz.readFloatLE(32*v),xyz.readFloatLE(32*v+4)]);
+    }
+    const key=[0,1].map(d=>Math.floor((pts[0][d]+pts[1][d]+pts[2][d])/144)).join('/');
+    if(!bins.has(key))bins.set(key,[[Infinity,Infinity],[-Infinity,-Infinity]]);
+    const [lo,hi]=bins.get(key);
+    for(const p of pts)for(let d=0;d<2;d++){
+      lo[d]=Math.min(lo[d],Math.floor(p[d]));
+      hi[d]=Math.max(hi[d],Math.ceil(p[d]));
+    }
+  }
+  if(bins.size>1)footprints[id]=[...bins.values()];
+}
+const manifest={source:scene.sourceSHA256,grid,sets,models,footprints};
 write('index.json',Buffer.from(JSON.stringify(manifest)+'\n'));
 console.log(rows.size,'original batches in',grid.length,'cells;',sets.flatMap(s=>s.ids).length,'original images in',sets.length,'packs;',models.length,'meshes for',new Set(models.flatMap(m=>m.owners)).size,'records.');

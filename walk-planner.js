@@ -29,6 +29,12 @@ for(const [id,direction,kind,nodes,origin,source,type] of activeNetwork.ways){
     if(direction<=0)adjacency[b].push({to:a,...segment});
   }
 }
+// LandsD 150001561 has two XYZ landings but no numbered floors or door data.
+// Keep this arc out of the ground snap index and out of the drawn lift inventory.
+if(activeNetwork.fokLift){
+  const [a,b]=activeNetwork.fokLift;
+  for(const [from,to] of [[a,b],[b,a]])adjacency[from].push({to,kind:'lift',length:16,surveyId:150001561});
+}
 const floorRank=(label,roofRank=99)=>{
   const s=String(label).toUpperCase().replace(/\s/g,'');let m;
   if((m=s.match(/^B(\d*)/)))return -10-(+m[1]||1);
@@ -274,7 +280,15 @@ function outdoorTrip(start,end,options={}){
   }
   const path=[];
   for(const p of points.reverse()){
-    if(p.incoming==='lift'&&p.drawnLift){
+    if(p.incoming==='lift'&&p.surveyId===150001561){
+      // The two recorded endpoints differ by 0.87 m in plan. Preserve them
+      // and use the midpoint only for drawing the vertical part of the ride.
+      const start=path.at(-1),down=p.z<start.z;
+      path.push({kind:'lift',code:'H40A',surveyId:p.surveyId,down,absolute:true,
+        from:down?'156.3 mPD':'140.3 mPD',to:down?'140.3 mPD':'156.3 mPD',
+        x:(start.x+p.x)/2,y:(start.y+p.y)/2,z:[start.z,p.z],rise:16,incoming:'walk'},
+        {...p,incoming:'walk'});
+    }else if(p.incoming==='lift'&&p.drawnLift){
       const low=path.pop(),down=floorRank(p.floor)<floorRank(low.floor),lowZ=low.shaftZ??low.z;
       path.push({x:p.x,y:p.y,kind:'lift',code:p.code,name:p.name,drawn:true,absolute:p.absolute&&low.absolute,down,from:low.floor,to:p.floor,
         rise:Math.max(1,Math.abs(p.z-lowZ)/1.15),z:[lowZ,p.z],incoming:low.incoming,proposed:p.proposedStop||low.proposedStop,
@@ -800,7 +814,10 @@ function refreshPlanner(){
       t('樓梯 {0} 段',s.stairs),t('升降機 {0} 次',s.lifts)].join(' · ');
     summary.title=t('時間按每分鐘 75 米、每 12 米上坡加 1 分鐘、每次升降機加 1 分鐘估算。');
     const start=picks[0],end=picks[1];
-    const lines=[t('由{0}出發。',pickName(start)),...tripGuidance(trip),window.atlasTools?.arrival?.()||t('到達{0}。',pickName(end))];
+    const lines=[t('由{0}出發。',pickName(start))];
+    if(start.approach)lines.push(pathNotice(start));
+    lines.push(...tripGuidance(trip),window.atlasTools?.arrival?.()||t('到達{0}。',pickName(end)));
+    if(end.approach)lines.push(pathNotice(end));
     steps.replaceChildren(...lines.map(text=>{const li=document.createElement('li');li.textContent=capitalise(text);return li;}));
   }else if(tripGap&&!tripGap.oneWay){
     summary.textContent=t('紅圈標出兩段步道的缺口，相距約 {0} 米。試選同一段步道上的位置。',Math.round(tripGap.length));
@@ -856,11 +873,16 @@ function refreshPlanner(){
     if(liftNotes)evidence.append(' '+liftNotes);
     if(trip.shortLibraryJoin)evidence.append(' '+t('邵逸夫夫人樓天台至圖書館有約 1 米的推算接駁。'));
     else if(trip.proposed)evidence.append(' '+t('沿途有 {0} 處推算接駁，涉及升降機停靠層或不足 5 米的缺口。',trip.proposed));
+    if(picks.some(p=>p?.path?.code==='XALUM'))evidence.append(' · ',external(
+      walkText('校友園歷史位置','校友园历史位置','Historical garden location'),
+      'https://www.alumni.cuhk.edu.hk/magazine/200512/htm/p56.htm'));
     if(trip.classDemo)evidence.append(' · ',external('路線參考','https://www.cuhk.edu.hk/ics/21c/media/articles/c196-202303005.pdf#page=4'));
   }
   window.atlasTools?.routeNotice();
 }
 $('pick-place').onchange=e=>{
+  const path=pathPlaces.find(place=>place.id===e.target.value);
+  if(path){acceptPick(pathPick(path));fitPlannerView();return;}
   const bridge=bridgePlaces.find(place=>place.id===e.target.value);
   if(bridge){acceptPick(bridgePick(bridge));fitPlannerView();return;}
   const b=byId.get(e.target.value);if(b)selectPlannerBuilding(b);

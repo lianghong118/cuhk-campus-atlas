@@ -2054,6 +2054,362 @@ if(typeof atlasTranslations==='object')for(const k of Object.keys(labels))Object
 })();
 ;
 
+// --- building-additions.js ---
+window.atlasAdditionalEvents = [
+  {
+    code: 'C5', year: 1969, kind: '啟用', phase: 'open',
+    tc: '崇基神學樓於落成同年啟用。',
+    sc: '崇基神学楼于落成同年启用。',
+    en: 'Chung Chi College’s Theology Building opened in the year it was completed.',
+    url: 'https://www.theology.cuhk.edu.hk/about/our-history.html', date: '1969'
+  },
+  {
+    code: 'S1', year: 1989, kind: '宿舍落成', phase: 'done',
+    tc: '逸夫書院第一學生宿舍於九月落成。校曆未分列高、低座的完工日期。',
+    sc: '逸夫书院第一学生宿舍于九月落成。校历未分列高、低座的完工日期。',
+    en: 'Shaw College’s first student hostel was completed in September. The University Calendar gives one date for both blocks.',
+    url: 'https://www.iso.cuhk.edu.hk/images/publication/archive/calendar/2005-2006/pdf/2005-2006_en.pdf#page=103', date: '1989'
+  },
+  {
+    code: 'S2', year: 1989, kind: '宿舍落成', phase: 'done',
+    tc: '逸夫書院第一學生宿舍於九月落成。校曆未分列高、低座的完工日期。',
+    sc: '逸夫书院第一学生宿舍于九月落成。校历未分列高、低座的完工日期。',
+    en: 'Shaw College’s first student hostel was completed in September. The University Calendar gives one date for both blocks.',
+    url: 'https://www.iso.cuhk.edu.hk/images/publication/archive/calendar/2005-2006/pdf/2005-2006_en.pdf#page=103', date: '1989'
+  },
+  {
+    code: 'H25', year: 1994, kind: '啟用', phase: 'open',
+    tc: '何善衡工程學大樓投入使用，供理工科教研之用。',
+    sc: '何善衡工程学大楼投入使用，供理工科教研之用。',
+    en: 'The Ho Sin-Hang Engineering Building entered service for science and engineering teaching and research.',
+    url: 'https://www02.iso.cuhk.edu.hk/images/publication/archive/bulletin/199801/pdf/bulletin_199801_tc.pdf#page=20', date: '1994'
+  },
+  {
+    code: 'C5', year: 2000, kind: '重修及改建', phase: 'works',
+    tc: '崇基神學樓進行重修及改建。',
+    sc: '崇基神学楼进行重修及改建。',
+    en: 'The Theology Building underwent renovation and alterations.',
+    url: 'https://www.theology.cuhk.edu.hk/about/our-history.html', date: '2000'
+  },
+  {
+    code: 'C34A', year: 2002, kind: '改建完成', phase: 'works',
+    tc: '原研究生宿舍於九月完成改建。高座和低座合為崇基第九間學生宿舍五旬節會樓。',
+    sc: '原研究生宿舍于九月完成改建。高座和低座合为崇基第九间学生宿舍五旬节会楼。',
+    en: 'Conversion of the former postgraduate hostel was completed in September. The two blocks of Pentecostal Mission Hall Complex formed Chung Chi’s ninth student hostel.',
+    url: 'https://www.ccc.cuhk.edu.hk/tc/content.php?wid=921', date: '2002'
+  },
+  {
+    code: 'C34B', year: 2002, kind: '改建完成', phase: 'works',
+    tc: '原研究生宿舍於九月完成改建。低座成為女生宿舍，與高座合為五旬節會樓。',
+    sc: '原研究生宿舍于九月完成改建。低座成为女生宿舍，与高座合为五旬节会楼。',
+    en: 'Conversion of the former postgraduate hostel was completed in September. The low block became the women’s residence of Pentecostal Mission Hall Complex.',
+    url: 'https://www.ccc.cuhk.edu.hk/tc/content.php?wid=921', date: '2002'
+  },
+  {
+    code: 'C39A', year: 2012, kind: '落成', phase: 'done',
+    tc: '康本國際學術園是新學年之初在車站路落成的三座教學樓之一。',
+    sc: '康本国际学术园是新学年之初在车站路落成的三座教学楼之一。',
+    en: 'Yasumoto International Academic Park was one of three teaching buildings completed on Station Road as the academic year began.',
+    url: 'https://www.iso.cuhk.edu.hk/images/publication/archive/sustainable-campus/2012-winter/pdf/sus_winter12.pdf#page=1', date: '2012'
+  },
+  {
+    code: 'C39B', year: 2012, kind: '落成', phase: 'done',
+    tc: '伍何曼原樓與毗鄰的康本國際學術園同屬新學年落成的綜合教學樓群。',
+    sc: '伍何曼原楼与毗邻的康本国际学术园同属新学年落成的综合教学楼群。',
+    en: 'Wu Ho Man Yuen Building and neighbouring Yasumoto International Academic Park were completed as part of the new teaching complex.',
+    url: 'https://www.iso.cuhk.edu.hk/images/publication/archive/sustainable-campus/2012-winter/pdf/sus_winter12.pdf#page=1', date: '2012'
+  },
+  {
+    code: 'C39C', year: 2012, kind: '落成', phase: 'done',
+    tc: '建築學院所在的第三座教學大樓落成，當時尚未命名。臨鐵路一側設有雙層玻璃和隔音屏。',
+    sc: '建筑学院所在的第三座教学大楼落成，当时尚未命名。临铁路一侧设有双层玻璃和隔音屏。',
+    en: 'The third teaching building, home to the School of Architecture, was completed before it was named. Double glazing and noise barriers faced the railway.',
+    url: 'https://www.iso.cuhk.edu.hk/images/publication/archive/sustainable-campus/2012-winter/pdf/sus_winter12.pdf#page=1', date: '2012'
+  },
+  {
+    code: 'XMTRN', year: 2012, kind: '啟用', phase: 'open',
+    tc: '港鐵大學站北面出入口於九月啟用，鄰近車站路的綜合教學樓群。',
+    sc: '港铁大学站北面出入口于九月启用，邻近车站路的综合教学楼群。',
+    en: 'University Station’s new northern entrance opened in September near the teaching complex on Station Road.',
+    url: 'https://www.mtr.com.hk/archive/corporate/en/investor/2012frpt_e/EMTRAR2012F.pdf', date: '2012'
+  },
+  {
+    code: 'U5', year: 1971, kind: '奠基', phase: 'ceremony',
+    tc: '聯合書院第一座學生宿舍湯若望宿舍舉行奠基禮。',
+    sc: '联合书院第一座学生宿舍汤若望宿舍举行奠基礼。',
+    en: 'United College laid the foundation stone of its first student hostel, Adam Schall Residence.',
+    url: 'https://www.uc.cuhk.edu.hk/wp-content/uploads/alumni-newsletter/PDF/2002-0002_300.pdf#page=1', date: '1971-03-18'
+  },
+  {
+    code: 'U5', year: 1971, kind: '啟用', phase: 'open',
+    tc: '湯若望宿舍於十二月啟用，首屆男女宿生各有六十二人。',
+    sc: '汤若望宿舍于十二月启用，首届男女宿生各有六十二人。',
+    en: 'Adam Schall Residence opened in December. Its first residents included 62 men and 62 women.',
+    url: 'https://www.uc.cuhk.edu.hk/wp-content/uploads/alumni-newsletter/PDF/2002-0002_300.pdf#page=1', date: '1971'
+  },
+  {
+    code: 'N1', year: 1971, kind: '簽訂建築合約', phase: 'planning',
+    tc: '新亞書院簽訂沙田校舍建築合約，當中的行政大樓即今天的誠明館。',
+    sc: '新亚书院签订沙田校舍建筑合约，当中的行政大楼即今天的诚明馆。',
+    en: 'New Asia College signed a construction contract for its Sha Tin campus. The planned administration building became Cheng Ming Building.',
+    url: 'https://www.na.cuhk.edu.hk/new-asia-online-history-archives/exhibits-of-history-gallery/shatin-period/foundation-stone-of-shatin-campus/?lang=zh-hant', date: '1971-12-30'
+  },
+  {
+    code: 'N2', year: 1971, kind: '簽訂建築合約', phase: 'planning',
+    tc: '新亞沙田校舍建築合約列有文商大樓，即今天的人文館。',
+    sc: '新亚沙田校舍建筑合约列有文商大楼，即今天的人文馆。',
+    en: 'New Asia’s construction contract included a building for arts and commerce, now the Humanities Building.',
+    url: 'https://www.na.cuhk.edu.hk/new-asia-online-history-archives/exhibits-of-history-gallery/shatin-period/foundation-stone-of-shatin-campus/?lang=zh-hant', date: '1971-12-30'
+  },
+  {
+    code: 'N3', year: 1971, kind: '簽訂建築合約', phase: 'planning',
+    tc: '新亞書院與承建商簽訂合約，在沙田新校舍興建圖書館。',
+    sc: '新亚书院与承建商签订合约，在沙田新校舍兴建图书馆。',
+    en: 'New Asia College signed a contract that included the library on its new Sha Tin campus.',
+    url: 'https://www.na.cuhk.edu.hk/new-asia-online-history-archives/exhibits-of-history-gallery/shatin-period/foundation-stone-of-shatin-campus/?lang=zh-hant', date: '1971-12-30'
+  },
+  {
+    code: 'N3', year: 1973, kind: '遷入', phase: 'record',
+    tc: '新亞圖書館由農圃道遷至中大，初稱敬業館。一樓採用高窗，以抵禦季候風和颱風。',
+    sc: '新亚图书馆由农圃道迁至中大，初称敬业馆。一楼采用高窗，以抵御季候风和台风。',
+    en: 'New Asia’s library moved from Farm Road to campus as Jing Ye Guan. High first-floor windows helped it withstand monsoons and typhoons.',
+    url: 'https://www.lib.cuhk.edu.hk/tc/libraries/nal/nal50/', date: '1973'
+  },
+  {
+    code: 'N3', year: 1975, kind: '命名', phase: 'record',
+    tc: '敬業館以新亞書院創辦人錢穆先生命名，改稱錢穆圖書館。',
+    sc: '敬业馆以新亚书院创办人钱穆先生命名，改称钱穆图书馆。',
+    en: 'The library was renamed in honour of New Asia College founder Ch’ien Mu.',
+    url: 'https://www.lib.cuhk.edu.hk/tc/libraries/nal/nal50/', date: '1975'
+  },
+  {
+    code: 'N7', year: 1978, kind: '啟用', phase: 'open',
+    tc: '新亞學生宿舍學思樓啟用，同日開放的還有教職員聯誼會餐廳雲起軒。',
+    sc: '新亚学生宿舍学思楼启用，同日开放的还有教职员联谊会餐厅云起轩。',
+    en: 'Xuesi Hall opened to students on the same day as the staff restaurant Yun Chi Hsien.',
+    url: 'https://www.na.cuhk.edu.hk/new-asia-online-history-archives/memory-lanes/highlights-and-milestones/opening-of-xuesi-hall-and-yun-chi-hsien/', date: '1978-09-05'
+  },
+  {
+    code: 'H9', year: 1981, kind: '落成', phase: 'done',
+    tc: '大學演藝場地邵逸夫堂建成。',
+    sc: '大学演艺场地邵逸夫堂建成。',
+    en: 'Construction of Sir Run Run Shaw Hall, the University’s performing arts venue, was completed.',
+    url: 'https://www.srrsh.cuhk.edu.hk/zh/%E9%97%9C%E6%96%BC%E6%88%91%E5%80%91', date: '1981'
+  },
+  {
+    code: 'H9', year: 1981, kind: '啟用', phase: 'open',
+    tc: '邵逸夫堂於落成同年投入使用，校園添置了專業演出場地。',
+    sc: '邵逸夫堂于落成同年投入使用，校园添置了专业演出场地。',
+    en: 'Sir Run Run Shaw Hall opened in the year it was completed, bringing a professional stage to campus.',
+    url: 'https://www.srrsh.cuhk.edu.hk/zh/%E9%97%9C%E6%96%BC%E6%88%91%E5%80%91', date: '1981'
+  },
+  {
+    code: 'U8', year: 1986, kind: '啟用', phase: 'open',
+    tc: '恒生樓於五月啟用。宿舍位於聯合書院本部與士林路之間。',
+    sc: '恒生楼于五月启用。宿舍位于联合书院本部与士林路之间。',
+    en: 'Hang Seng Hall opened in May between the main grounds of United College and Residence Road.',
+    url: 'https://www.uc.cuhk.edu.hk/tc/student-hostels/hang-seng-hall/', date: '1986'
+  },
+  {
+    code: 'S3', year: 1989, kind: '落成', phase: 'done',
+    tc: '逸夫書院行政樓文瀾堂於十月落成，書院行政單位隨後遷入新址。',
+    sc: '逸夫书院行政楼文澜堂于十月落成，书院行政单位随后迁入新址。',
+    en: 'Shaw College’s administration building, Wen Lan Tang, was completed in October. The College offices moved to the new site.',
+    url: 'https://www.iso.cuhk.edu.hk/images/publication/archive/calendar/1997-1998/pdf/1997-1998_tc.pdf#page=72', date: '1989'
+  },
+  {
+    code: 'N3', year: 1994, kind: '加建', phase: 'works',
+    tc: '錢穆圖書館二樓加建工程完成，增加二百五十平方米，新聞與傳播學院同年遷入二樓。',
+    sc: '钱穆图书馆二楼加建工程完成，增加二百五十平方米，新闻与传播学院同年迁入二楼。',
+    en: 'A second-floor extension added 250 m² to the library. The School of Journalism and Communication moved onto that floor the same year.',
+    url: 'https://www.lib.cuhk.edu.hk/tc/libraries/nal/nal50/', date: '1994'
+  },
+  {
+    code: 'N9', year: 2001, kind: '平頂禮', phase: 'ceremony',
+    tc: '新亞書院為在建的紫霞樓舉行平頂儀式。',
+    sc: '新亚书院为在建的紫霞楼举行平顶仪式。',
+    en: 'New Asia College held a topping-out ceremony for Daisy Li Hall.',
+    url: 'https://www.na.cuhk.edu.hk/new-asia-online-history-archives/memory-lanes/highlights-and-milestones/topping-out-ceremony-of-daisy-lee-hall/?lang=zh-hant', date: '2001-09-04'
+  },
+  {
+    code: 'N8', year: 2002, kind: '天橋竣工', phase: 'works',
+    tc: '連接新亞志文樓和紫霞樓的行人天橋於八月底完工。',
+    sc: '连接新亚志文楼和紫霞楼的行人天桥于八月底完工。',
+    en: 'The footbridge linking Grace Tien Hall and Daisy Li Hall was completed in late August.',
+    url: 'https://www.iso.cuhk.edu.hk/images/publication/archive/annual-report/2002-2003/pdf/2002-2003.pdf#page=102', date: '2002'
+  },
+  {
+    code: 'N9', year: 2002, kind: '天橋竣工', phase: 'works',
+    tc: '連接新亞志文樓和紫霞樓的行人天橋於八月底完工。',
+    sc: '连接新亚志文楼和紫霞楼的行人天桥于八月底完工。',
+    en: 'The footbridge linking Grace Tien Hall and Daisy Li Hall was completed in late August.',
+    url: 'https://www.iso.cuhk.edu.hk/images/publication/archive/annual-report/2002-2003/pdf/2002-2003.pdf#page=102', date: '2002'
+  },
+  {
+    code: 'N9', year: 2003, kind: '開幕', phase: 'ceremony',
+    tc: '新亞書院為紫霞樓及地下的周君廉堂舉行開幕典禮。',
+    sc: '新亚书院为紫霞楼及地下的周君廉堂举行开幕典礼。',
+    en: 'New Asia College held opening ceremonies for Daisy Li Hall and its ground-floor lounge.',
+    url: 'https://www.na.cuhk.edu.hk/new-asia-online-history-archives/memory-lanes/highlights-and-milestones/opening-of-daisy-lee-hall-and-chow-kwen-lim-lounge/', date: '2003-02-14'
+  },
+  {
+    code: 'N3', year: 2004, kind: '翻新', phase: 'works',
+    tc: '錢穆圖書館翻新後，閣樓及二樓設有展覽空間，二樓增設室外閱讀區。',
+    sc: '钱穆图书馆翻新后，阁楼及二楼设有展览空间，二楼增设室外阅读区。',
+    en: 'Refurbishment added exhibition spaces on the mezzanine and second floor, as well as an outdoor reading area on the second floor.',
+    url: 'https://www.lib.cuhk.edu.hk/tc/libraries/nal/nal50/', date: '2004'
+  },
+  {
+    code: 'N4', year: 2005, kind: '冠名典禮', phase: 'ceremony',
+    tc: '新亞書院在樂群館舉行梁雄姬樓冠名典禮。',
+    sc: '新亚书院在乐群馆举行梁雄姬楼冠名典礼。',
+    en: 'New Asia College held the naming ceremony for the Leung Hung Kee Building at the Staff Student Centre.',
+    url: 'https://www.na.cuhk.edu.hk/new-asia-online-history-archives/memory-lanes/highlights-and-milestones/naming-ceremony-of-the-leung-hung-kee-building/?lang=zh-hant', date: '2005-12-08'
+  },
+  {
+    code: 'N3', year: 2015, kind: '翻新', phase: 'works',
+    tc: '暑期翻新後，地下增設學習空間，二樓藝術書籍改用密集書架。',
+    sc: '暑期翻新后，地下增设学习空间，二楼艺术书籍改用密集书架。',
+    en: 'Summer renovations added a ground-floor study space and compact shelving for art books on the second floor.',
+    url: 'https://www.lib.cuhk.edu.hk/tc/libraries/nal/nal50/', date: '2015'
+  },
+  {
+    code: 'N3', year: 2023, kind: '維修', phase: 'works',
+    tc: '暑假期間更換地板和展覽場地的展板，並改善天台。',
+    sc: '暑假期间更换地板和展览场地的展板，并改善天台。',
+    en: 'Summer works replaced flooring and exhibition panels and improved the rooftop.',
+    url: 'https://www.lib.cuhk.edu.hk/wp-content/uploads/2024/03/Annual_Report_tc_22-23.pdf#page=15', date: '2023'
+  },
+  {
+    code: 'C11', year: 2023, kind: '翻新', phase: 'works',
+    tc: '崇基牟路思怡圖書館於五月至八月翻新戶外閱讀區。',
+    sc: '崇基牟路思怡图书馆于五月至八月翻新户外阅读区。',
+    en: 'The Elisabeth Luce Moore Library’s outdoor reading area was refurbished from May to August.',
+    url: 'https://www.lib.cuhk.edu.hk/wp-content/uploads/2024/03/Annual_Report_tc_22-23.pdf#page=15', date: '2023'
+  },
+  {
+    code: 'U1', year: 2025, kind: '改建', phase: 'works',
+    tc: '三月，曾肇添樓四樓的蔡冠深通識資源教育中心改建為學生活動空間，命名為蔡冠深L+。',
+    sc: '三月，曾肇添楼四楼的蔡冠深通识资源教育中心改建为学生活动空间，命名为蔡冠深L+。',
+    en: 'In March, the fourth-floor general education resource centre in Tsang Shiu Tim Building was converted into a student activity space.',
+    url: 'https://www.uc.cuhk.edu.hk/tc/70th-anniversary/milestones/', date: '2025'
+  },
+  {
+    code: 'S7', year: 2026, kind: '落成', phase: 'done',
+    tc: '逸華樓於第二季落成，設有五層宿舍房間，共提供三百個宿位。',
+    sc: '逸华楼于第二季度落成，设有五层宿舍房间，共提供三百个宿位。',
+    en: 'Mona Shaw Hall was completed in the second quarter, with five floors of student rooms and 300 hostel places.',
+    url: 'https://www.shaw.cuhk.edu.hk/zh/content/introduction', date: '2026'
+  },
+  {
+    code: 'N9', year: 2002, kind: '落成', phase: 'done',
+    tc: '新亞書院院訊記載紫霞樓於這一年落成，與大學同期英文年報相符。',
+    sc: '新亚书院院讯记载紫霞楼于这一年落成，与大学同期英文年报相符。',
+    en: 'New Asia College’s newsletter dates the completion of Daisy Li Hall to 2002, as does the University’s English annual report.',
+    url: 'https://www.na.cuhk.edu.hk/e_newsletter/professor-lam-hon-ming-awarded-appointment-as-choh-ming-li-professor-of-life-sciences/?cat=alumni-bonding&lang=zh-hant', date: '2002'
+  },
+  {
+    code: 'N9', year: 2002, kind: '啟用', phase: 'open',
+    tc: '據大學英文年報，紫霞樓於六月投入使用，提供三百個宿位。開幕典禮於翌年舉行。',
+    sc: '据大学英文年报，紫霞楼于六月投入使用，提供三百个宿位。开幕典礼于翌年举行。',
+    en: 'The University’s English annual report records that Daisy Li Hall entered service in June with 300 beds. The opening ceremony followed the next year.',
+    url: 'https://www.iso.cuhk.edu.hk/images/publication/archive/annual-report/2001-2002/pdf/2001-2002.pdf#page=81', date: '2002'
+  }
+];
+;
+
+// --- atlas-chronology.js ---
+// Curated supplements live outside the generated workbook. Facts are keyed
+// to one site and one phase. Do not infer a building date from bridge works.
+(()=>{
+  'use strict';
+  const {records,meta}=window.buildingEvidence;
+  const extra=window.atlasAdditionalEvents.concat([
+    {code:'H1A',year:1973,phase:'done',kind:'泳池落成',date:'1973',
+      tc:'校刊記載泳池已竣工，當時尚待開放。',sc:'校刊记载泳池已竣工，当时尚待开放。',
+      en:'The University Bulletin reported the pool complete, awaiting opening.',
+      url:'https://www.iso.cuhk.edu.hk/images/publication/archive/bulletin/1973v9_08/pdf/bulletin_1973v9_08.pdf#page=3'},
+    {code:'H1',year:2000,phase:'works',kind:'前地改建',date:'2000',
+      tc:'范克廉樓前的停車場改為文化廣場。',sc:'范克廉楼前的停车场改为文化广场。',
+      en:'The car park in front of the Benjamin Franklin Centre became the Cultural Square.',
+      url:'https://www.iso.cuhk.edu.hk/images/publication/archive/newsletter/414/pdf/NSL414.pdf#page=9'},
+    {code:'H3',year:1987,phase:'record',kind:'雕塑揭幕',date:'1987-12',
+      tc:'朱銘的《門》在圖書館前揭幕，後改稱《仲門》。',sc:'朱铭的《门》在图书馆前揭幕，后改称《仲门》。',
+      en:'Ju Ming’s sculpture was unveiled in the library square and later named Gate of Wisdom.',
+      url:'https://www.lib.cuhk.edu.hk/en/libraries/ul/ul50/gallery-1980s/'}
+  ]);
+  const words={
+    '泳池落成':['泳池落成','Pool completed'],'前地改建':['前地改建','Forecourt conversion'],'雕塑揭幕':['雕塑揭幕','Sculpture unveiled'],
+    '宿舍落成':['宿舍落成','Hostel completed'],'重修及改建':['重修及改建','Renovation and conversion'],
+    '改建完成':['改建完成','Conversion completed'],'天橋竣工':['天桥竣工','Footbridge completed'],
+    '簽訂建築合約':['签订建筑合约','Construction contract signed'],'平頂禮':['平顶礼','Topping out'],
+    '冠名典禮':['冠名典礼','Naming ceremony'],'維修':['维修','Repairs'],'加建':['加建','Addition'],
+    '奠基':['奠基','Foundation stone laid'],'啟用':['启用','Opening'],'改建':['改建','Conversion'],
+    '落成':['落成','Completion'],'翻新':['翻新','Renovation'],'命名':['命名','Naming'],
+    '遷入':['迁入','Move-in'],'開幕':['开幕','Inauguration']
+  };
+  // New Asia's retrospective timeline lists 2003. The contemporary annual
+  // report and a second college account document completion in 2002.
+  const hall=records.b90,conflict=hall.events.find(e=>e[0]===2003&&e[1]==='落成');
+  if(conflict&&hall.code==='N9'&&extra.some(e=>e.code==='N9'&&e.year===2002&&e.phase==='done')){
+    conflict[1]='院史異文';
+    conflict[2]='新亞院史列作2003年建成，與年報及書院通訊所載的2002年有別。2003年另有開幕紀錄。';
+    conflict[5]='record';
+    hall.phases.done=hall.phases.done.filter(y=>y!==2003);
+    hall.phases.record.push(2003);hall.done='';hall.seen=2002;
+    if(typeof atlasTranslations==='object'){
+      atlasTranslations['zh-Hans'][conflict[1]]='院史异文';
+      atlasTranslations.en[conflict[1]]='Conflicting date';
+      atlasTranslations['zh-Hans'][conflict[2]]='新亚院史列作2003年建成，与年报及书院通讯所载的2002年有别。2003年另有开幕记录。';
+      atlasTranslations.en[conflict[2]]='The college timeline gives 2003. The annual report and college newsletter give 2002. A separate inauguration is recorded in 2003.';
+    }
+  }
+  const add=(list,x)=>{if(!list.includes(x))list.push(x)};
+  for(const {code,year,phase,kind,tc,sc,en,url,date} of extra){
+    const sites=atlasData.buildings.filter(b=>b.code===code);
+    const r=records[sites[0]?.id];
+    if(sites.length!==1||!r||r.aliasOf||!r.phases[phase])throw Error('Ambiguous archive event '+code);
+    const rows=r.events??=[];
+    if(rows.some(e=>e[0]===year&&e[1]===kind&&e[3]===url))throw Error('Repeated event '+code);
+    rows.push([year,kind,tc,url,date,phase]);
+    rows.sort((a,b)=>a[0]-b[0]||Number(b[5]==='done')-Number(a[5]==='done'));
+    add(r.sources,url);
+    const years=r.phases[phase];add(years,year);years.sort((a,b)=>a-b);
+    r.gaps=r.gaps.filter(key=>key!==phase);
+    if(['start','done','open','works'].includes(phase)){
+      if(!r[phase])r[phase]=date;
+      else if(!r[phase].includes(String(year)))r[phase]+=' / '+date;
+      if(phase!=='works')r.basis='documented';
+      else if(r.basis!=='documented')r.basis='partial';
+    }
+    if(phase==='done'||phase==='open'){
+      const before=r.timelineYear;
+      if(!before||year<before||year===before&&(phase==='done'||r.timelineBasis!=='done')){
+        r.timelineBasis=phase;r.timelineYear=year;
+      }
+    }
+    if(phase==='done'&&r.phases.map.length&&r.phases.map[0]<years[0])r.mapPredatesCompletion=true;
+    if(typeof atlasTranslations==='object'){
+      atlasTranslations.en[tc]=en;atlasTranslations['zh-Hans'][tc]=sc;
+      const labels=words[kind];
+      if(labels){atlasTranslations.en[kind]??=labels[1];atlasTranslations['zh-Hans'][kind]??=labels[0]}
+    }
+  }
+  // An opening ceremony supports presence by the next map snapshot,
+  // without supplying either a completion date or an inauguration-day survey.
+  const pavilion=atlasData.buildings.find(b=>b.id==='cN7A');
+  if(records.cN7A.events.some(e=>e[0]===2003&&e[1]==='開幕'))pavilion.states[2005]??='visible';
+  const rows=Object.values(records).filter(r=>!r.aliasOf);
+  meta.supplement=extra.length;
+  meta.events=rows.reduce((sum,r)=>sum+(r.events?.length||0),0);
+  meta.newEvents+=extra.length;
+  meta.sourceCount=new Set(rows.flatMap(r=>r.sources)).size;
+  meta.timelineCount=rows.filter(r=>r.timelineYear).length;
+  for(const key of Object.keys(meta.phaseCount))meta.phaseCount[key]=rows.filter(r=>r.phases[key]?.length).length;
+  for(const key of Object.keys(meta.counts))meta.counts[key]=rows.filter(r=>r.basis===key).length;
+})();
+;
+
 // --- building-story.js ---
 'use strict';
 /* Story cards read the source table plus the per-building research supplement. */
@@ -3392,6 +3748,38 @@ async function campusBlock(meta,scene,onBytes,priority){
   if(data.byteLength!==meta.bytes)throw Error('Incomplete campus block');
   return unpackCampusBlock(data,scene);
 }
+// Re-expand positional and shading dictionaries in the exact original
+// triangle order. Preserve signed zero and every bit of the Float32 normals.
+function unpackAtlasSite(buffer,count){
+  const src=new Uint8Array(buffer),dv=new DataView(buffer);
+  const p=dv.getUint32(0,true),q=dv.getUint32(4,true);
+  if(!p||!q||p>count||q>count||8+12*p+20*q+8*count!==src.length)throw Error('Invalid site size');
+  let off=8;
+  function planes(n,w,delta){
+    const out=new Uint32Array(n*w);
+    for(let j=0;j<w;j++){
+      let v=0;
+      for(let i=j;i<out.length;i+=w){
+        const bits=src[off]|src[off+n]<<8|src[off+2*n]<<16|src[off+3*n]<<24;
+        out[i]=v=delta?(v+bits)>>>0:bits;off++;
+      }
+      off+=3*n;
+    }
+    return out;
+  }
+  const points=planes(p,3,true),appearance=planes(q,5,false);
+  const a=planes(count,1,true),b=planes(count,1,true);
+  const mesh=new Uint32Array(count*5),vectors=new Uint32Array(count*3);
+  for(let i=0;i<count;i++){
+    if(a[i]>=p||b[i]>=q)throw Error('Invalid site reference');
+    const x=a[i]*3,y=b[i]*5;
+    for(let j=0;j<3;j++){
+      mesh[i*5+j]=points[x+j];vectors[i*3+j]=appearance[y+j];
+    }
+    mesh[i*5+3]=appearance[y+3];mesh[i*5+4]=appearance[y+4];
+  }
+  return [mesh.buffer,vectors.buffer];
+}
 // Same partition as tools/export-film.py. The 86 m margin covers the
 // camera, high-resolution walking patch and the next step on a bend.
 function filmZones(core,x,y,margin=0){
@@ -3419,6 +3807,16 @@ function filmZones(core,x,y,margin=0){
 function filmDistance([lo,hi],[x,y]){
   return Math.hypot(Math.max(lo[0]-x,x-hi[0],0),Math.max(lo[1]-y,y-hi[1],0));
 }
+function filmBatchDistance(b,point,limit=Infinity){
+  let d=filmDistance(b.bounds,point);
+  if(!b.footprints||d>limit)return d;
+  d=Infinity;
+  for(const box of b.footprints){
+    d=Math.min(d,filmDistance(box,point));
+    if(!d)break;
+  }
+  return d;
+}
 // Cache along-route distances per itinerary. Sampling every 12 metres also
 // covers long edges without requiring nodes at every façade.
 function filmCorridor(core,route){
@@ -3432,7 +3830,7 @@ function filmCorridor(core,route){
   for(const p of points)for(const i of filmZones(core,...p,12))zones.add(i);
   for(const b of core.batches)if(b.building){
     let d=Infinity;
-    for(const p of points)d=Math.min(d,filmDistance(b.bounds,p));
+    for(const p of points)d=Math.min(d,filmBatchDistance(b,p,d));
     distances.set(b,d);
   }
   return {route,zones,distances,points};
@@ -3783,6 +4181,7 @@ function createFilmTextures(gl,canvas,schedule,report){
         continue;
       }
       const priority=b.rank;
+      if(cam.waiting&&priority>=300)continue;
       if((!b.inView||cam.waiting)&&priority>=1000){
         // The complete first pass is resident for fast turns. Do not
         // saturate a phone connection with HD files behind the camera.
@@ -3882,11 +4281,12 @@ async function atlasDownload(url,progress,priority){
 }
 // Real Blender meshes in the existing Atlas frame (east, south, mPD).
 // Shoreline and bridge geometry is already present in the native export.
-async function createBlenderLayer(gl,shader,progress,regionInfo) {
+async function createBlenderLayer(gl,shader,progress,regionInfo,deferred=false) {
   if(typeof DecompressionStream==='undefined')return null;
   const src='blender/';
   const manifest=async file=>JSON.parse(new TextDecoder().decode(await atlasBytes(src+file)));
-  const meta=await manifest('native/manifest.json?v=original'),region=regionInfo;
+  const [meta,packed]=await Promise.all([manifest('native/manifest.json?v=original'),
+    manifest('native/packed.json?v=1').catch(()=>null)]),region=regionInfo;
   if(meta.stride!==20||meta.version!==1)throw Error('Blender asset version');
   const p=gl.createProgram();
   gl.attachShader(p,shader(gl.VERTEX_SHADER,`#version 300 es
@@ -3983,7 +4383,20 @@ async function createBlenderLayer(gl,shader,progress,regionInfo) {
       if(bytes.byteLength!==desc.bytes)throw Error('Incomplete '+desc.file);
       return bytes;
     }
-    const [bytes,vectors]=await Promise.all([fetchStream(g,0),normal&&fetchStream(normal,1)]);
+    const block=packed?.[g.id];
+    let data;
+    if(block&&normal&&block.mesh===g.sha256&&block.vectors===normal.sha256){
+      try{
+        const buf=await filmInflate(await atlasBytes(src+block.file));
+        if(globalThis.crypto?.subtle){
+          const digest=await crypto.subtle.digest('SHA-256',buf);
+          if(Array.from(new Uint8Array(digest),x=>x.toString(16).padStart(2,'0')).join('')!==block.digest)throw Error('Site hash');
+        }
+        data=unpackAtlasSite(buf,g.vertices);
+        progress?.(g.id,total,total);
+      }catch(e){console.warn('Using original landmark files',e)}
+    }
+    const [bytes,vectors]=data||await Promise.all([fetchStream(g,0),normal&&fetchStream(normal,1)]);
     if(g.bytes!==g.vertices*20||g.vertices%3||(normal&&normal.bytes!==g.vertices*12)||
       (meta.materialSlotOffset===19&&!normal))throw Error('Invalid Blender layout '+g.id);
     if(!load.ubo){
@@ -4018,21 +4431,93 @@ async function createBlenderLayer(gl,shader,progress,regionInfo) {
     gl.bindVertexArray(null);
     groups.set(g.id,{...g,vao});
   }
-  const result=await Promise.allSettled(meta.groups.map(load));
-  for(const r of result)if(r.status==='rejected')console.warn('Blender',r.reason);
+  // A historic visit may need only the square. Returning to the present
+  // reuses its VAO, shader and material table, and adds the other sites.
+  const pending=new Map();
+  function request(id){
+    if(!pending.has(id)){
+      const g=meta.groups.find(m=>m.id===id);
+      if(!g)throw Error('Unknown site '+id);
+      pending.set(id,load(g).catch(e=>{pending.delete(id);throw e}));
+    }
+    return pending.get(id);
+  }
+  async function all(){
+    const result=await Promise.allSettled(meta.groups.map(g=>request(g.id)));
+    for(const r of result)if(r.status==='rejected')console.warn('Blender',r.reason);
+  }
+  if(!deferred)await all();
   function drawGeometry(){
     for(const b of groups.values()){
       gl.bindVertexArray(b.vao);gl.drawArrays(gl.TRIANGLES,0,b.vertices);
     }
   }
-  function draw(matrix,cam,nature,lit){
+  // Only dated objects, never the rest of the modern plaza or planting.
+  // The gate was unveiled in December 1987 (UL50, 1980s gallery). N7A
+  // opened on 12 Dec 2003. H4/H6/H7 use their own atlas records.
+  function drawPeriod(period){
+    const names=[];
+    const render=(year,ids)=>{
+      const hits=[];
+      for(const id of ['mall','harmony']){
+        const g=groups.get(id);if(!g)continue;
+        gl.bindVertexArray(g.vao);
+        for(const r of g.ranges){
+          const code=r.name.match(/· (H[467]) \//)?.[1];
+          let tag;
+          if(code&&ids.has({H4:'b7',H6:'b11',H7:'b12'}[code]))tag=code;
+          // The sculpture rests on the stepped base at 101.22 mPD. Draw
+          // the complete modern support as context, not as a date for the paving.
+          if(year>=1987&&/Gate of Wisdom|The Beacon|Library Square/.test(r.name))tag='Gate';
+          if(id==='harmony'&&year>=2003&&/^N7A [|] 0[1-8]/.test(r.name))tag='N7A';
+          if(!tag)continue;
+          if(!hits.includes(tag))hits.push(tag);
+          gl.drawArrays(gl.TRIANGLES,r.firstTriangle*3,r.triangles*3);
+        }
+      }
+      names.push(hits.join(','));
+    };
+    if(period.leftIds){
+      const edge=Math.round(gl.drawingBufferWidth*period.split);
+      gl.enable(gl.SCISSOR_TEST);
+      gl.scissor(0,0,edge,gl.drawingBufferHeight);
+      render(period.leftYear,period.leftIds);
+      gl.scissor(edge,0,gl.drawingBufferWidth-edge,gl.drawingBufferHeight);
+    }
+    render(period.year,period.ids);
+    gl.disable(gl.SCISSOR_TEST);
+    return names.join('|');
+  }
+  function draw(matrix,cam,nature,lit,period){
     if(!groups.size)return;
     gl.useProgram(p);if(nature)nature.setEnv(p,cam);
     gl.uniform1i(gl.getUniformLocation(p,'shadowMap'),2);
     gl.uniformMatrix4fv(vp,false,matrix);gl.uniform1i(lighting,lit);
-    gl.disable(gl.STENCIL_TEST);drawGeometry();gl.enable(gl.STENCIL_TEST);
+    gl.disable(gl.STENCIL_TEST);
+    if(period)return drawPeriod(period);
+    drawGeometry();gl.enable(gl.STENCIL_TEST);
   }
-  return {draw,drawGeometry,region,ids:[...groups.keys()].sort(),has:id=>groups.has(id)};
+  return {draw,drawGeometry,region,request,all,get ids(){return [...groups.keys()].sort()},has:id=>groups.has(id)};
+}
+;
+
+// --- atlas-n3.js ---
+// N3 before the 1993–94 extension. Original lower wall triangle ranges.
+// The flat roof is an interpretation along the existing wall joint, not a surveyed roof.
+// https://www.lib.cuhk.edu.hk/en/libraries/nal/nal50/gallery-1990s/
+// https://alumni.com.cuhk.edu.hk/e-news/wu/
+const atlasN3Early={ranges:{"304":[[1074,1081],[1098,1147],[1217,1223]],"305":[],"306":[[4,6]]},cap:[955.385986328125,774.6480712890625,150.33700561523438,986.963623046875,774.7133178710938,150.33700561523438,986.9063110351562,805.8558959960938,150.33700561523438,955.385986328125,774.6480712890625,150.33700561523438,986.9063110351562,805.8558959960938,150.33700561523438,955.2664184570312,805.5816040039062,150.33700561523438]};
+
+// Apply solely to snapshots preceding the 1993–94 addition. For modern
+// visits the original VAOs are drawn without a second pass or any edits.
+function earlyLibraryRoof(gl){
+  const vao=gl.createVertexArray();
+  gl.bindVertexArray(vao);
+  gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());
+  gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(atlasN3Early.cap),gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(0);
+  gl.vertexAttribPointer(0,3,gl.FLOAT,false,12,0);
+  return vao;
 }
 ;
 
@@ -4195,7 +4680,7 @@ void main(){float d=clamp((world.z+50.)/600.,0.,1.)*16777215.;c=vec4(floor(d/655
   const uniforms=(p,keys)=>Object.fromEntries(keys.split(' ').map(n=>[n,gl.getUniformLocation(p,n)]));
   let stage='idle',core=null,revision=0,resume=null,paused=null;
   async function visibleAgain(){while(paused)await paused}
-  let index=null,corridor=null,wake,zoneOrder=[],rankedAt=-Infinity,previousYear,rankTimer=0,pose;
+  let hasFocus=false,index=null,corridor=null,wake,zoneOrder=[],rankedAt=-Infinity,previousYear,rankTimer=0,pose;
   const installed=new Set(),zones=new Set(),linked=new Map(),records=new Set(),shared=new Set();
   let surface=null,flightRequest=null,flightMap=null,clearance=false,focusCell=null;
   const noPath=[];
@@ -4228,7 +4713,7 @@ void main(){float d=clamp((world.z+50.)/600.,0.,1.)*16777215.;c=vec4(floor(d/655
     const floorReady=surface?surface.cells.every(c=>zones.has(c.key)||filmDistance(c.bounds,[x,y])>86):
       filmZones(core,x,y,86).every(i=>zones.has(i));
     return stage==='campus'||(floorReady&&
-      core.batches.every((b,id)=>!b.building||installed.has(id)||filmDistance(b.bounds,[x,y])>86));
+      core.batches.every((b,id)=>!b.building||installed.has(id)||filmBatchDistance(b,[x,y],86)>86));
   }
   function periodModels(period){
     const version=period.key??period.year;
@@ -4256,15 +4741,15 @@ void main(){float d=clamp((world.z+50.)/600.,0.,1.)*16777215.;c=vec4(floor(d/655
     const user=intent(),now=performance.now(),flight=flightRequest!==null;
     const route=flight?noPath:user.route,focus=flight?null:user.focus;
     // Also handle a final drag/zoom event inside the throttle interval.
-    const key=[...m,scale,focus?.[0],focus?.[1],period.next!=null].join(',');
+    const key=[...m,scale,cam.persp,focus?.[0],focus?.[1],period.next!=null].join(',');
     if(corridor?.route===route&&rankedAt!==-Infinity){
       if(key===pose)return;
-      if(now-rankedAt<175){
+      if(hasFocus===!!focus&&now-rankedAt<175){
         if(!rankTimer)rankTimer=setTimeout(()=>{rankTimer=0;schedule()},180-(now-rankedAt));
         return;
       }
     }
-    pose=key;
+    hasFocus=!!focus;pose=key;
     cam.waiting=!!focus&&!cam.persp||flight&&!cam.persp;
     rankedAt=now;
     if(corridor?.route!==route)corridor=filmCorridor(core,route);
@@ -4299,12 +4784,12 @@ void main(){float d=clamp((world.z+50.)/600.,0.,1.)*16777215.;c=vec4(floor(d/655
       if(!b.building){b.rank=period.current?4000:Infinity;continue}
       b.next=period.next&&b.inView&&linked.get(b)?.owners.some(id=>period.next.has(id));
       if(!period.current&&!linked.get(b)?.show){b.rank=Infinity;continue}
-      const d=filmDistance(b.bounds,point),road=corridor.distances.get(b);
+      const d=filmBatchDistance(b,point),road=corridor.distances.get(b);
       // Prioritise a façade filling the foreground even while the camera
       // is looking across the valley at a much more distant target.
       const eye=flight&&cam.persp&&b.inView?filmDistance(b.bounds,cam.eye):Infinity;
       const front=eye<210?eye*.6:Infinity;
-      b.rank=front<Infinity?Math.min(front,d):d<radius&&(b.inView||focus||flight)?d:road<58?300+road+Math.min(d*.2,480):
+      b.rank=front<Infinity?Math.min(front,d):d<=radius&&(b.inView||focus||flight)?d:road<58?300+road+Math.min(d*.2,480):
         b.inView?1000+Math.min(d,1900):5000+d;
     }
     canvas.dataset.focus=point.slice(0,2).map(Math.round).join(',');
@@ -4333,13 +4818,13 @@ void main(){float d=clamp((world.z+50.)/600.,0.,1.)*16777215.;c=vec4(floor(d/655
         }
         const tiles=batch.family===3&&!batch.water?filmRegionRanges(xyz,raw):null;
         const i=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,i);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,tiles?.ordered||raw,gl.STATIC_DRAW);
-        engine.batches.push({...batch,model:linked.get(batch),indices:raw.length,vao,ranges:tiles?.ranges,
+        engine.batches.push({...batch,id,model:linked.get(batch),indices:raw.length,vao,ranges:tiles?.ranges,
           bounds:cell?.bounds||batch.bounds,uv:cell?.uv,buffers:cell?[v,i]:null});
         if(batch.family===0&&groundRef)collectGround(xyz,raw);
       }
     }
     engine.batches.sort((a,b)=>a.family-b.family);
-    if(engine.batches.length)engine.textures.cellReady();
+    if(engine.batches.length&&!reserving)engine.textures.cellReady();
     if(next==='region')regionReady=true;
     else{
       const first=stage==='index';
@@ -4363,6 +4848,18 @@ void main(){float d=clamp((world.z+50.)/600.,0.,1.)*16777215.;c=vec4(floor(d/655
     canvas.dataset.trees=String(nature.treeCount);
     canvas.dataset.triangles=String(engine.batches.reduce((s,b)=>s+b.indices/3,0));
   }
+  let reserving=false,siteLayer;
+  const archived=new Set();
+  function historicSites(period){
+    const year=Math.max(period.leftYear||0,period.year);
+    for(const [id,from] of [['mall',1970],['harmony',2003]]){
+      if(year<from||archived.has(id)||blender.has?.(id))continue;
+      archived.add(id);
+      siteLayer().then(layer=>layer.request(id)).then(()=>{
+        completeInfo();schedule();
+      }).catch(e=>{canvas.dataset.landmarks='failed';console.warn('Historical site',id,e)});
+    }
+  }
   async function init(){
     let startRest;
     const background=new Promise(resolve=>{startRest=resolve});
@@ -4371,7 +4868,7 @@ void main(){float d=clamp((world.z+50.)/600.,0.,1.)*16777215.;c=vec4(floor(d/655
     if(typeof DecompressionStream==='undefined')throw Error('gzip unavailable');
     const manifest=async name=>JSON.parse(new TextDecoder().decode(await atlasBytes('stream/'+name,null,'high')));
     const levels=manifest('mips/index.json?v=747b944f').catch(()=>null);
-    const scene=Promise.all([manifest('film.json?v=2'),manifest('priority/index.json?v=2').catch(()=>null),
+    const scene=Promise.all([manifest('film.json?v=2'),manifest('priority/index.json?v=3').catch(()=>null),
       manifest('surface/index.json?v=1').catch(()=>null)]);
     const prog=program(vertex,fragment);
     depthProgram=program(orthoVertex,depthFragment);
@@ -4406,6 +4903,7 @@ precision highp float;out vec4 o;void main(){o=vec4(1.);}`);
     if(index?.source!==core.sourceSHA256){index=null;canvas.dataset.archive='failed'}
     if(index){
       textures.group(index,core);
+      for(const [i,boxes] of Object.entries(index.footprints||{}))core.batches[i].footprints=boxes;
       for(const model of index.models){
         for(const id of model.ids)linked.set(core.batches[id],model);
         for(const id of model.owners){
@@ -4430,6 +4928,8 @@ precision highp float;out vec4 o;void main(){o=vec4(1.);}`);
     const region={cameras:core.cameras};
     Object.defineProperty(region,'trees',{get:()=>forest?.trees||[]});
     blender={region,ids:[],draw(){},drawGeometry(){}};
+    let modelLayer;
+    siteLayer=()=>modelLayer??=createBlenderLayer(gl,shader,null,region,true).then(b=>blender=b);
     stage='index';
     // A cold link may arrive before layout or before the history script.
     while(!frame||paused){
@@ -4438,6 +4938,26 @@ precision highp float;out vec4 o;void main(){o=vec4(1.);}`);
     }
     paint();
     const queue=index?.grid.slice()||[];
+    // A cold walk needs *all* intersecting ground and building cells. Keep
+    // the first request window free of unrelated roads, trees and imagery.
+    const origin=surface&&frame.period.current&&intent().focus;
+    const rank=c=>Math.min(...c.ids.map(i=>core.batches[i].rank));
+    const urgent=new Set(origin?[...queue.filter(c=>rank(c)<=86),...surface.cells.filter(c=>c.rank<=86)]:[]);
+    reserving=urgent.size>0;
+    const reserved=cell=>reserving&&urgent.has(cell);
+    let release,timer;
+    const opened=new Promise(resolve=>{release=resolve});
+    function resumeRest(){
+      clearTimeout(timer);reserving=false;release();
+      if(engine.batches.length)textures.cellReady();
+    }
+    function done(cell){
+      if(reserving&&urgent.delete(cell)&&!urgent.size)resumeRest();
+    }
+    if(!reserving)resumeRest();
+    else timer=setTimeout(resumeRest,6500);
+    const order=(a,b)=>Number(reserved(b))-Number(reserved(a));
+    const buildingOrder=(a,b)=>order(a,b)||rank(a)-rank(b)||a.size-b.size;
     // Once streaming today's ground, drain all its building packs even if
     // the user scrolls back in time. Historical rendering still filters them.
     let completeCampus=false;
@@ -4445,10 +4965,10 @@ precision highp float;out vec4 o;void main(){o=vec4(1.);}`);
       while(queue.length){
         if(paused)await visibleAgain();
         if(!queue.length)break;
-        const rank=c=>Math.min(...c.ids.map(i=>core.batches[i].rank));
-        queue.sort((a,b)=>rank(a)-rank(b)||a.size-b.size);
+        queue.sort(buildingOrder);
+        if(reserving&&!reserved(queue[0])){await opened;continue}
         const cell=queue.shift();
-        if(cell.ids.every(i=>installed.has(i)))continue;
+        if(cell.ids.every(i=>installed.has(i))){done(cell);continue}
         if(rank(cell)===Infinity&&!completeCampus){
           queue.unshift(cell);return;
         }
@@ -4464,6 +4984,7 @@ precision highp float;out vec4 o;void main(){o=vec4(1.);}`);
         }
         if(paused)await visibleAgain();
         if(cell.ids.some(i=>!installed.has(i)))install([{rows}],'models');
+        done(cell);
       }
     }
     const loadCells=()=>Promise.all([worker(),worker(),worker()]);
@@ -4479,17 +5000,18 @@ precision highp float;out vec4 o;void main(){o=vec4(1.);}`);
       workers=loadCells();
     }
     completeCampus=true;
-    const backdrop=createFilmForest(gl,shader,()=>{completeInfo();schedule()},background).then(value=>{
+    const backdrop=opened.then(()=>createFilmForest(gl,shader,()=>{completeInfo();schedule()},background)).then(value=>{
       forest=value;nature.useForest(forest);
       forest.complete=forest.complete.catch(e=>optional('forest',e));
       canvas.dataset.forest='ready';return forest;
     }).catch(e=>optional('forest',e));
-    const roads=typeof createPaving==='function'?createPaving(gl,prog,schedule,background).then(p=>{
+    const roads=typeof createPaving==='function'?opened.then(()=>createPaving(gl,prog,schedule,background)).then(p=>{
       paving=p;canvas.dataset.paving='ready';
       p.ready=p.ready?.catch(e=>optional('paving',e));schedule();return p;
     }).catch(e=>optional('paving',e)):null;
     function startLandmarks(){
-      return createBlenderLayer(gl,shader,null,region).then(b=>{
+      return siteLayer().then(async b=>{
+      await b.all();
       blender=b;if(b.ids.length!==3)canvas.dataset.landmarks='failed';nature.markShadowDirty();completeInfo();schedule();return b;
     }).catch(e=>optional('landmarks',e));
     }
@@ -4505,14 +5027,15 @@ precision highp float;out vec4 o;void main(){o=vec4(1.);}`);
         let key,area;
         if(surface){
           if(!queueGround.length)return;
-          queueGround.sort((a,b)=>a.rank-b.rank||a.size-b.size);
+          queueGround.sort((a,b)=>order(a,b)||a.rank-b.rank||a.size-b.size);
+          if(reserving&&!reserved(queueGround[0])){await opened;continue}
           const cell=queueGround.shift();key=cell.key;
           const i=surface.cells.indexOf(cell);
           try{
             area=await decoder.load(cell,n=>progress(i,n),cell.rank<200?'high':cell.rank<1000?'auto':'low');
             area.cell=cell;
           }catch(e){
-            console.warn('Reloading original terrain',e);retryOriginal=true;return;
+            console.warn('Reloading original terrain',e);retryOriginal=true;resumeRest();return;
           }
         }else{
           if(!pendingZones.size)return;
@@ -4523,18 +5046,19 @@ precision highp float;out vec4 o;void main(){o=vec4(1.);}`);
         if(paused)await visibleAgain();
         zones.add(key);canvas.dataset.zones=[...zones].join(',');
         install([area],'ground');
-        if(zones.size===1){
+        done(area.cell);
+        if(zones.size===1)opened.then(()=>{
           startRest();loadSurvey().catch(e=>optional('survey',e));
-          if(flightRequest!==null)landmarks=startLandmarks();
-        }
-        if(surface&&zones.size===5)landmarks??=startLandmarks();
-        if(surface&&zones.size===14)regionData();
+          if(flightRequest!==null)landmarks??=startLandmarks();
+        });
+        if(surface&&zones.size===5)opened.then(()=>{landmarks??=startLandmarks()});
+        if(surface&&zones.size===8)opened.then(regionData);
         // Allow input and a frame between cached VAO uploads.
         if(surface)await new Promise(requestAnimationFrame);
       }
     }
     const jobs=[groundWorker()];
-    if(surface)jobs.push(groundWorker());
+    if(surface)jobs.push(groundWorker(),groundWorker(),groundWorker());
     await workers;
     if(queue.length)await loadCells();
     await Promise.all([...jobs,groundWorker(),backdrop,roads]);
@@ -4737,6 +5261,36 @@ precision highp float;out vec4 o;void main(){o=vec4(1.);}`);
       gl.uniform1i(u.regional,b.family===3);gl.uniform1i(u.water,!!b.water);gl.uniform1i(u.building,b.building);
       gl.uniform3fv(u.pigment,b.base);gl.uniform1f(u.roughness,b.roughness);
       gl.bindTexture(gl.TEXTURE_2D,tex||engine.textures.get({terrain:true}));
+      const early=history&&model?.model==='B395283134501063A1'&&atlasN3Early.ranges[b.id];
+      if(early&&(period.year<1994||period.leftYear<1994)){
+        const drawVersion=(year,offset,width)=>{
+          if(!width)return;
+          if(period.leftIds){
+            gl.enable(gl.SCISSOR_TEST);
+            gl.scissor(offset,0,width,canvas.height);
+          }else gl.disable(gl.SCISSOR_TEST);
+          gl.bindVertexArray(b.vao);
+          gl.uniform1i(u.textured,!!tex);
+          if(year>=1994){
+            gl.drawElements(gl.TRIANGLES,b.indices,gl.UNSIGNED_INT,0);
+            return;
+          }
+          for(const [start,end] of early)gl.drawElements(gl.TRIANGLES,(end-start)*3,gl.UNSIGNED_INT,start*12);
+          if(b.id===304){
+            engine.roof??=earlyLibraryRoof(gl);
+            gl.bindVertexArray(engine.roof);
+            gl.uniform1i(u.textured,false);
+            gl.uniform3fv(u.pigment,[.86,.813,.844]);
+            gl.vertexAttrib3f(2,0,0,1);
+            gl.drawArrays(gl.TRIANGLES,0,atlasN3Early.cap.length/3);
+            gl.uniform3fv(u.pigment,b.base);
+          }
+        };
+        const edge=period.leftIds?Math.round(canvas.width*period.split):0;
+        if(model.left)drawVersion(period.leftYear,0,edge);
+        if(model.right)drawVersion(period.year,edge,canvas.width-edge);
+        continue;
+      }
       if(period.leftIds){
         // Draw shared buildings once. The two years never use separate cameras.
         if(model.left===model.right)gl.disable(gl.SCISSOR_TEST);
@@ -4755,6 +5309,12 @@ precision highp float;out vec4 o;void main(){o=vec4(1.);}`);
     if(period.leftIds)gl.disable(gl.SCISSOR_TEST);
     canvas.dataset.pendingColour=String(pendingColour);canvas.dataset.growing=String(growing);canvas.dataset.shown=String(shown);
     if(growing)schedule();
+    if(history){
+      const phase=(year,ids)=>!ids.has('b84')?'absent':year<1994?'early':'extended';
+      canvas.dataset.n3=(period.leftIds?phase(period.leftYear,period.leftIds)+'|':'')+phase(period.year,period.ids);
+      historicSites(period);
+      canvas.dataset.datedSites=blender.draw(viewProj,cam,nature,false,period)||'';
+    }else{delete canvas.dataset.datedSites;delete canvas.dataset.n3}
     if(!history&&zones.size){
       blender?.draw(viewProj,cam,nature,true);
       nature.drawTrees(viewProj,cam);

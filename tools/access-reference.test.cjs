@@ -53,8 +53,27 @@ assert.ok(!buildings.PGH3?.some(r=>r.source==='lower'));
 for(const code of ['H4','H11','H27'])has(code,'central',code==='H27'?'G/F':'LG/F',/wheelchair/i);
 has('H21','lower','G/F',/wheelchair/);
 has('H30','newAsia','7/F',/New Asia/);
-has('H30','oldWalks','8/F',/differs/);
+has('H30','naDirections','7/F',/straight ahead/);
+has('H30','oldWalks','—',/8\/F.*7\/F/);
+// atlas-experience.js puts every non-dash floor into the public summary.
+assert.deepEqual([...new Set(buildings.H30.map(r=>r.floor))].sort(),['7/F','G/F','—']);
+for(const code of ['S6','S8'])has(code,'shawBlocks','—',/Footbridge.*unverified/);
+for(const code of ['C20','C21','C22','C24','C31'])has(code,'ccLifts','—',/no lift/);
+for(const code of ['C5','C23','C32','C34A','C34B'])has(code,'ccLifts','—',/hostel lift/);
+for(const code of ['PGH1','PGH2','PGH3','PGH4','PGH5','PGH6'])has(code,'pgRules','—',/visitor card/);
+for(const code of ['IH1','IH2','IH3','IH4','IH5'])has(code,'ihRules','—',/escort/);
+for(const code of ['PGH2','PGH3','IH4','IH5','S7','U9'])assert.ok(buildings[code].every(r=>r.floor==='—'),code);
 for(const code of ['C41A','C41B'])has(code,'bridge','—',/unverified/);
+for(const code of ['N5','N7','N8','N9','N12'])has(code,'naRules','—',/resident or staff/);
+for(const code of ['PGH4','PGH5','PGH6'])has(code,'pgLobbies','—',/lift lobbies/);
+has('H3B','libraryExams','—',/2026.*After Hours/);
+has('XSPORT','sport','—',/steps/);
+has('U9','ucWalk','—',/Door level unspecified/);
+for(const row of rows){
+  if(['naRules','shawRules','ccRules','pgRules','ihRules','ccLifts','pgLobbies'].includes(row.source)){
+    assert.equal(row.floor,'—',row.en);
+  }
+}
 has('U11','hostel','10/F',/bridge/);
 has('YS1','upper','UG/F',/East Wing/);
 for(const code of ['S1','S2','S6','S8'])assert.ok(buildings[code].some(r=>r.en.includes('Block unspecified')));

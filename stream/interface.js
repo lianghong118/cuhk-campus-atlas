@@ -3,7 +3,8 @@
 // --- access-reference.js ---
 // CUHK entrance references, checked 2026-12-13. Keys follow building-names.js.
 // These are dated observations, not routing edges, door coordinates or access grants.
-// A dash means no floor was specified. Keep separate sources and one-way instructions.
+// Only put supported levels in floor: the UI lists them in the building summary.
+// A dash also covers disputed levels and facility or access notes without a confirmed door.
 (function(){
   'use strict';
   const wacc='https://wacc.osa.cuhk.edu.hk/wp-content/uploads/SENS/';
@@ -27,6 +28,18 @@
     library:{url:'https://cloud.itsc.cuhk.edu.hk/enewsasp/app/article-details.aspx/97161EF1B3CA62048D487829F04F8C66/',title:'中大圖書館 CUHK Library · E-newsletter'},
     hoLift:{url:'https://www.cdo.cuhk.edu.hk/portfolio/accessibility-improvement-works-for-barrier-free-access-installation-of-lift-in-madam-s-h-ho-hall/',title:'校園發展處 CDO · Ho Hall lift · 2026'},
     lifts:{url:'https://www.cdo.cuhk.edu.hk/portfolio/accessibility-improvement-works-for-barrier-free-access/',title:'校園發展處 CDO · Lift works · 2022–23'},
+    naRules:{url:'https://www.na.cuhk.edu.hk/wp-content/uploads/2025/12/香港中文大學新亞書院學生宿舍章則-2025年5月修訂.pdf#page=1',title:'新亞書院 New Asia · 宿章 2.2.1'},
+    pgLobbies:{url:'https://www.pgh.cuhk.edu.hk/wp-content/uploads/documents/Declaration/Declaration-4-6.pdf#page=4',title:'研究生宿舍 PGH 4–6 · 2021/22'},
+    libraryExams:{url:'https://www.lib.cuhk.edu.hk/en/about/news/ls-exam-support/',title:'中大圖書館 Exam arrangements · 2026-12'},
+    naDirections:{url:'https://www.na.cuhk.edu.hk/access-to-new-asia/',title:'新亞書院 Access to New Asia · C'},
+    ucWalk:{url:'https://www.uc.cuhk.edu.hk/tc/story/new-buildings-unveil-where-sustainability-meets-innovation/',title:'聯合書院 United College · 蔡繼有宿舍'},
+    shawBlocks:{url:'https://www.shaw.cuhk.edu.hk/en/content/introduction',title:'逸夫書院 Shaw College · Hostels'},
+    shawRules:{url:'https://cuhk.edu.hk/shaw/hostel/files/regulations_chi.pdf#page=3',title:'逸夫書院 Shaw College · 訪客規則'},
+    ccLifts:{url:'https://ccc.cuhk.edu.hk/tc/content.php?wid=121',title:'崇基學院 Chung Chi · 宿舍設施'},
+    ccRules:{url:'https://www.ccc.cuhk.edu.hk/attachment/upload/files/Student%20Development/Hostels/PDF/Reg_Chi.pdf#page=1',title:'崇基學院 Chung Chi · 宿規 2.3.1'},
+    pgRules:{url:'https://www.pgh.cuhk.edu.hk/wp-content/uploads/documents/Hall-Regulations-2026-27.pdf#page=3',title:'研究生宿舍 PGH · 2026/27'},
+    ihRules:{url:'https://www.cuhk.edu.hk/osa/lces/HubsLibrary/IH_ResidentRegulations_2023Aug.pdf#page=2',title:'國際生舍堂 I-House · Art. 4.1'},
+    sport:{url:'https://infoday.cuhk.edu.hk/storage/files/List-of-easily-accessible-water-dispensers-in-CUHK.pdf#page=3',title:'中大資訊日 Info Day · 飲水機位置'},
     gates:{url:'https://www.oalglobal.cuhk.edu.hk/cuhkentrancemap/',title:'中大校門 CUHK Entrance Map'}
   };
   const buildings={};
@@ -62,7 +75,7 @@
   // https://www.ccc.cuhk.edu.hk/sc/content.php?wid=181
   add('C11','lower','LG/F','謝昭杰室正門','谢昭杰室正门','C.K. Tse Room main door');
   add('C11','lifts','—','校方記錄已改善升降機大堂，停層未列','校方记录已改善电梯大堂，停层未列','Lift lobby upgraded. Served floors unspecified');
-  add('C23','hoLift','G/F','客梯由地下至天台，宿舍通行權待核','客梯由地下至天台，宿舍通行权待核','Passenger lift from ground to roof. Check hostel access');
+  add('C23','hoLift','G/F','客梯由地下至天台，宿舍訪客安排另查','客梯由地下至天台，宿舍访客安排另查','Passenger lift from ground to roof. Check hostel access');
   entrance('C12','lower','G/F','1/F');
   entrance('C30','lower','G/F');
   for(const code of ['C32','C34A','C34B','C38','C39A','C39C'])main(code,'lower');
@@ -118,9 +131,10 @@
   add('H25','cse','5/F','天橋入口，從邵逸夫堂可循 W2 路線抵達','天桥入口，从邵逸夫堂可循 W2 路线抵达','Footbridge entrance via W2 from Sir Run Run Shaw Hall');
   add('H27','central','G/F','中文列側門，英文列後門。輪椅不能到 LG/F 太古堂 1、2','中文列侧门，英文列后门。轮椅不能到 LG/F 太古堂 1、2','Side (Chinese) or rear (English) door. No wheelchair route to LG/F SWH 1 or 2');
   entrance('H28','central','LG/F');
+  add('H30','naDirections','7/F','新亞書院指引由此層直行往書院','新亚书院指引由此层直行往书院','New Asia College directs walkers straight ahead from this level');
   add('H30','newAsia','7/F','新亞書院入口','新亚书院入口','New Asia College entrance');
   add('H30','asia','7/F','通訊記載乘升降機至此往新亞，舊圖標層有異','通讯记载乘电梯至此往新亚，旧图标层有异','Newsletter route by lift towards New Asia. Older map differs');
-  add('H30','oldWalks','8/F','舊圖標此層往新亞，與通訊的 7/F 不同，請核對現場指示','旧图标此层往新亚，与通讯的 7/F 不同，请核对现场指示','Earlier map differs from newsletter’s 7/F for New Asia. Check signs');
+  add('H30','oldWalks','—','舊圖標 8/F，現行書院指引為 7/F，未證實 8/F 有出口','旧图标 8/F，现行书院指引为 7/F，未证实 8/F 有出口','Old map says 8/F. College directions say 7/F. No 8/F exit verified');
   entrance('H32','central','G/F','9/F');
   add('H32','engineering','9/F','舊記載從地下乘特快升降機至此，過橋往何善衡工程學大樓','旧记载从地下乘特快电梯至此，过桥往何善衡工程学大楼','Earlier route by express lift from G/F, then bridge to Ho Sin-Hang Engineering');
   add('H32','engineering','4/F','舊記載列為特快升降機停層，未確認橋口','旧记载列为特快电梯停层，未确认桥口','Historical express lift stop. Bridge landing unconfirmed');
@@ -157,6 +171,39 @@
   for(const code of ['WS1','WS2']){
     add(code,'upper','G/F','和聲宿舍正門，未指明座別','和声宿舍正门，未指明座别','Lee Woo Sing hostel main door. Block unspecified');
     add(code,'tactile','G/F','宿舍正門引路帶通往顧鐵華費肇芬伉儷樓及北座升降機大堂','宿舍正门引路带通往顾铁华费肇芬伉俪楼及北座电梯大堂','Tactile path from hostel main door to lifts in Koo Building and North Block');
+  }
+  add('U9','ucWalk','—','沿「小百萬大道」往宿舍公共空間，門口樓層未列','沿“小百万大道”往宿舍公共空间，门口楼层未列','The “Little University Mall” leads to shared spaces. Door level unspecified');
+  for(const code of ['S6','S8']){
+    add(code,'shawBlocks','—','第二學生宿舍高低座有天橋相連，橋口樓層及通行權待核','第二学生宿舍高低座有天桥相连，桥口楼层及通行权待核','Footbridge between the two blocks of Hostel II. Levels and access unverified');
+  }
+  add('XSPORT','sport','—','校方設施表提及運動場入口樓梯，未列方位','校方设施表提及运动场入口楼梯，未列方位','Facility list identifies steps at the field entrance. Side unspecified');
+
+  add('H3B','libraryExams','—','2026 年 12 月考試期間可用閉館後入口，請查當日開放安排','2026 年 12 月考试期间可用闭馆后入口，请查当日开放安排','Dec 2026 exam notice lists an After Hours Entrance. Check library hours for your date');
+  for(const code of ['PGH4','PGH5','PGH6']){
+    add(code,'pgLobbies','—','舊宿舍資料列有大堂正門及升降機大堂，未列入口樓層','旧宿舍资料列有大堂正门及电梯大堂，未列入口楼层','Earlier guide lists main lobby doors and lift lobbies. Entry floor unspecified');
+  }
+
+  // College-wide rules apply to the hostel, not adjoining paths, bridges or classrooms.
+  for(const code of ['N5','N7','N8','N9','N12']){
+    add(code,'naRules','—','新亞宿舍訪客須按各舍探訪時間，由宿生或職員陪同進入','新亚宿舍访客须按各舍探访时间，由宿生或职员陪同进入','New Asia visitors must enter with a resident or staff member during hostel visiting hours');
+  }
+  for(const code of ['S1','S2','S6','S7','S8']){
+    add(code,'shawRules','—','按逸夫宿規，訪客如非中大全日制學生，進出須在詢問處登記','按逸夫宿规，访客如非中大全日制学生，进出须在询问处登记','Shaw rules require visitors other than full-time CUHK students to sign in and out at reception');
+  }
+  for(const code of ['C20','C21','C22','C24','C31']){
+    add(code,'ccLifts','—','崇基宿舍表列此宿舍沒有升降機','崇基宿舍表列此宿舍没有电梯','Chung Chi lists no lift for this hostel');
+  }
+  for(const code of ['C5','C23','C32','C34A','C34B']){
+    add(code,'ccLifts','—','崇基宿舍表列有升降機，表內未列停層','崇基宿舍表列有电梯，表内未列停层','Chung Chi lists a hostel lift without specifying stops');
+  }
+  for(const code of ['C5','C20','C21','C22','C23','C24','C31','C32','C34A','C34B']){
+    add(code,'ccRules','—','崇基宿規要求宿生攜學生證出入宿舍大門','崇基宿规要求宿生携学生证出入宿舍大门','Chung Chi residents must carry their student ID to enter or leave the hostel');
+  }
+  for(const code of ['PGH1','PGH2','PGH3','PGH4','PGH5','PGH6']){
+    add(code,'pgRules','—','宿生用中大通進入，訪客須到辦事處登記領證','宿生用中大通进入，访客须到办事处登记领证','Residents enter with CU Link. Visitors must register at the office for a visitor card');
+  }
+  for(const code of ['IH1','IH2','IH3','IH4','IH5']){
+    add(code,'ihRules','—','國際生舍堂訪客須在探訪時間內由宿生全程陪同','国际生舍堂访客须在探访时间内由宿生全程陪同','International House visits require a resident escort throughout visiting hours');
   }
   window.atlasAccess={sources,buildings};
 })();
@@ -272,7 +319,7 @@
     const scene=$('scene-3d').dataset,periodNote=$('period-note');
     periodNote.hidden=current||!literal;
     if(!periodNote.hidden){
-      const message=tr('歷年校舍 · 現況立面與地形 ','历年校舍 · 现况立面与地形 ','Period map · Modern façades and terrain ');
+      const message=tr('歷年校舍 · 地形及多數立面取自現況 ','历年校舍 · 地形及多数立面取自现况 ','Period map · Modern terrain and most façades ');
       if(periodNote.textContent!==message)periodNote.textContent=message;
     }
     let note=flatMap?tr('正北向上 · 拖動平移','正北向上 · 拖动平移','North up · Drag to pan')
@@ -280,7 +327,7 @@
       :facadeLayer.error?tr('實景未載入 · 體量示意','实景未载入 · 体量示意','Models unavailable · Massing')
       :!facadeLayer.displayable?tr('載入眼前三維模型','载入眼前三维模型','Loading nearby models')
       :!current&&(scene.archive==='failed'||scene.textures==='partial')?tr('部分立面未載入','部分立面未载入','Some façades unavailable')
-      :!current?tr('歷年校舍 · 借用現況立面','历年校舍 · 借用现况立面','Period map · Modern façades')
+      :!current?tr('分期校舍 · 多數為現況立面','分期校舍 · 多数为现况立面','Period map · Mostly modern façades')
       :!facadeLayer.ready?tr('近景材質 ','近景材质 ','Nearby textures ')+(scene.focusMaterials||'…')+tr(' · 全校 ',' · 全校 ',' · Campus ')+(facadeLoad.percent||0)+'%'
       :['forest','landmarks','paving','region'].some(k=>scene[k]==='failed')||scene.textures==='partial'?tr('部分資源載入失敗','部分资源载入失败','Some assets unavailable')
       :scene.textures==='loading'?tr('原始材質 ','原始材质 ','Materials ')+scene.materials
@@ -400,13 +447,13 @@
   urlField.id='route-url';urlField.readOnly=true;urlField.hidden=true;
   share.parentElement.after(urlField);
   function routeLink(){
-    if(!trip||greenRoute||!picks.every(p=>p?.crossing||p?.b?.code&&!p.reader&&!p.link&&!p.example))return;
+    if(!trip||greenRoute||!picks.every(p=>p?.path||p?.crossing||p?.b?.code&&!p.reader&&!p.link&&!p.example))return;
     const url=new URL(location.href);url.search='';url.hash='';
     const q=url.searchParams;
     q.set('walk','points');
     if(netMode!=='proposed')q.set('net',netMode);
     for(const [i,key] of ['from','to'].entries()){
-      const p=picks[i];q.set(key,p.crossing?.id||p.b.code);
+      const p=picks[i];q.set(key,p.path?.id||p.crossing?.id||p.b.code);
       if(p.port)q.set(key+'Floor',p.port.floor.replace(/\/F$/,''));
     }
     const option=tripOptions[chosenOption];
@@ -515,7 +562,7 @@
         rail.append(jump);
       });
     }
-    const codes=picks.map(p=>p?.b?.code||p?.crossing?.code);
+    const codes=picks.map(p=>p?.b?.code||p?.path?.code||p?.crossing?.code);
     for(const code of new Set([...codes,...transfers.map(p=>p.code)])){
       if(!refs.buildings[code])continue;
       if(!references.childNodes.length)references.append(tr('校方入口資料','校方入口资料','CUHK entrance references'));
@@ -1247,12 +1294,19 @@ function drawWalkGuide(ctx,x,y,direction,stride,scale){
     [1963,1969,'H1','范克廉樓與校園初建','范克廉楼与校园初建','The first campus buildings'],
     [1969,1972,'H3','大學圖書館落成','大学图书馆落成','The University Library opens'],
     [1972,1973,'N3','新亞遷入馬料水','新亚迁入马料水','New Asia moves to Ma Liu Shui'],
+    [1973,1977,'H7','碧秋樓立於百萬大道旁','碧秋楼立于百万大道旁','The Mall gains Pi Ch’iu Building'],
+    [1977,1981,'H9','邵逸夫堂開幕','邵逸夫堂开幕','Sir Run Run Shaw Hall opens'],
     [1981,1989,'S3','逸夫書院啟用文瀾堂','逸夫书院启用文澜堂','Shaw opens Wen Lan Tang'],
+    [1989,1994,'N3','錢穆圖書館向上擴建','钱穆图书馆向上扩建','A new storey at Ch’ien Mu Library'],
     [1989,1998,'XLAKE','未圓湖整修重開','未圆湖整修重开','Lake Ad Excellentiam reopens'],
+    [1998,2001,'H1','停車場變成文化廣場','停车场变成文化广场','A car park becomes Cultural Square'],
+    [2001,2005,'N7A','合一亭落戶新亞','合一亭落户新亚','The Pavilion of Harmony opens'],
     [2009,2012,'C39A','康本國際學術園啟用','康本国际学术园启用','Yasumoto opens'],
+    [2015,2018,'U2','胡忠圖書館換上玻璃入口','胡忠图书馆换上玻璃入口','A glass entrance at Wu Chung Library'],
     [2019,2021,'E10','中大醫院接管至啟用','中大医院接管至启用','From handover to hospital opening'],
     [2021,2023,'N12','梅雲堂落成與啟用','梅云堂落成与启用','Mei Yun Tang opens'],
-    [2023,2025,'U9','蔡繼有宿舍從施工到啟用','蔡继有宿舍从施工到启用','A new United College hostel']
+    [2023,2025,'U9','蔡繼有宿舍從施工到啟用','蔡继有宿舍从施工到启用','A new United College hostel'],
+    [2025,2026,'S7','逸華樓在北校園落成','逸华楼在北校园落成','Mona Shaw Hall in the north']
   ].map(([from,to,code,...titles])=>({from,to,b:buildings.find(b=>b.code===code),title:()=>tr(...titles)}));
   const idx=y=>snapshots.findIndex(s=>s.year===Number(y));
   const make=(type,id,after)=>{const node=document.createElement(type);node.id=id;after.after(node);return node};
@@ -1266,6 +1320,67 @@ function drawWalkGuide(ctx,x,y,direction,stride,scale){
   const slider=$('compare-divider'),pick=$('growth-chapter'),a=$('compare-a'),b=$('compare-b');
   const btn=(name,action)=>{const el=section('button',name);el.type='button';el.onclick=action;return el};
   const title=(el,label)=>{el.title=label;el.setAttribute('aria-label',label)};
+  // Map snapshots and the dates of the linked photographs are independent.
+  // Open the original galleries with their captions and full source context.
+  const lib='https://www.lib.cuhk.edu.hk/',ul=lib+'en/libraries/ul/ul50/gallery-';
+  const newsletter='https://www.iso.cuhk.edu.hk/images/publication/archive/newsletter/';
+  const views=[
+    ['N3','N3',1989,1994,[970,791,18,2.45,.72],['錢穆圖書館','钱穆图书馆','Ch’ien Mu Library'],
+      ['1993–94 年在天台加建一層。早期屋頂按現有牆頂推算，下層沿用現況材質。','1993–94 年在天台加建一层。早期屋顶按现有墙顶推算，下层沿用现况材质。','A storey was added in 1993–94. The early roof follows the model’s wall joint. Lower walls use modern textures.'],
+      [['1973',lib+'en/libraries/nal/nal50/gallery-1970s/'],['1994',lib+'tc/libraries/nal/nal50/gallery-1990s/']],
+      'https://alumni.com.cuhk.edu.hk/e-news/wu/'],
+    ['Gate','H3',1981,1989,[645,1009,45,1.13,.53],['仲門與大學廣場','仲门与大学广场','Gate of Wisdom'],
+      ['1987 年 12 月《門》在圖書館前揭幕。台基及鋪地按現況示意。','1987 年 12 月《门》在图书馆前揭幕。台基及铺地按现况示意。','The sculpture was unveiled in December 1987. The base and paving are shown using modern geometry.'],
+      [['1983 / 2012',newsletter+'404/pdf/NSL404.pdf#page=6'],['1987',ul+'1980s/']]],
+    ['H3','H3',1972,2012,[588,1006,6.4,-.51,.74],['大學圖書館兩次擴建','大学图书馆两次扩建','University Library wings'],
+      ['1993 年接通田家炳樓，2012 年新翼啟用。主樓與新翼共用現況模型，早期外牆請看館藏照片。','1993 年接通田家炳楼，2012 年新翼启用。主楼与新翼共用现况模型，早期外墙请看馆藏照片。','Linked to Tin Ka Ping Building in 1993. The 2012 wing shares today’s mesh with the main library. See the original photos for the earlier façade.'],
+      [['1972',ul+'opening/'],['1993',ul+'1990s/'],['2012',ul+'2010-2022/']]],
+    ['H7','H7',1973,1977,[725,1004,5.7,-.22,.65],['百萬大道','百万大道','University Mall'],
+      ['1977 年碧秋樓、兆龍樓落成。比較大道北側的深窗和遮陽構件，立面細節取自現況模型。','1977 年碧秋楼、兆龙楼落成。比较大道北侧的深窗和遮阳构件，立面细节取自现况模型。','Pi Ch’iu and Sui-Loong buildings were completed in 1977. Look for the recessed windows and sunshades along the Mall. Details use the modern models.'],
+      [['1975 / 2012','https://www.iso.cuhk.edu.hk/chinese/publications/newsletter/article.aspx?articleid=54179']]],
+    ['H1','H1',1998,2001,null,['范克廉樓前地','范克廉楼前地','Benjamin Franklin Centre'],
+      ['2000 年，停車場改為文化廣場。校刊照片記錄前地的變化，模型顯示現況樓身。','2000 年，停车场改为文化广场。校刊照片记录前地的变化，模型显示现况楼身。','The car park became Cultural Square in 2000. Compare the forecourt in the photographs. The model shows the modern building.'],
+      [['1983 / 2013',newsletter+'414/pdf/NSL414.pdf#page=9']]],
+    ['N7A','N7A',2001,2005,[1110,777,35,1.04,.73],['合一亭與水池','合一亭与水池','Pavilion of Harmony'],
+      ['2003 年 12 月舉行開幕禮。下一個地圖節點可見亭蓋、池沿和階梯。','2003 年 12 月举行开幕礼。下一个地图节点可见亭盖、池沿和阶梯。','The pavilion was inaugurated in December 2003. Look for the canopy, pool edge and steps in the next snapshot.'],
+      [['2003',records.cN7A.events[0][3]]]],
+    ['U2','U2',1972,2018,null,['胡忠圖書館正門','胡忠图书馆正门','Wu Chung Library'],
+      ['2018 年翻新後，地下正門採用透明玻璃。兩期模型共用現況立面，可從照片比對入口。','2018 年翻新后，地下正门采用透明玻璃。两期模型共用现况立面，可从照片比对入口。','The ground-floor entrance gained a clear glass wall in 2018. Both views use the modern façade. Compare the doors in the galleries.'],
+      [['1972',lib+'tc/libraries/ucl/ucl50/gallery-1970s/'],['2018',lib+'tc/libraries/ucl/ucl50/gallery-2018/']],
+      lib+'sites/cuhk/files/page/about/newsletter/newsletter012019tc.pdf#page=3']
+  ].map(([id,code,from,to,cam,name,note,photos,source])=>({id,code,from,to,cam,name,note,photos,source}));
+  const era=make('select','era-sites',$('compare-mode'));
+  const story=make('div','era-story',$('history-text'));
+  let preferred='';
+  function currentSite(owner){
+    const ok=v=>v.code===owner?.code;
+    return views.find(v=>ok(v)&&v.id===preferred)||views.find(v=>ok(v)&&v.id===owner?.code)||views.find(ok);
+  }
+  function describe(owner){
+    const site=currentSite(owner);story.replaceChildren();
+    story.hidden=mode!=='history'||!site;
+    era.value=site&&comparison&&[site.from,site.to].every(y=>[snapshots[comparison.left].year,snapshots[active].year].includes(y))?site.id:'';
+    if(story.hidden)return;
+    const action=btn(tr(...site.name)+'  ·  '+site.from+' ↔ '+site.to,()=>visitEra(site));
+    const links=section('div','');
+    for(const [date,url] of site.photos)links.append(external(date+tr(' 影像 ↗',' 影像 ↗',' photos ↗'),url));
+    if(site.source)links.append(external(tr('文獻 ↗','文献 ↗','Source ↗'),site.source));
+    story.append(action,section('p',tr(...site.note)),links);
+  }
+  function visitEra(site){
+    if(!site)return;
+    preferred=site.id;
+    if(flatMap||!facadeWanted)atlasTools.dimension(false);
+    pair(idx(site.from),idx(site.to),['Gate','N7A'].includes(site.id) ? .32 : .5);
+    const owner=buildings.find(b=>b.code===site.code);
+    showBuilding(owner,true);
+    if(site.cam){
+      const [x,y,zoom,angle,tilt]=site.cam;view={...view,x,y,zoom,angle,tilt};redraw();
+    }
+    $('history-panel').parentElement.scrollTop=0;
+    map.scrollIntoView({block:'nearest'});
+  }
+  era.onchange=()=>visitEra(views.find(v=>v.id===era.value));
   const selected=()=>chapters.findIndex(c=>c.to===snapshots[active].year);
   function setSplit(value){
     if(!comparison)return;
@@ -1306,6 +1421,8 @@ function drawWalkGuide(ctx,x,y,direction,stride,scale){
     const v=[view.x,view.y,view.zoom,view.angle,view.tilt].map(x=>+x.toFixed(5));
     url.search=new URLSearchParams({atlas:1,compare:a.value+','+b.value,cut:comparison.split.toFixed(4),
       layer:flatMap?'2d':'3d',view:v.join(','),record:chosen||'',colour:$('map-colour').value});
+    const entry=currentSite(byId.get(chosen));
+    if(entry)url.searchParams.set('era',entry.id);
     const out=$('compare-url');
     try{
       await navigator.clipboard.writeText(url.href);
@@ -1315,7 +1432,7 @@ function drawWalkGuide(ctx,x,y,direction,stride,scale){
   };
   function chapter(i){
     const c=chapters[i];if(!c)return;
-    stop();leaveExterior();
+    preferred='';stop();leaveExterior();
     if(comparison)pair(idx(c.from),idx(c.to),.34);
     else setYear(idx(c.to));
     showBuilding(c.b,true);$('history-panel').parentElement.scrollTop=0;
@@ -1324,7 +1441,7 @@ function drawWalkGuide(ctx,x,y,direction,stride,scale){
   $('chapter-prev').onclick=()=>chapter(chapters.findLastIndex(c=>c.to<snapshots[active].year));
   $('chapter-next').onclick=()=>chapter(chapters.findIndex(c=>c.to>snapshots[active].year));
   function trace(owner){
-    traceBox.replaceChildren();
+    describe(owner);traceBox.replaceChildren();
     const r=records[owner?.id];if(!r||r.aliasOf)return;
     const rows=[...(r.events||[])];
     if(r.map?.[0])rows.push([r.map[0],tr('校圖首見','校图首见','First map'),'',r.map[1]]);
@@ -1368,17 +1485,19 @@ function drawWalkGuide(ctx,x,y,direction,stride,scale){
     const select=document.createElement('select'),list=section('div','','growth-events');
     title(select,tr('事件類型','事件类型','Event type'));
     select.add(new Option(tr('所有事件','所有事件','All events'),''));
+    const matches=(e,re,k)=>e[5]?e[5]===['start','done','open','works'][k]:re.test(e[1]);
     const filters=[
       [/動工|動土|開工|施工/,tr('動工與施工','动工与施工','Construction')],
       [/落成|竣工|建成|完成/,tr('竣工與落成','竣工与落成','Completion')],
       [/啟用|遷入|投入使用|開放/,tr('啟用與遷入','启用与迁入','Opening')],
       [/翻新|重建|擴建|改善|改建/,tr('擴建與翻新','扩建与翻新','Alterations')]
     ];
-    filters.forEach(([re,name],k)=>{const count=rows.filter(r=>re.test(r.e[1])).length;if(count)select.add(new Option(name+' · '+count,k))});
+    filters.forEach(([re,name],k)=>{const count=rows.filter(r=>matches(r.e,re,k)).length;if(count)select.add(new Option(name+' · '+count,k))});
     const display=()=>{
       list.replaceChildren();
-      for(const {owner,e:[year,kind,note,url]} of rows){
-        if(select.value!==''&&!filters[+select.value][0].test(kind))continue;
+      for(const {owner,e} of rows){
+        const [year,kind,note,url]=e;
+        if(select.value!==''&&!matches(e,filters[+select.value][0],+select.value))continue;
         const item=section('div',''),name=btn(labelFor(owner),()=>{
           if(!state(owner)&&!(comparison&&state(owner,comparison.left))){
             const j=snapshots.findIndex((s,j)=>s.year>=year&&state(owner,j));
@@ -1399,6 +1518,9 @@ function drawWalkGuide(ctx,x,y,direction,stride,scale){
     overlay.hidden=$('compare-pickers').hidden=!enabled;
     map.classList.toggle('comparing',enabled);
     if(bar.hidden)return;
+    const heading=tr('歷年外觀','历年外观','Then and now');
+    era.replaceChildren(new Option(heading,''),...views.map(v=>new Option(tr(...v.name),v.id)));
+    title(era,heading);era.options[0].disabled=true;describe(byId.get(chosen));
     pick.replaceChildren(new Option(tr('校園成長史 · 選讀篇章','校园成长史 · 选读篇章','Campus stories'),'-1'),...chapters.map((c,i)=>new Option(c.to+'  '+c.title(),i)));
     pick.options[0].disabled=true;pick.value=selected();
     title(pick,tr('校園成長史','校园成长史','Campus stories'));
@@ -1413,7 +1535,7 @@ function drawWalkGuide(ctx,x,y,direction,stride,scale){
       title(a,tr('左圖年份','左图年份','Left year'));title(b,tr('右圖年份','右图年份','Right year'));
       $('compare-early').textContent='A  ·  '+a.value;$('compare-late').textContent='B  ·  '+b.value;
       title(slider,tr('拖動分界線，雙擊置中','拖动分界线，双击居中','Drag divider, double click to centre'));
-      $('compare-hint').textContent=tr('拖動比較 · 共用現況地形與外觀','拖动比较 · 共用现况地形与外观','Drag to compare · Present-day relief and exteriors');
+      $('compare-hint').textContent=tr('拖動分界線 · 查看兩期變化','拖动分界线 · 查看两期变化','Drag the divider to compare dates');
       $('compare-link').textContent=tr('複製對照','复制对照','Copy link');
       $('compare-url').setAttribute('aria-label',$('compare-link').textContent);
       setSplit(comparison.split);
@@ -1422,6 +1544,7 @@ function drawWalkGuide(ctx,x,y,direction,stride,scale){
   }
   window.atlasGrowth={sync,exit,trace};
   if(mode==='history'&&!linkParams.has('camera')){
+    preferred=linkParams.get('era')||'';
     const values=linkParams.get('compare')?.split(',').map(idx);
     if(values?.length===2&&values.every(i=>i>=0)){
       const colour=linkParams.get('colour');
@@ -1430,7 +1553,8 @@ function drawWalkGuide(ctx,x,y,direction,stride,scale){
       pair(...values,cut>0&&cut<1?cut:.5);
       const owner=byId.get(linkParams.get('record'));
       if(owner&&(state(owner)||state(owner,comparison.left)))showBuilding(owner);
-    }else if(linkParams.has('chapter'))chapter(chapters.findIndex(c=>c.b.code===linkParams.get('chapter')));
+    }else if(preferred)visitEra(views.find(v=>v.id===preferred));
+    else if(linkParams.has('chapter'))chapter(chapters.findIndex(c=>c.b.code===linkParams.get('chapter')));
   }
   trace(byId.get(chosen));sync();
 })();

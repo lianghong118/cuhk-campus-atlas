@@ -58,11 +58,12 @@ async function atlasDownload(url,progress,priority){
 }
 // Real Blender meshes in the existing Atlas frame (east, south, mPD).
 // Shoreline and bridge geometry is already present in the native export.
-async function createBlenderLayer(gl,shader,progress,regionInfo) {
+async function createBlenderLayer(gl,shader,progress,regionInfo,deferred=false) {
   if(typeof DecompressionStream==='undefined')return null;
   const src='blender/';
   const manifest=async file=>JSON.parse(new TextDecoder().decode(await atlasBytes(src+file)));
-  const meta=await manifest('native/manifest.json?v=original'),region=regionInfo;
+  const [meta,packed]=await Promise.all([manifest('native/manifest.json?v=original'),
+    manifest('native/packed.json?v=1').catch(()=>null)]),region=regionInfo;
   if(meta.stride!==20||meta.version!==1)throw Error('Blender asset version');
   const p=gl.createProgram();
   gl.attachShader(p,shader(gl.VERTEX_SHADER,`#version 300 es
@@ -159,7 +160,20 @@ async function createBlenderLayer(gl,shader,progress,regionInfo) {
       if(bytes.byteLength!==desc.bytes)throw Error('Incomplete '+desc.file);
       return bytes;
     }
-    const [bytes,vectors]=await Promise.all([fetchStream(g,0),normal&&fetchStream(normal,1)]);
+    const block=packed?.[g.id];
+    let data;
+    if(block&&normal&&block.mesh===g.sha256&&block.vectors===normal.sha256){
+      try{
+        const buf=await filmInflate(await atlasBytes(src+block.file));
+        if(globalThis.crypto?.subtle){
+          const digest=await crypto.subtle.digest('SHA-256',buf);
+          if(Array.from(new Uint8Array(digest),x=>x.toString(16).padStart(2,'0')).join('')!==block.digest)throw Error('Site hash');
+        }
+        data=unpackAtlasSite(buf,g.vertices);
+        progress?.(g.id,total,total);
+      }catch(e){console.warn('Using original landmark files',e)}
+    }
+    const [bytes,vectors]=data||await Promise.all([fetchStream(g,0),normal&&fetchStream(normal,1)]);
     if(g.bytes!==g.vertices*20||g.vertices%3||(normal&&normal.bytes!==g.vertices*12)||
       (meta.materialSlotOffset===19&&!normal))throw Error('Invalid Blender layout '+g.id);
     if(!load.ubo){
@@ -194,19 +208,71 @@ async function createBlenderLayer(gl,shader,progress,regionInfo) {
     gl.bindVertexArray(null);
     groups.set(g.id,{...g,vao});
   }
-  const result=await Promise.allSettled(meta.groups.map(load));
-  for(const r of result)if(r.status==='rejected')console.warn('Blender',r.reason);
+  // A historic visit may need only the square. Returning to the present
+  // reuses its VAO, shader and material table, and adds the other sites.
+  const pending=new Map();
+  function request(id){
+    if(!pending.has(id)){
+      const g=meta.groups.find(m=>m.id===id);
+      if(!g)throw Error('Unknown site '+id);
+      pending.set(id,load(g).catch(e=>{pending.delete(id);throw e}));
+    }
+    return pending.get(id);
+  }
+  async function all(){
+    const result=await Promise.allSettled(meta.groups.map(g=>request(g.id)));
+    for(const r of result)if(r.status==='rejected')console.warn('Blender',r.reason);
+  }
+  if(!deferred)await all();
   function drawGeometry(){
     for(const b of groups.values()){
       gl.bindVertexArray(b.vao);gl.drawArrays(gl.TRIANGLES,0,b.vertices);
     }
   }
-  function draw(matrix,cam,nature,lit){
+  // Only dated objects, never the rest of the modern plaza or planting.
+  // The gate was unveiled in December 1987 (UL50, 1980s gallery). N7A
+  // opened on 12 Dec 2003. H4/H6/H7 use their own atlas records.
+  function drawPeriod(period){
+    const names=[];
+    const render=(year,ids)=>{
+      const hits=[];
+      for(const id of ['mall','harmony']){
+        const g=groups.get(id);if(!g)continue;
+        gl.bindVertexArray(g.vao);
+        for(const r of g.ranges){
+          const code=r.name.match(/· (H[467]) \//)?.[1];
+          let tag;
+          if(code&&ids.has({H4:'b7',H6:'b11',H7:'b12'}[code]))tag=code;
+          // The sculpture rests on the stepped base at 101.22 mPD. Draw
+          // the complete modern support as context, not as a date for the paving.
+          if(year>=1987&&/Gate of Wisdom|The Beacon|Library Square/.test(r.name))tag='Gate';
+          if(id==='harmony'&&year>=2003&&/^N7A [|] 0[1-8]/.test(r.name))tag='N7A';
+          if(!tag)continue;
+          if(!hits.includes(tag))hits.push(tag);
+          gl.drawArrays(gl.TRIANGLES,r.firstTriangle*3,r.triangles*3);
+        }
+      }
+      names.push(hits.join(','));
+    };
+    if(period.leftIds){
+      const edge=Math.round(gl.drawingBufferWidth*period.split);
+      gl.enable(gl.SCISSOR_TEST);
+      gl.scissor(0,0,edge,gl.drawingBufferHeight);
+      render(period.leftYear,period.leftIds);
+      gl.scissor(edge,0,gl.drawingBufferWidth-edge,gl.drawingBufferHeight);
+    }
+    render(period.year,period.ids);
+    gl.disable(gl.SCISSOR_TEST);
+    return names.join('|');
+  }
+  function draw(matrix,cam,nature,lit,period){
     if(!groups.size)return;
     gl.useProgram(p);if(nature)nature.setEnv(p,cam);
     gl.uniform1i(gl.getUniformLocation(p,'shadowMap'),2);
     gl.uniformMatrix4fv(vp,false,matrix);gl.uniform1i(lighting,lit);
-    gl.disable(gl.STENCIL_TEST);drawGeometry();gl.enable(gl.STENCIL_TEST);
+    gl.disable(gl.STENCIL_TEST);
+    if(period)return drawPeriod(period);
+    drawGeometry();gl.enable(gl.STENCIL_TEST);
   }
-  return {draw,drawGeometry,region,ids:[...groups.keys()].sort(),has:id=>groups.has(id)};
+  return {draw,drawGeometry,region,request,all,get ids(){return [...groups.keys()].sort()},has:id=>groups.has(id)};
 }

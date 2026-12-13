@@ -36,6 +36,9 @@ for(const [id,names,sides] of [
   ['pmh',['五旬節天橋','五旬节天桥','Pentecostal bridge'],[['C34B','4/F'],['C34A']]],
   ['shaw',['邵逸夫夫人樓北橋','邵逸夫夫人楼北桥','Lady Shaw north bridge'],[['H24','R/F'],['H24','', ['百萬大道側','百万大道侧','Mall side']]]],
   ['lee',['李兆基樓天橋','李兆基楼天桥','Lee Shau Kee bridge'],[['H23A','3/F'],['H23A','',['聯合路側','联合路侧','United Road side']]]],
+  ['fok',['新亞坊天橋','新亚坊天桥','New Asia Circle Footbridge'],[
+    ['H40A','',['科學館側','科学馆侧','Science building side']],
+    ['H40A','156.3 mPD',['升降機上端','电梯上端','Upper lift landing']]]],
   ['asia',['誠明徑天橋','诚明径天桥','New Asia bridge'],[['N8'],['N9']]],
   ['kao',['科學館北橋','科学馆北桥','Science north bridge'],[['XKAO'],['XMAL']]],
   ['shawScience',['科學館南橋','科学馆南桥','Science south bridge'],[['XMAL'],['H34']]],
@@ -53,9 +56,39 @@ for(const [id,names,sides] of [
     const labels=names.map((name,j)=>[name,side[j],floor].filter(Boolean).join(' · '));
     const terms=[...labels,...names,...side,...names.map(name=>code+' '+name),
       code+' 天橋',code+' 天桥',code+' bridge',b.name+'天橋',zhHans(b.name)+'天桥',b.en+' bridge'];
+    if(id==='fok'&&i===1)terms.push('H40A 156.3','H40A 上端','H40A upper','H40A lift','H40A 電梯','H40A 电梯','H40A 升降機','霍英東遙感科學館升降機','霍英东遥感科学馆电梯',b.en+' lift');
     bridgePlaces.push({kind:'bridge',id:'bridge-'+id+'-'+i,code,labels,names:terms,
       abbr:[],node:pair[i],pair:id,floor});
   });
+}
+// Explicit alternatives only. Neither the private residence nor the garden
+// pin has a verified walking connection. Do not rewrite their locations.
+const pathPlaces=[
+  {id:'fok-low',code:'H40A',node:activeNetwork.fokLift?.[0],
+    labels:['霍英東遙感科學館升降機下端 · 140.3 mPD','霍英东遥感科学馆电梯下端 · 140.3 mPD','Fok Ying Tung Remote Sensing Science Building · lower lift landing · 140.3 mPD'],
+    names:['H40A 140.3','H40A 下端','H40A lower','H40A lift','H40A 電梯','H40A 电梯','H40A 升降機','霍英東遙感科學館升降機','霍英东遥感科学馆电梯','Fok Ying Tung Remote Sensing Science Building lift']},
+  {id:'pool-west',code:'XALUM',node:activeNetwork.poolWest,
+    labels:['大學泳池西側步道','大学泳池西侧步道','Path west of University Swimming Pool'],
+    names:['校友園','校友园','Alumni Garden','泳池西側','泳池西侧','XALUM path']}
+].filter(e=>e.node!=null).map(e=>({...e,kind:'path',names:[...e.names,...e.labels],abbr:[]}));
+function pathPick(e){
+  const snap=vertexSnap(e.node);
+  return {path:e,approach:true,snap,point:snap.point};
+}
+function pathNotice(p){
+  if(p.path)return entryDetail(p.path);
+  const gap=walkText('步道與圖釘平距約 ','步道与图钉平距约 ','Map pin ≈ ')+p.offset+
+    walkText(' 米，入口及高差待核。',' 米，入口及高差待核。',' m away in plan. Door and level unverified.');
+  return /^CW[23]$/.test(p.b.code)?gap+walkText('只到書院外圍，兩處步道不同層。','只到书院外围，两处步道不同层。',
+    ' The two paths outside the college are at different levels.'):gap;
+}
+function unlinkedNotice(code){
+  if(netMode!=='proposed')return '';
+  if(code==='V1')return walkText('漢園為校長官邸，未核實公眾通道。','汉园为校长官邸，未核实公众通道。',
+    'The Vice-Chancellor’s residence has no verified public walking route.');
+  if(code==='XALUM'&&activeNetwork.poolWest!=null)return walkText('園門待核，可另選「大學泳池西側步道」。',
+    '园门待核，可另选「大学泳池西侧步道」。','Entrance unverified. Select “Path west of University Swimming Pool” separately.');
+  return '';
 }
 function bridgePick(e){
   const snap=vertexSnap(e.node);
@@ -67,6 +100,12 @@ function appendBridgeChoices(select){
   group.label=walkText('天橋兩端','天桥两端','Bridge ends');
   group.append(...bridgePlaces.map(e=>new Option(entryTitle(e),e.id)));
   select.append(group);
+  if(pathPlaces.length){
+    const paths=document.createElement('optgroup');
+    paths.label=walkText('升降機及步道','电梯及步道','Lift and path');
+    paths.append(...pathPlaces.map(e=>new Option(entryTitle(e),e.id)));
+    select.append(paths);
+  }
 }
 function placeEntries(){
   const entries=[];
@@ -109,7 +148,7 @@ function placeEntries(){
     entries.push({kind:'link',id:link.id,link,code:link.code,b:walkOwners.get(link.code)||plannerPlaces.find(p=>p.code===link.code),
       names:[link.label,zhHans(link.label),...link.terms],abbr:[]});
   }
-  entries.push(...bridgePlaces);
+  entries.push(...bridgePlaces,...pathPlaces);
   for(const e of entries)e.keys={code:searchKey(e.code),abbr:e.abbr.map(searchKey),names:e.names.filter(Boolean).map(searchKey)};
   return entries;
 }
@@ -150,7 +189,7 @@ function searchPlaces(query,limit=8){
   return scored.sort((a,b)=>b.score-a.score||collator.compare(a.e.code,b.e.code)||a.e.kind.localeCompare(b.e.kind)).slice(0,limit);
 }
 function entryTitle(e){
-  if(e.kind==='bridge')return walkText(...e.labels);
+  if(e.labels)return walkText(...e.labels);
   if(e.kind==='building')return buildingName(e.b);
   if(e.kind==='door')return e.port.floor+' · '+buildingName(e.b);
   if(e.kind==='reader')return language==='en'?e.reader.en:t(e.reader.zh);
@@ -158,6 +197,18 @@ function entryTitle(e){
 }
 function entryDetail(e,via){
   const parts=[];
+  if(e.kind==='building'&&e.code==='H40A'&&activeNetwork.fokLift)return walkText(
+    '樓宇定位 · 換層請另選升降機下端或新亞坊天橋。','楼宇定位 · 换层请另选电梯下端或新亚坊天桥。',
+    'Building pin · for the lift, select the lower landing or New Asia Circle Footbridge.');
+  if(e.kind==='building'&&unlinkedNotice(e.code))return unlinkedNotice(e.code);
+  if(e.kind==='path'&&e.code==='XALUM')return walkText(
+    '只到泳池西側。校友園歷史位置僅供參考，園門及後續步道待核。',
+    '只到泳池西侧。校友园历史位置仅供参考，园门及后续步道待核。',
+    'Route ends west of the pool. The garden location is historical. Entrance and onward path unverified.');
+  if(e.code==='H40A'&&(e.kind==='path'||e.kind==='bridge'))return walkText(
+    '地政總署標高 · 樓層編號及門禁待核，接近段有樓梯。',
+    '地政总署标高 · 楼层编号及门禁待核，接近段有楼梯。',
+    'LandsD elevations · check floor numbers and access. Approach includes stairs.');
   if(e.kind==='bridge')return walkText('橋頭位置 · 門禁及接駁待核','桥头位置 · 门禁及连接待核','Bridge end · check access and connections');
   if(e.kind==='building'&&activeNetwork.approaches?.[e.code]!=null)parts.push(walkText('附近步道','附近步道','Nearby path'));
   if(e.kind==='reader')parts.push('Walk for Green '+t('拍卡點')+' '+e.reader.n);
@@ -179,6 +230,7 @@ const pickInputs=['pick-input-a','pick-input-b'].map($),pickLists=['pick-list-a'
 const pickResults=[[],[]],pickActive=[-1,-1];
 function pickName(p){
   if(!p)return '';
+  if(p.path)return entryTitle(p.path);
   if(p.crossing)return entryTitle(p.crossing);
   if(p.approach)return labelFor(p.b)+walkText('附近步道','附近步道',' · nearby path');
   if(p.reader)return entryTitle({kind:'reader',reader:p.reader});
@@ -217,6 +269,7 @@ function choosePlace(slot,e){
   closePickList(slot);
   pickSlot=slot;
   if(e.kind==='building')selectPlannerBuilding(e.b);
+  else if(e.kind==='path')acceptPick(pathPick(e));
   else if(e.kind==='bridge')acceptPick(bridgePick(e));
   else if(e.kind==='door')acceptPick(plannerBuildingPick(e.b,e.port));
   else if(e.kind==='reader')acceptPick(readerPick(e.reader));
@@ -272,7 +325,8 @@ const doorControls=[];
 function syncDoorPicker(i){
   const pick=picks[i],port=pick?.port;
   const missing=pick?.b&&!pick.reader&&liftByCode(pick.b.code)?.stops.length===0;
-  if(!port&&!missing&&!pick?.approach&&!pick?.crossing){
+  const unlinked=!pick?.snap&&unlinkedNotice(pick?.b?.code);
+  if(!port&&!missing&&!pick?.approach&&!pick?.crossing&&!unlinked){
     if(doorControls[i])doorControls[i].box.hidden=true;
     return;
   }
@@ -296,9 +350,8 @@ function syncDoorPicker(i){
   }
   const {box,select,note}=doorControls[i];
   box.hidden=false;select.hidden=!port;
-  if(pick.approach){
-    note.textContent=walkText('步道距定位點約 ','步道距定位点约 ','Path to pin ≈ ')+pick.offset+
-      walkText(' 米，入口及高差待核。',' 米，入口及高差待核。',' m. Door and level unverified.');
+  if(unlinked||pick.approach){
+    note.textContent=unlinked||pathNotice(pick);
     return;
   }
   if(pick.crossing){
