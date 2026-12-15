@@ -156,6 +156,7 @@ async function createFilmForest(gl,shader,onChange,background) {
     // Lossless byte planes of Blender's float32 rest coordinates. A tag with
     // bit 7 set reuses A,C of the preceding triangle (A,B,C) for (A,C,D).
     const matrix=new Float32Array(buf,offset,12*m.instances);
+    atlasDetail.place(matrix);
     offset+=matrix.byteLength;
     const tags=new Uint8Array(buf,offset,m.triangles);
     const planes=new Uint8Array(buf,offset+tags.length,12*m.positions);
@@ -233,7 +234,8 @@ async function createFilmForest(gl,shader,onChange,background) {
     submit(meta.packs[0],firstPackage);
     for(const pack of meta.packs.slice(1))for(const m of pack.models){
       if(m.placement?.length!==12*m.instances)throw Error('Missing Ficus placements');
-      recordSites(m,m.placement);
+      const placement=m.placement.slice();
+      atlasDetail.place(placement);recordSites(m,placement);
     }
     if(trees.length!==meta.instances)throw Error('Incomplete Blender forest');
   }catch(e){dispose();throw e;}

@@ -178,7 +178,7 @@
     $('film-note').textContent=tr('山城漫遊和 3D 地圖共用 Blender 模型與貼圖。影片以 Metal 渲染，網頁播放為 1080p。地圖以 WebGL 即時呈現光影、水面和玻璃。','山城漫游和 3D 地图共用 Blender 模型与贴图。影片用 Metal 渲染，网页播放为 1080p。地图用 WebGL 实时呈现光影、水面和玻璃。','The film and map share Blender models and textures. The 1080p web film uses Metal. The map renders light, water and glass in real time with WebGL.');
     for(const x of document.querySelectorAll('.dialog-top button'))x.setAttribute('aria-label',t('關閉'));
     settings.textContent=tr('光影與圖層','光影与图层','Layers');
-    const names=[tr('現況機位','现况机位','Views today'),tr('山城鳥瞰','山城鸟瞰','Campus from above'),tr('未圓湖 · 曲橋','未圆湖 · 曲桥','Lake Ad Excellentiam'),tr('未圓湖 · 獅子亭','未圆湖 · 狮子亭','Lions Pavilion'),tr('仲門','仲门','The Gate of Wisdom'),tr('百萬大道','百万大道','The University Mall'),tr('天人合一','天人合一','Pavilion of Harmony'),tr('自由穿梭','自由穿梭','Free flight')];
+    const names=[tr('現況機位','现况机位','Views today'),tr('山城鳥瞰','山城鸟瞰','Campus from above'),tr('未圓湖 · 曲橋','未圆湖 · 曲桥','Lake Ad Excellentiam'),tr('未圓湖 · 獅子亭','未圆湖 · 狮子亭','Lions Pavilion'),tr('仲門','仲门','The Gate of Wisdom'),tr('百萬大道','百万大道','The University Mall'),tr('天人合一','天人合一','Pavilion of Harmony'),tr('自由穿梭','自由穿梭','Free flight'),...atlasDetail.views.map(v=>tr(...v.name))];
     select.replaceChildren(...names.map((x,i)=>new Option(x,i-1)));
     select.setAttribute('aria-label',names[0]);
     const desc=document.querySelector('.intro h1+p');
@@ -209,7 +209,7 @@
   $('solid-view').onclick=()=>dimension(false);
   settings.onclick=()=>configure(!map.classList.contains('show-settings'));
   function visit(i){
-    if(i<0||i>6)return;
+    if(!Number.isInteger(i)||i<0||i>6+atlasDetail.views.length)return;
     window.atlasGrowth?.exit();stop();resetRoutePlayback();configure(false);
     if(mode==='history'&&active!==latest)setYear(latest);
     if(mode==='photo')setMode('route');

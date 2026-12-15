@@ -258,7 +258,7 @@ html.terrain-frame, .terrain-frame body, .terrain-frame main, .terrain-frame .at
   <p class="project-credit" lang="en">Conceived and built by Alan WANG and Cindy CHEN (CUHK)</p>
   <p class="project-credit" lang="en">Thank you, Nga Shun and Linfei, for the support.</p>
 </footer>
-<script src="stream/core.js?v=d0610404070a" data-sources="atlas-data.js building-names.js terrain-dtm.js osm-context.js shortcut-data.js translations.js library-exterior.js building-stories.js building-evidence.js building-additions.js atlas-chronology.js building-story.js campus-photo.js atlas-foundation.js atlas-nature.js atlas-forest.js atlas-paving.js atlas-stream.js atlas-blender.js atlas-n3.js atlas-rephoto.js atlas-3d-layer.js"></script>
+<script src="stream/core.js?v=2d86b7d32705" data-sources="atlas-data.js building-names.js terrain-dtm.js osm-context.js shortcut-data.js translations.js library-exterior.js building-stories.js building-evidence.js building-additions.js atlas-chronology.js building-story.js campus-photo.js atlas-foundation.js atlas-nature.js atlas-detail.js atlas-forest.js atlas-paving.js atlas-stream.js atlas-blender.js atlas-n3.js atlas-rephoto.js atlas-3d-layer.js"></script>
 <script>
 const $ = id => document.getElementById(id);
 const languageButtons=[...document.querySelectorAll('[data-language]')];
@@ -1437,7 +1437,7 @@ if(linkParams.get('layer')==='3d')setFacade(true);
 const viewParam=(linkParams.get('view')||'').split(',').map(Number);
 if(viewParam.length===5&&viewParam.every(Number.isFinite)){const [x,y,zoom,angle,tilt]=viewParam;view={...view,x,y,zoom,angle,tilt};redraw();}
 </script>
-<script src="stream/interface.js?v=c84525d31659" data-sources="access-reference.js atlas-experience.js walk-guide.js walk-rehearsal.js atlas-growth.js atlas-catalogue.js atlas-desk.js atlas-register.js"></script>
+<script src="stream/interface.js?v=d28dbb237901" data-sources="access-reference.js atlas-experience.js walk-guide.js walk-rehearsal.js atlas-growth.js atlas-catalogue.js atlas-desk.js atlas-register.js"></script>
 <script>if(!mapReady){mapReady=true;redraw()}</script>
 </body>
 </html>

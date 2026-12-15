@@ -15,7 +15,7 @@ precision highp float;
 in vec2 vuv;in vec3 world,N;
 uniform sampler2D tex,foothills,shoreline,coast;uniform vec3 pigment;
 uniform bool regional,detailReady,coastReady;
-uniform bool textured,terrain,water,building;
+uniform bool textured,terrain,water,building;uniform int finish;
 uniform float roughness,roofCut;uniform vec4 loadedUV;
 out vec4 outColor;
 ${NATURE_GLSL}
@@ -65,6 +65,12 @@ void main(){
    if(!morning)lit*=ambCol;
  }else{
    vec3 al=pigment;
+   if(finish>0&&dist<190.){
+     float fade=(1.-smoothstep(40.,190.,dist));
+     vec2 p=q+vec2(.24,.76)*world.z;
+     float grain=noise2(p*16.)-.5;
+     al*=1.+fade*(grain*.19+(noise2(p*1.75)-.5)*.092);
+   }
    if(textured){
      vec2 localUV=vuv;
      if(terrain&&loadedUV.z>0.){
@@ -274,10 +280,19 @@ void main(){float d=clamp((world.z+50.)/600.,0.,1.)*16777215.;c=vec4(floor(d/655
   function drawSolids(m,p,monuments=false){
     gl.useProgram(p);gl.uniformMatrix4fv(gl.getUniformLocation(p,'viewProj'),false,m);
     for(const b of engine.batches){
-      if(b.family===3||!filmInFrame(m,b.bounds))continue;
-      gl.bindVertexArray(b.vao);gl.drawElements(gl.TRIANGLES,b.indices,gl.UNSIGNED_INT,0);
+      if(b.family===3||replaced(b)||!filmInFrame(m,b.bounds))continue;
+      gl.bindVertexArray(b.vao);solid(b);
     }
     if(monuments)blender?.drawGeometry();
+  }
+  const enhancements=new Set();
+  // Keep the original geometry for history and for failed downloads.
+  // Exchange the old bowl as a unit only when its replacement is resident.
+  function replaced(b){
+    return b.oldArena&&enhancements.has('na');
+  }
+  function solid(b){
+    gl.drawElements(gl.TRIANGLES,b.indices,gl.UNSIGNED_INT,0);
   }
   function install(parts,next){
     for(const {rows,pages,cell} of parts){
@@ -287,6 +302,8 @@ void main(){float d=clamp((world.z+50.)/600.,0.,1.)*16777215.;c=vec4(floor(d/655
           if(installed.has(id))continue;
           installed.add(id);
         }
+        if(batch.terrain)atlasDetail.grade(xyz);
+        const oldArena=batch===core.batches[id]&&id>=541&&id<=551;
         const vao=gl.createVertexArray();gl.bindVertexArray(vao);
         const v=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,v);gl.bufferData(gl.ARRAY_BUFFER,xyz,gl.STATIC_DRAW);
         for(const [loc,n,off] of [[0,3,0],[1,2,12],[2,3,20]]){
@@ -294,13 +311,16 @@ void main(){float d=clamp((world.z+50.)/600.,0.,1.)*16777215.;c=vec4(floor(d/655
         }
         const tiles=batch.family===3&&!batch.water?filmRegionRanges(xyz,raw):null;
         const i=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,i);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,tiles?.ordered||raw,gl.STATIC_DRAW);
-        engine.batches.push({...batch,id,model:linked.get(batch),indices:raw.length,vao,ranges:tiles?.ranges,
+        engine.batches.push({...batch,id,oldArena,model:linked.get(batch),indices:raw.length,vao,ranges:tiles?.ranges,
           bounds:cell?.bounds||batch.bounds,uv:cell?.uv,buffers:cell?[v,i]:null,
           library:id===98&&raw.length===8298&&linked.get(batch)?.model==='B391603112401063A0'?{xyz,raw}:null});
         if(batch.family===0&&groundRef)collectGround(xyz,raw);
       }
     }
     engine.batches.sort((a,b)=>a.family-b.family);
+    if(next==='enhancement'){
+      depthMap=null;nature.markShadowDirty();completeInfo();schedule();return;
+    }
     if(engine.batches.length&&!reserving)engine.textures.cellReady();
     if(next==='region')regionReady=true;
     else{
@@ -323,7 +343,7 @@ void main(){float d=clamp((world.z+50.)/600.,0.,1.)*16777215.;c=vec4(floor(d/655
     if(engine.batches.some(b=>b.family===3))ids.push('region');
     canvas.dataset.blender=ids.sort().join(',');
     canvas.dataset.trees=String(nature.treeCount);
-    canvas.dataset.triangles=String(engine.batches.reduce((s,b)=>s+b.indices/3,0));
+    canvas.dataset.triangles=String(engine.batches.reduce((s,b)=>s+(b.accent?0:b.indices/3),0));
   }
   let reserving=false,siteLayer;
   const archived=new Set();
@@ -363,7 +383,7 @@ precision highp float;out vec4 o;void main(){o=vec4(1.);}`);
       }
     });
     engine={prog,shadow,height:program(vertex,heightFragment),du:uniforms(depthProgram,'axes target scale'),
-      u:uniforms(prog,'viewProj textured tex pigment terrain water building roughness roofCut loadedUV regional foothills shoreline detailReady coast coastReady'),batches:[],textures};
+      u:uniforms(prog,'viewProj finish textured tex pigment terrain water building roughness roofCut loadedUV regional foothills shoreline detailReady coast coastReady'),batches:[],textures};
     gl.useProgram(prog);gl.uniform1i(engine.u.tex,0);gl.uniform1i(engine.u.foothills,3);gl.uniform1i(gl.getUniformLocation(prog,'shadowMap'),2);
     engine.shoreline=gl.createTexture();
     gl.uniform1i(engine.u.shoreline,6);gl.uniform1i(engine.u.coast,7);
@@ -375,6 +395,8 @@ precision highp float;out vec4 o;void main(){o=vec4(1.);}`);
     nature=createAtlasNature(gl);if(pendingEnv)nature.environment(pendingEnv);
     const optional=(name,e)=>{canvas.dataset[name]='failed';console.warn(name,e);return null};
     [core,index,surface]=await scene;
+    // Index six remains the unconstrained flight with no preset pose.
+    atlasDetail.views.forEach((v,i)=>{core.cameras[7+i]=v});
     // Start the first colour pass alongside geometry and before the regular
     // material queue. The source URL is the fallback if the index is absent.
     const mipIndex=await levels;
@@ -526,6 +548,19 @@ precision highp float;out vec4 o;void main(){o=vec4(1.);}`);
       workers=loadCells();
     }
     completeCampus=true;
+    const additions=opened.then(async()=>{
+      const order=Object.entries(atlasDetail.parts);
+      const target=core.cameras[flightRequest]?.target||intent().focus;
+      if(target)order.sort(([,a],[,b])=>filmDistance(a.batches[0].bounds,target)-filmDistance(b.batches[0].bounds,target));
+      for(const [key,meta] of order){
+        try{
+          const rows=await campusBlock(meta,meta,null,target&&filmDistance(meta.batches[0].bounds,target)<100?'high':'low');
+          if(rows.reduce((n,r)=>n+r.raw.length,0)!==meta.triangles*3)throw Error('Incomplete site');
+          install([{rows}],'enhancement');
+          enhancements.add(key);canvas.dataset.enhancements=[...enhancements].join(',');
+        }catch(e){optional('detail'+key,e)}
+      }
+    });
     const backdrop=opened.then(()=>createFilmForest(gl,shader,()=>{completeInfo();schedule()},background)).then(value=>{
       forest=value;nature.useForest(forest);
       forest.complete=forest.complete.catch(e=>optional('forest',e));
@@ -621,7 +656,7 @@ precision highp float;out vec4 o;void main(){o=vec4(1.);}`);
     install([],'campus');
     const surrounding=await regionData();
     if(surrounding)install([surrounding],'region');
-    await Promise.all([landmarks,forest?.complete,paving?.ready]);
+    await Promise.all([landmarks,forest?.complete,paving?.ready,additions]);
     paving?.checkRoots(forest?.trees);
     nature.markShadowDirty();completeInfo();report({key:'ready'});schedule();
   }
@@ -687,7 +722,7 @@ precision highp float;out vec4 o;void main(){o=vec4(1.);}`);
     gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(depthProgram);
     gl.uniformMatrix3fv(du.axes,false,[a[0][0],a[1][0],a[2][0],a[0][1],a[1][1],a[2][1],a[0][2],a[1][2],a[2][2]]);
     gl.uniform3fv(du.target,target);gl.uniform3f(du.scale,2*f.scale/f.width,-2*f.scale/f.height,-1/4500);
-    for(const b of engine.batches){if(b.family===3)continue;gl.bindVertexArray(b.vao);gl.drawElements(gl.TRIANGLES,b.indices,gl.UNSIGNED_INT,0)}
+    for(const b of engine.batches){if(b.family===3||replaced(b))continue;gl.bindVertexArray(b.vao);solid(b)}
     blender?.drawGeometry();
     gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,depthTarget.pixels);
     gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.useProgram(engine.prog);gl.enable(gl.STENCIL_TEST);
@@ -783,7 +818,8 @@ precision highp float;out vec4 o;void main(){o=vec4(1.);}`);
     const now=performance.now();
     for(const b of engine.batches){
       const model=b.model;
-      if(!b.inView||history&&!model?.show)continue;
+      if(!b.inView||history&&!model?.show||!history&&replaced(b))continue;
+      gl.uniform1i(u.finish,b.accent?1:0);
       const tex=engine.textures.get(b);
       if(b.building&&b.file&&!tex){pendingColour++;continue}
       let cut=1e6;
@@ -847,7 +883,8 @@ precision highp float;out vec4 o;void main(){o=vec4(1.);}`);
       if(b.ranges){
         for(const r of b.ranges)if(filmInFrame(viewProj,r.bounds))
           gl.drawElements(gl.TRIANGLES,r.count,gl.UNSIGNED_INT,r.offset);
-      }else gl.drawElements(gl.TRIANGLES,history&&model.only||b.indices,gl.UNSIGNED_INT,0);
+      }else if(history)gl.drawElements(gl.TRIANGLES,model.only||b.indices,gl.UNSIGNED_INT,0);
+      else solid(b);
     }
     if(period.leftIds)gl.disable(gl.SCISSOR_TEST);
     canvas.dataset.pendingColour=String(pendingColour);canvas.dataset.growing=String(growing);canvas.dataset.shown=String(shown);
