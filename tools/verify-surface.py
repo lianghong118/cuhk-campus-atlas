@@ -187,7 +187,8 @@ def main():
     check(film["stride"] == STRIDE, "expected 8 float32 values per vertex")
     source = original(film)
     if not args.source_only:
-        verify(film, source, json.loads((STREAM / "surface/index.json").read_bytes()))
+        for name in ("index.json", "walk.json"):
+            verify(film, source, json.loads((STREAM / "surface" / name).read_bytes()))
 
 
 if __name__ == "__main__":

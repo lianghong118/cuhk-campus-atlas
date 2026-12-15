@@ -67,6 +67,12 @@ const pathPlaces=[
   {id:'fok-low',code:'H40A',node:activeNetwork.fokLift?.[0],
     labels:['霍英東遙感科學館升降機下端 · 140.3 mPD','霍英东遥感科学馆电梯下端 · 140.3 mPD','Fok Ying Tung Remote Sensing Science Building · lower lift landing · 140.3 mPD'],
     names:['H40A 140.3','H40A 下端','H40A lower','H40A lift','H40A 電梯','H40A 电梯','H40A 升降機','霍英東遙感科學館升降機','霍英东遥感科学馆电梯','Fok Ying Tung Remote Sensing Science Building lift']},
+  {id:'high-view-junction',code:'V1',node:activeNetwork.highViewJunction,alternative:true,
+    labels:['大埔公路 · 翠巒路口行人路','大埔公路 · 翠峦路口人行道','Tai Po Road · pavement at High View Road'],
+    names:['漢園','汉园',"Vice-Chancellor's Residence",'翠巒路','翠峦路','High View Road','V1 path']},
+  {id:'garden-path',code:'XALUM',node:activeNetwork.gardenPath,alternative:true,
+    labels:['范克廉樓南側 · 泳池西側岔路','范克廉楼南侧 · 泳池西侧岔路','Path junction south of BFC, west of the pool'],
+    names:['校友園','校友园','Alumni Garden','校友徑','校友径','Alumni Trail','XALUM junction']},
   {id:'pool-west',code:'XALUM',node:activeNetwork.poolWest,
     labels:['大學泳池西側步道','大学泳池西侧步道','Path west of University Swimming Pool'],
     names:['校友園','校友园','Alumni Garden','泳池西側','泳池西侧','XALUM path']}
@@ -86,8 +92,8 @@ function unlinkedNotice(code){
   if(netMode!=='proposed')return '';
   if(code==='V1')return walkText('漢園為校長官邸，未核實公眾通道。','汉园为校长官邸，未核实公众通道。',
     'The Vice-Chancellor’s residence has no verified public walking route.');
-  if(code==='XALUM'&&activeNetwork.poolWest!=null)return walkText('園門待核，可另選「大學泳池西側步道」。',
-    '园门待核，可另选「大学泳池西侧步道」。','Entrance unverified. Select “Path west of University Swimming Pool” separately.');
+  if(code==='XALUM')return walkText('校友園舊址在泳池西側，圖釘位置及現時園門待核。',
+    '校友园旧址在泳池西侧，图钉位置及现时园门待核。','Historical site west of the pool. The map pin and current entrance are unverified.');
   return '';
 }
 function bridgePick(e){
@@ -201,6 +207,14 @@ function entryDetail(e,via){
     '樓宇定位 · 換層請另選升降機下端或新亞坊天橋。','楼宇定位 · 换层请另选电梯下端或新亚坊天桥。',
     'Building pin · for the lift, select the lower landing or New Asia Circle Footbridge.');
   if(e.kind==='building'&&unlinkedNotice(e.code))return unlinkedNotice(e.code);
+  if(e.id==='high-view-junction')return walkText(
+    '只到大埔公路行人路。翠巒路標為私家路，請勿進入。距漢園圖釘約 169 米（平距）。',
+    '只到大埔公路人行道。翠峦路标为私人道路，请勿进入。距汉园图钉约 169 米（平距）。',
+    'Pavement only. High View Road is marked private. Do not enter. Residence pin ≈ 169 m away in plan.');
+  if(e.id==='garden-path')return walkText(
+    '只到泳池西側岔路。校友園歷史位置在這一帶，圖釘相距約 110 米，現時園門待核。',
+    '只到泳池西侧岔路。校友园历史位置在这一带，图钉相距约 110 米，现时园门待核。',
+    'Junction only, near the historical garden. The map pin is ≈ 110 m away in plan. Current entrance unverified.');
   if(e.kind==='path'&&e.code==='XALUM')return walkText(
     '只到泳池西側。校友園歷史位置僅供參考，園門及後續步道待核。',
     '只到泳池西侧。校友园历史位置仅供参考，园门及后续步道待核。',
@@ -342,13 +356,23 @@ function syncDoorPicker(i){
       if(!chosen)return;
       pickSlot=i;acceptPick(plannerBuildingPick(b,chosen));fitPlannerView();
     };
-    box.append(select,note);
+    const alternative=document.createElement('button');
+    alternative.type='button';alternative.id=select.id+'-path';
+    alternative.style.cssText='min-width:0;min-height:44px;white-space:normal;overflow-wrap:anywhere';
+    alternative.setAttribute('aria-describedby',note.id);
+    box.append(select,note,alternative);
     const endpoint=pickInputs[i].closest('.endpoint');
     endpoint.style.minWidth='0';
     endpoint.append(box);
-    doorControls[i]={box,select,note};
+    doorControls[i]={box,select,note,alternative};
   }
-  const {box,select,note}=doorControls[i];
+  const {box,select,note,alternative}=doorControls[i];
+  // Explicit opt-in. Preserve the original unsnapped place on search and
+  // deep links. A selected alternative shares its own path ID in the URL.
+  const path=unlinked&&pathPlaces.find(p=>p.alternative&&p.code===pick.b.code);
+  alternative.hidden=!path;
+  alternative.onclick=path?()=>choosePlace(i,path):null;
+  if(path)alternative.textContent=walkText('改選','改选','Use ')+entryTitle(path);
   box.hidden=false;select.hidden=!port;
   if(unlinked||pick.approach){
     note.textContent=unlinked||pathNotice(pick);

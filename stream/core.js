@@ -2281,6 +2281,34 @@ window.atlasAdditionalEvents = [
     url: 'https://www.lib.cuhk.edu.hk/wp-content/uploads/2024/03/Annual_Report_tc_22-23.pdf#page=15', date: '2023'
   },
   {
+    code: 'C11', year: 1991, kind: '加建', phase: 'works',
+    tc: '館史記載，牟路思怡圖書館這一年進行二樓加建工程。',
+    sc: '馆史记载，牟路思怡图书馆这一年进行二楼加建工程。',
+    en: 'The library history records work on a second-floor addition that year.',
+    url: 'https://www.lib.cuhk.edu.hk/tc/libraries/ccl/ccl50/', date: '1991'
+  },
+  {
+    code: 'C11', year: 1992, kind: '加建完成', phase: 'works',
+    tc: '館方九十年代圖集標明擴建於這一年完成，增設二樓。',
+    sc: '馆方九十年代图集标明扩建于这一年完成，增设二楼。',
+    en: 'The library gallery dates the completion of the 2/F extension to this year.',
+    url: 'https://www.lib.cuhk.edu.hk/tc/libraries/ccl/ccl50/gallery-1990s/', date: '1992'
+  },
+  {
+    code: 'C11', year: 1994, kind: '樓層交還', phase: 'record',
+    tc: '二樓曾借予建築學系和環境研究中心，於十月交還圖書館，改作閱覽區及開架式書庫。',
+    sc: '二楼曾借予建筑学系和环境研究中心，于十月交还图书馆，改作阅览区及开架式书库。',
+    en: 'After lending 2/F to the architecture department and environmental studies centre, the library regained it in October for reading areas and open stacks.',
+    url: 'https://www.lib.cuhk.edu.hk/tc/libraries/ccl/ccl50/', date: '1994'
+  },
+  {
+    code: 'C11', year: 2005, kind: '翻新', phase: 'works',
+    tc: '館舍翻新，地下夜讀室有獨立入口，當年可供讀者在閉館後使用。',
+    sc: '馆舍翻新，地下夜读室有独立入口，当年可供读者在闭馆后使用。',
+    en: 'The refurbished ground-floor study room had its own entrance for use after library hours at the time.',
+    url: 'https://www.lib.cuhk.edu.hk/tc/libraries/ccl/ccl50/', date: '2005'
+  },
+  {
     code: 'C11', year: 2023, kind: '翻新', phase: 'works',
     tc: '崇基牟路思怡圖書館於五月至八月翻新戶外閱讀區。',
     sc: '崇基牟路思怡图书馆于五月至八月翻新户外阅读区。',
@@ -2325,6 +2353,11 @@ window.atlasAdditionalEvents = [
   'use strict';
   const {records,meta}=window.buildingEvidence;
   const extra=window.atlasAdditionalEvents.concat([
+    {code:'XENG',year:2026,phase:'record',kind:'工程通告',date:'2026-12-09',
+      tc:'校園發展處公布地下設施接駁安排。通告列明 2026 年 12 月 11 日至 2027 年 1 月 14 日，教研樓一座附近的崇基路有臨時交通安排。',
+      sc:'校园发展处公布地下设施接驳安排。通告列明 2026 年 12 月 11 日至 2027 年 1 月 14 日，教研楼一座附近的崇基路有临时交通安排。',
+      en:'The Campus Development Office announced temporary traffic arrangements on Chung Chi Road near Academic Building No. 1 for utility connections, from 11 December 2026 to 14 January 2027.',
+      url:'https://www.cdo.cuhk.edu.hk/temporary-traffic-arrangement-at-chung-chi-road-near-academic-building-no-1/'},
     {code:'H1A',year:1973,phase:'done',kind:'泳池落成',date:'1973',
       tc:'校刊記載泳池已竣工，當時尚待開放。',sc:'校刊记载泳池已竣工，当时尚待开放。',
       en:'The University Bulletin reported the pool complete, awaiting opening.',
@@ -2339,7 +2372,9 @@ window.atlasAdditionalEvents = [
       url:'https://www.lib.cuhk.edu.hk/en/libraries/ul/ul50/gallery-1980s/'}
   ]);
   const words={
+    '工程通告':['工程通告','Works notice'],
     '泳池落成':['泳池落成','Pool completed'],'前地改建':['前地改建','Forecourt conversion'],'雕塑揭幕':['雕塑揭幕','Sculpture unveiled'],
+    '加建完成':['加建完成','Addition completed'],'樓層交還':['楼层交还','Floor returned to the library'],
     '宿舍落成':['宿舍落成','Hostel completed'],'重修及改建':['重修及改建','Renovation and conversion'],
     '改建完成':['改建完成','Conversion completed'],'天橋竣工':['天桥竣工','Footbridge completed'],
     '簽訂建築合約':['签订建筑合约','Construction contract signed'],'平頂禮':['平顶礼','Topping out'],
@@ -2399,6 +2434,34 @@ window.atlasAdditionalEvents = [
   // without supplying either a completion date or an inauguration-day survey.
   const pavilion=atlasData.buildings.find(b=>b.id==='cN7A');
   if(records.cN7A.events.some(e=>e[0]===2003&&e[1]==='開幕'))pavilion.states[2005]??='visible';
+  // Reference sites only, digitised on 2026-12-14. XY uses atlasData.transform.
+  // No measured entrances, dates, footprints or walk-network links are inferred.
+  const campusPlan='https://www.na.cuhk.edu.hk/wp-content/uploads/2022/08/20170103-Location-of-Recycling-Facilities-in-CUHK-Campus.pdf#page=7';
+  const referenceSites=[
+    // CUHK's 2017 document reproduces an older site plan. Use its building
+    // codes and symbols, not the red recycling station numbers.
+    ['cH10B',853,1077,campusPlan],['cH10C',859,1050,campusPlan],
+    ['cE6',1526,925,campusPlan],['cE7',1545,1214,campusPlan],
+    ['cC13A',1167,1429,campusPlan],['cO1',1097,544,campusPlan],
+    ['xpgh',796,305,'https://www.legco.gov.hk/yr2023/english/panels/ed/papers/edcb4-652-1-e.pdf#page=15'],
+    ['xeng',890,1229,'https://www.legco.gov.hk/yr2024/english/panels/ed/papers/ed20240503cb4-520-4-e.pdf#page=27']
+  ];
+  for(const [id,x,y,url] of referenceSites){
+    const b=atlasData.buildings.find(b=>b.id===id),r=records[id];
+    if(!b||!r||b.point||b.figures.length||r.located)continue;
+    const site=url===campusPlan?
+      ['校方舊圖估位','校方旧图估位','Approximate site from an earlier CUHK map']:
+      ['立法會工程圖估位','立法会工程图估位','Approximate project site from a LegCo plan'];
+    const note=url===campusPlan?
+      ['按中大 2017 年文件所載的 2013 年 11 月 12 日 D 版圖估位，現址及入口待核。','按中大 2017 年文件所载的 2013 年 11 月 12 日 D 版图估位，现址及入口待核。','Approximate position on the 12 November 2013 plan (revision D), reproduced by CUHK in 2017. Current site and entrance unverified.']:
+      ['按工程圖估算項目位置，未標示竣工形態或入口。','按工程图估算项目位置，未标示竣工形态或入口。','The plan gives an approximate project site. Final form and entrances are unverified.'];
+    b.point=[x,y];b.referenceSite=url;b.locationSource=site[0];
+    r.located=true;r.note=note[0];
+    if(!r.sources.includes(url))r.sources.push(url);
+    if(typeof atlasTranslations==='object')for(const [tc,sc,en] of [site,note]){
+      atlasTranslations['zh-Hans'][tc]=sc;atlasTranslations.en[tc]=en;
+    }
+  }
   const rows=Object.values(records).filter(r=>!r.aliasOf);
   meta.supplement=extra.length;
   meta.events=rows.reduce((sum,r)=>sum+(r.events?.length||0),0);
@@ -3807,6 +3870,33 @@ function filmZones(core,x,y,margin=0){
 function filmDistance([lo,hi],[x,y]){
   return Math.hypot(Math.max(lo[0]-x,x-hi[0],0),Math.max(lo[1]-y,y-hi[1],0));
 }
+// The camera and clearance radius are identical for either partition.
+function filmWalkQueue(grid,rank,origin){
+  if(!origin)return grid.slice();
+  return grid.flatMap(cell=>{
+    if(!cell.walk||rank(cell)>86)return [cell];
+    const near=cell.walk.filter(c=>rank(c)<=86);
+    // Account for extra round trips when only a few bytes would be saved.
+    const bytes=near.reduce((n,c)=>n+c.size,0);
+    return near.length&&bytes+24000*(near.length-1)<cell.size*.85?cell.walk:[cell];
+  });
+}
+function filmSmallerGrid(overview,fine,point){
+  const transfer=grid=>grid.cells.reduce((sum,cell)=>
+    sum+(filmDistance(cell.bounds,point)<=86?cell.size:0),0);
+  const bytes=transfer(fine);
+  return bytes>0&&bytes<transfer(overview);
+}
+async function filmCachedGround(cells,point){
+  if(!globalThis.caches||!globalThis.isSecureContext)return false;
+  const local=cells.filter(c=>filmDistance(c.bounds,point)<=86);
+  if(!local.length)return false;
+  try{
+    const cache=await caches.open('cuhk-atlas-public-mesh-v1');
+    const matches=await Promise.all(local.map(c=>cache.match('stream/'+c.file)));
+    return matches.every(Boolean);
+  }catch{return false}
+}
 function filmBatchDistance(b,point,limit=Infinity){
   let d=filmDistance(b.bounds,point);
   if(!b.footprints||d>limit)return d;
@@ -4057,7 +4147,7 @@ function createFilmTextures(gl,canvas,schedule,report){
     if(!entries.has(b.file))entries.set(b.file,{file:b.file,sha256:b.sha256,size:b.size,bytes:b.bytes});
     return entries.get(b.file);
   }
-  let preload=new Map(),background=0;
+  let preload=new Map(),background=0,holdDistant=false;
 
   const entries=new Map(),limit=gl.getParameter(gl.MAX_TEXTURE_SIZE);
   let wanted=new Map(),busy=0,suspended=false,timer=0;
@@ -4149,7 +4239,9 @@ function createFilmTextures(gl,canvas,schedule,report){
         if(e.level===e.packed&&e.mip)nativeLevels++;else originals++;
         continue;
       }
-      if(waitingForCell||e.loading||busy>=(focus?10:7))continue;
+      // The 86 m start area and the walk corridor share the first window.
+      // A distant upload must not displace a focus image on a busy link.
+      if(waitingForCell||e.loading||busy>=(focus?10:7)||(!focus&&holdDistant&&near>ready))continue;
       // Do not occupy multiple request slots waiting for the same pack.
       if(useMip(e,level)){
         if(!e.mip&&e.group.pending)continue;
@@ -4212,7 +4304,9 @@ function createFilmTextures(gl,canvas,schedule,report){
     }
     pump();
   }
-  return {group,prepare,cellReady,patch,flush,select,get:b=>{
+  return {group,prepare,cellReady,patch,flush,select,
+    reserveFocus(active){holdDistant=active;if(!active)pump()},
+    get:b=>{
       if(b.terrain)return ground;
       const e=entries.get(b.file);return e?.tex||e?.first;
     },
@@ -4656,6 +4750,71 @@ function earlyLibraryRoof(gl){
   gl.vertexAttribPointer(0,3,gl.FLOAT,false,12,0);
   return vao;
 }
+
+// H3 and the north wing are one original textured batch. The 2012 opening
+// is documented at https://www.lib.cuhk.edu.hk/en/libraries/ul/ul50/gallery-2010-2022/.
+// The two cuts follow present roof and wall joints. They are estimates, not
+// a survey of the old facade. Only the new section receives a plain finish.
+const libraryJoint={west:578.10,north:988.24};
+function universityLibraryClip(points){
+  function clip(poly,axis,limit){
+    const out=[];
+    let a=poly.at(-1);
+    for(const b of poly){
+      if((a[axis]<limit)!==(b[axis]<limit)){
+        const t=(limit-a[axis])/(b[axis]-a[axis]);
+        const p=a.map((v,i)=>v+t*(b[i]-v)); // interpolate position, UV and normal together
+        p[axis]=limit;out.push(p);
+      }
+      if(b[axis]>=limit)out.push(b);
+      a=b;
+    }
+    return out;
+  }
+  return clip(clip(points,1,libraryJoint.north),0,libraryJoint.west);
+}
+function universityLibrarySection(xyz,raw){
+  const wall=[],section=[],{west,north}=libraryJoint,floor=97.22;
+  const point=i=>Array.from(xyz.subarray(8*i,8*i+8));
+  for(let i=0;i<raw.length;i+=3){
+    const tri=[point(raw[i]),point(raw[i+1]),point(raw[i+2])];
+    const poly=universityLibraryClip(tri);
+    for(let j=2;j<poly.length;j++)wall.push(...poly[0],...poly[j-1],...poly[j]);
+    // Follow the stepped roof rather than spanning its recess with a box.
+    // On this model both new elevations have a single upper contour.
+    for(let j=0;j<poly.length;j++){
+      const p=poly[j],q=poly[(j+1)%poly.length];
+      if(p[2]<118.5||p[2]!==q[2])continue;
+      const x=p[0]===west&&q[0]===west;
+      if(!x&&!(p[1]===north&&q[1]===north))continue;
+      const corner=(v,z)=>[v[0],v[1],z,0,0,x?-1:0,x?0:-1,0];
+      const a=corner(p,p[2]),b=corner(q,q[2]),c=corner(p,floor),d=corner(q,floor);
+      section.push(...b,...a,...c,...b,...c,...d);
+    }
+  }
+  return {data:new Float32Array(wall.concat(section)),walls:wall.length/8,cap:section.length/8};
+}
+function drawEarlyUniversityLibrary(gl,b,u){
+  if(!b.section){
+    const {data,walls,cap}=universityLibrarySection(b.library.xyz,b.library.raw);
+    const vao=gl.createVertexArray();
+    gl.bindVertexArray(vao);
+    gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());
+    gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW);
+    for(const [loc,n,off] of [[0,3,0],[1,2,12],[2,3,20]]){
+      gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,n,gl.FLOAT,false,32,off);
+    }
+    b.section={vao,walls,cap};
+    b.library=null;
+  }
+  const {vao,walls,cap}=b.section;
+  gl.bindVertexArray(vao);
+  gl.drawArrays(gl.TRIANGLES,0,walls);
+  gl.uniform1i(u.textured,false);
+  gl.uniform3fv(u.pigment,[.52,.49,.44]);
+  gl.drawArrays(gl.TRIANGLES,walls,cap);
+  gl.uniform3fv(u.pigment,b.base);
+}
 ;
 
 // --- atlas-rephoto.js ---
@@ -4663,7 +4822,8 @@ function earlyLibraryRoof(gl){
 // identified photographer position. See collaboration/research/20261214-rephoto.md.
 function atlasRephotos(lang){
   const t=(tc,sc,en)=>lang==='en'?en:lang==='zh-Hans'?sc:tc;
-  const lib='https://www.lib.cuhk.edu.hk/tc/libraries/nal/nal50/';
+  const root='https://www.lib.cuhk.edu.hk/',lib=root+'tc/libraries/nal/nal50/';
+  const ul=root+'en/libraries/ul/ul50/',ucl=root+'en/libraries/ucl/ucl50/';
   return [{
     code:'N3',from:1973,to:1994,view:[971,791,32,1.3,.39],
     title:t('錢穆圖書館的屋頂線','钱穆图书馆的屋顶线','Ch’ien Mu Library roofline'),
@@ -4683,7 +4843,65 @@ function atlasRephotos(lang){
     uncertainty:t('沿大道向東南偏東取景，原機位待核。地形及立面沿用現況，校徽未分期。','沿大道向东南偏东取景，原机位待核。地形及立面沿用现况，校徽未分期。','Estimated view east-southeast. The terrain, façades and crest use modern data.'),
     afterUrl:'https://www.iso.cuhk.edu.hk/images/publication/archive/newsletter/403/pdf/NSL403.pdf#page=9',
     afterSource:t('第 403 期 · 頁 9','第 403 期 · 页 9','No. 403 · p. 9')
+  },{
+    code:'H3',from:1972,to:2012,view:[586,994,16,2.30,.74],
+    title:t('大學圖書館與北側新翼','大学图书馆与北侧新翼','University Library and its north wing'),
+    url:ul+'gallery-opening/',
+    source:t('1972 館舍及開幕','1972 馆舍及开幕','1972 library and opening'),
+    caption:t('1972 年主樓啟用。1993 年館舍擴至田家炳樓。原停車場上建起的新翼於 2012 年 9 月開放。','1972 年主楼启用。1993 年馆舍扩至田家炳楼。原停车场上建起的新翼于 2012 年 9 月开放。','The library opened in 1972 and expanded into Tin Ka Ping Building in 1993. The new wing on the former car park opened in September 2012.'),
+    uncertainty:t('視角估算。舊北牆沿現況模型接縫示意，未復原窗戶、停車場或地形。','视角估算。旧北墙沿现况模型接缝示意，未复原窗户、停车场或地形。','Estimated viewpoint. The plain north wall follows present model joints. Original windows, car park and terrain are not reconstructed.'),
+    afterUrl:ul+'gallery-2010-2022/',
+    afterSource:t('原址與 2010–12 年施工','原址与 2010–12 年施工','Site and 2010–12 construction')
+  },{
+    code:'U2',from:1972,to:2018,view:[587,870,24,.76,.55],
+    title:t('胡忠圖書館的地下正門','胡忠图书馆的地下正门','Wu Chung Library entrance'),
+    url:ucl+'gallery-1970s/',
+    source:t('1970 年代外觀','1970 年代外观','Exterior in the 1970s'),
+    caption:t('1972 年 1 月 3 日啟用。2018 年夏天翻新，地下正門換成透明玻璃外牆。請對照兩組館藏照片。','1972 年 1 月 3 日启用。2018 年夏天翻新，地下正门换成透明玻璃外墙。请对照两组馆藏照片。','The library opened on 3 January 1972. See the gallery photographs for the glazed main entrance installed in summer 2018.'),
+    uncertainty:t('早期外觀照片只知年代。視角估算，兩側共用現況模型，舊門待考。','早期外观照片只知年代。视角估算，两侧共用现况模型，旧门待考。','The earlier photograph is dated only to the decade. The estimated view uses the same modern model on both sides.'),
+    afterUrl:ucl+'gallery-2018/',
+    afterSource:t('2018 外觀及重開','2018 外观及重开','2018 exterior and reopening')
+  },{
+    code:'C11',from:1977,to:1994,view:[987,1336,16,.79,.47],
+    title:t('牟路思怡圖書館加建二樓','牟路思怡图书馆加建二楼','A new floor at Chung Chi College Library'),
+    url:root+'tc/libraries/ccl/ccl50/gallery-1970s/',
+    source:t('七十年代 · 荷花池畔','七十年代 · 荷花池畔','From the pond in the 1970s'),
+    caption:t('二樓擴建於 1992 年完成，1994 年 10 月交還圖書館。請從兩組館藏照片看加建前後的屋頂。','二楼扩建于 1992 年完成，1994 年 10 月交还图书馆。请从两组馆藏照片看加建前后的屋顶。','The 2/F extension was completed in 1992 and returned to the library in October 1994. Compare the rooflines in the two official galleries.'),
+    uncertainty:t('1977 與 1994 是地圖年份。取景估算，兩側沿用現況模型，舊屋頂與荷花池岸線待考。','1977 与 1994 是地图年份。取景估算，两侧沿用现况模型，旧屋顶与荷花池岸线待考。','1977 and 1994 are map dates. Both estimated views use the modern model. The old roof and shoreline are unverified.'),
+    afterUrl:root+'tc/libraries/ccl/ccl50/gallery-1990s/',
+    afterSource:t('九十年代 · 擴建完成','九十年代 · 扩建完成','Extension in the 1990s')
   }];
+}
+
+// Source labels use the dates on the exhibits. These links add no event,
+// placement, rendering rule or remote image request to the map.
+function atlasExteriorSources(code,lang){
+  const t=(tc,sc,en)=>lang==='en'?en:lang==='zh-Hans'?sc:tc;
+  const pair=atlasRephotos(lang).find(p=>p.code===code);
+  const links=pair?[[pair.source,pair.url],[pair.afterSource,pair.afterUrl]]:[];
+  const lib='https://www.lib.cuhk.edu.hk/',ul=lib+'en/libraries/ul/ul50/gallery-';
+  const iso='https://www.iso.cuhk.edu.hk/chinese/publications/newsletter/article.aspx?articleid=';
+  if(code==='H1')links.push([t('1983 / 2013 · 停車場與文化廣場','1983 / 2013 · 停车场与文化广场','1983 / 2013 · Car park and Cultural Square'),iso+'56076']);
+  if(code==='H10')links.push([t('1975 / 2012 · 從百萬大道看科學館','1975 / 2012 · 从百万大道看科学馆','1975 / 2012 · Science Centre from the Mall'),iso+'54179']);
+  if(code==='H3'){
+    links.splice(1,0,[t('1987 · 大學廣場與雕塑','1987 · 大学广场与雕塑','1987 · The square and sculpture'),ul+'1980s/']);
+  }
+  if(code==='H3A')links.push([t('1993 · 圖書館向田家炳樓擴展','1993 · 图书馆向田家炳楼扩展','1993 · Library expansion into Tin Ka Ping Building'),ul+'1990s/']);
+  if(code==='H3B')links.push([t('2010–12 · 北翼施工','2010–12 · 北翼施工','2010–12 · Building the north wing'),ul+'2010-2022/']);
+  if(['H1','H3','H3A','H3B'].includes(code))links.push([t('約 1973 / 2013 · 校園本部遠景','约 1973 / 2013 · 校园本部远景','c. 1973 / 2013 · Central Campus skyline'),iso+'56264']);
+  if(code==='N3'){
+    const gallery=lib+'tc/libraries/nal/nal50/gallery-';
+    links.push(['2000–03 · '+t('側面和正門','侧面和正门','Side view and entrance'),gallery+'2000-2003/'],
+      ['2015–19 · '+t('正面和正門','正面和正门','Front and entrance'),gallery+'2015-2019/'],
+      [t('2020 年代 · 正面與側面','2020 年代 · 正面与侧面','2020s · Front and side views'),gallery+'2020s/']);
+  }
+  if(code==='N1'||code==='XNAWT')links.push([t('1973 · 誠明館與水塔','1973 · 诚明馆与水塔','1973 · Cheng Ming Building and water tower'),
+    'https://www.na.cuhk.edu.hk/social_media_columns/%E3%80%90campus-tour-new-asia-water-tower%E3%80%91/?lang=zh-hans']);
+  if(code==='N12')links.push([t('校園發展處 · 工程資料','校园发展处 · 工程资料','Campus Development Office · Project record'),
+    'https://www.cdo.cuhk.edu.hk/portfolio/student-hostel-at-new-asia-college/'],
+    [t('2023 · 梅雲堂開幕','2023 · 梅云堂开幕','2023 · Opening of Mei Yun Tang'),
+    'https://www.na.cuhk.edu.hk/e_newsletter/opening-ceremony-of-mei-yun-tang/?lang=zh-hant']);
+  return links;
 }
 ;
 
@@ -4985,7 +5203,8 @@ void main(){float d=clamp((world.z+50.)/600.,0.,1.)*16777215.;c=vec4(floor(d/655
         const tiles=batch.family===3&&!batch.water?filmRegionRanges(xyz,raw):null;
         const i=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,i);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,tiles?.ordered||raw,gl.STATIC_DRAW);
         engine.batches.push({...batch,id,model:linked.get(batch),indices:raw.length,vao,ranges:tiles?.ranges,
-          bounds:cell?.bounds||batch.bounds,uv:cell?.uv,buffers:cell?[v,i]:null});
+          bounds:cell?.bounds||batch.bounds,uv:cell?.uv,buffers:cell?[v,i]:null,
+          library:id===98&&raw.length===8298&&linked.get(batch)?.model==='B391603112401063A0'?{xyz,raw}:null});
         if(batch.family===0&&groundRef)collectGround(xyz,raw);
       }
     }
@@ -5033,8 +5252,13 @@ void main(){float d=clamp((world.z+50.)/600.,0.,1.)*16777215.;c=vec4(floor(d/655
     if(!gl)throw Object.assign(Error('no-webgl2'),{code:'no-webgl2'});
     if(typeof DecompressionStream==='undefined')throw Error('gzip unavailable');
     const manifest=async name=>JSON.parse(new TextDecoder().decode(await atlasBytes('stream/'+name,null,'high')));
+    // An overview and a close walk have different request costs. Both grids
+    // carry every original face and terrain texel. Load one grid per scene.
+    const walkGrid=()=>manifest('surface/walk.json?v=1').catch(()=>null);
+    const hint=document.querySelector('link[rel="preload"][href*="surface/walk.json"]');
+    const walking=hint?walkGrid():null;
     const levels=manifest('mips/index.json?v=747b944f').catch(()=>null);
-    const scene=Promise.all([manifest('film.json?v=2'),manifest('priority/index.json?v=3').catch(()=>null),
+    const scene=Promise.all([manifest('film.json?v=2'),manifest('priority/index.json?v=4').catch(()=>null),
       manifest('surface/index.json?v=1').catch(()=>null)]);
     const prog=program(vertex,fragment);
     depthProgram=program(orthoVertex,depthFragment);
@@ -5079,6 +5303,32 @@ precision highp float;out vec4 o;void main(){o=vec4(1.);}`);
       }
     }
     textures.prepare(core,mipIndex);
+    const region={cameras:core.cameras};
+    Object.defineProperty(region,'trees',{get:()=>forest?.trees||[]});
+    blender={region,ids:[],draw(){},drawGeometry(){}};
+    let modelLayer;
+    siteLayer=()=>modelLayer??=createBlenderLayer(gl,shader,null,region,true).then(b=>blender=b);
+    stage='index';
+    // A cold link may arrive before layout or before the history script.
+    while(!frame||paused){
+      if(paused)await visibleAgain();
+      else await new Promise(resolve=>{wake=resolve});
+    }
+    // A direct link may set its rehearsal position after the manifests arrive.
+    let warmOverview=false;
+    const anchor=surface&&frame.period.current&&intent().focus;
+    if(anchor){
+      const fine=await (walking||walkGrid());
+      if(fine?.source===core.sourceSHA256&&fine.texels===core.texels){
+        // After a visit in overview mode, prefer its warm cells to new traffic.
+        warmOverview=await filmCachedGround(surface.cells,anchor);
+        if(!warmOverview&&filmSmallerGrid(surface,fine,anchor)){
+          surface=fine;
+          rankedAt=-Infinity; // rerank the replacement cells, even if the pose is unchanged
+        }
+      }
+    }
+    if(surface)canvas.dataset.surfaceCells=String(surface.cells.length);
     const sources=surface?[...surface.cells,core.parts[5]]:core.parts;
     const received=sources.map(()=>0);
     const total=sources.reduce((n,b)=>n+b.size,0);let last=-1;
@@ -5091,23 +5341,16 @@ precision highp float;out vec4 o;void main(){o=vec4(1.);}`);
       const [rows,pages]=await Promise.all([campusBlock(core.parts[i],core,b=>progress(surface?sources.length-1:i,b),priority),i<5?filmGroundPages(core.tiles[i],priority):null]);
       return {rows,pages};
     }
-    const region={cameras:core.cameras};
-    Object.defineProperty(region,'trees',{get:()=>forest?.trees||[]});
-    blender={region,ids:[],draw(){},drawGeometry(){}};
-    let modelLayer;
-    siteLayer=()=>modelLayer??=createBlenderLayer(gl,shader,null,region,true).then(b=>blender=b);
-    stage='index';
-    // A cold link may arrive before layout or before the history script.
     while(!frame||paused){
       if(paused)await visibleAgain();
       else await new Promise(resolve=>{wake=resolve});
     }
     paint();
-    const queue=index?.grid.slice()||[];
     // A cold walk needs *all* intersecting ground and building cells. Keep
     // the first request window free of unrelated roads, trees and imagery.
     const origin=surface&&frame.period.current&&intent().focus;
     const rank=c=>Math.min(...c.ids.map(i=>core.batches[i].rank));
+    const queue=filmWalkQueue(index?.grid||[],rank,!warmOverview&&origin);
     const urgent=new Set(origin?[...queue.filter(c=>rank(c)<=86),...surface.cells.filter(c=>c.rank<=86)]:[]);
     reserving=urgent.size>0;
     const reserved=cell=>reserving&&urgent.has(cell);
@@ -5123,19 +5366,25 @@ precision highp float;out vec4 o;void main(){o=vec4(1.);}`);
     if(!reserving)resumeRest();
     else timer=setTimeout(resumeRest,6500);
     // On a walk, once the first geometry arrives, leave bandwidth for its
-    // full-resolution facades. One worker per queue keeps the next stretch
-    // moving. Release all workers on a camera change, failure or time limit.
-    let deferFar=!!origin;
-    const nearby=origin?opened.then(async()=>{
-      const until=performance.now()+15000;
-      while(performance.now()<until&&!paused&&flightRequest===null&&!error){
+    // full-resolution facades. Bound read-ahead to one adjacent cell per
+    // queue until the camera moves, the focus is ready, or the timer expires.
+    // Fly-in and overview: keep streaming the entire ground and building
+    // mesh. Let focus images finish before transferring distant sites, the
+    // survey and valley. A camera switch always releases the background.
+    const initialFlight=flightRequest,foreground=surface&&frame.period.current;
+    let deferFar=!!foreground,advanceBuilding=true,advanceGround=true;
+    if(foreground)textures.reserveFocus(true);
+    const nearby=foreground?opened.then(async()=>{
+      const until=performance.now()+(origin?15000:initialFlight!==null?24000:14000);
+      while(performance.now()<until&&!paused&&frame?.period.current&&flightRequest===initialFlight&&!error){
         const p=intent().focus;
-        if(!p||Math.hypot(origin[0]-p[0],origin[1]-p[1])>35)break;
+        if(origin?(!p||Math.hypot(origin[0]-p[0],origin[1]-p[1])>35):p)break;
         const [ready,total]=(canvas.dataset.focusMaterials||'').split('/').map(Number);
-        if(canvas.dataset.textures==='partial'||(total>0&&ready===total&&walkReady(p[0],p[1])))break;
+        if(canvas.dataset.textures==='partial'||(total>0&&ready===total&&(!origin||walkReady(...p))))break;
         await new Promise(r=>setTimeout(r,150));
       }
       deferFar=false;
+      textures.reserveFocus(false);
     }):opened;
     const order=(a,b)=>Number(reserved(b))-Number(reserved(a));
     const buildingOrder=(a,b)=>order(a,b)||rank(a)-rank(b)||a.size-b.size;
@@ -5148,7 +5397,10 @@ precision highp float;out vec4 o;void main(){o=vec4(1.);}`);
         if(!queue.length)break;
         queue.sort(buildingOrder);
         if(reserving&&!reserved(queue[0])){await opened;continue}
-        if(deferFar&&!reserving&&!lead&&rank(queue[0])>86){await nearby;continue}
+        if(deferFar&&!reserving&&rank(queue[0])>(origin?86:999)){
+          if(!lead||!advanceBuilding){await nearby;continue}
+          advanceBuilding=!origin;
+        }
         const cell=queue.shift();
         if(cell.ids.every(i=>installed.has(i))){done(cell);continue}
         if(rank(cell)===Infinity&&!completeCampus){
@@ -5193,19 +5445,19 @@ precision highp float;out vec4 o;void main(){o=vec4(1.);}`);
     }).catch(e=>optional('paving',e)):null;
     function startLandmarks(){
       return siteLayer().then(async b=>{
-      // A walk beside the lake or on the Mall should see that site first.
-      // The same pending request is reused by all() after the foreground.
-      const point=deferFar&&intent().focus;
-      if(point){
-        for(const id of b.nearWalk(point)){
-          b.request(id).then(()=>{nature.markShadowDirty();completeInfo();schedule()})
-            .catch(e=>optional(id,e));
+        // Materialise the actual landmark under the chosen camera first.
+        const point=intent().focus||core.cameras[flightRequest]?.target;
+        if(point){
+          for(const id of b.nearWalk(point)){
+            b.request(id).then(()=>{nature.markShadowDirty();completeInfo();schedule()})
+              .catch(e=>optional(id,e));
+          }
         }
         await nearby;
-      }
-      await b.all();
-      blender=b;if(b.ids.length!==3)canvas.dataset.landmarks='failed';nature.markShadowDirty();completeInfo();schedule();return b;
-    }).catch(e=>optional('landmarks',e));
+        await b.all();
+        blender=b;if(b.ids.length!==3)canvas.dataset.landmarks='failed';
+        nature.markShadowDirty();completeInfo();schedule();return b;
+      }).catch(e=>optional('landmarks',e));
     }
     let landmarks,regionJob;
     const regionData=()=>regionJob??=part(5).catch(e=>optional('region',e));
@@ -5221,7 +5473,10 @@ precision highp float;out vec4 o;void main(){o=vec4(1.);}`);
           if(!queueGround.length)return;
           queueGround.sort((a,b)=>order(a,b)||a.rank-b.rank||a.size-b.size);
           if(reserving&&!reserved(queueGround[0])){await opened;continue}
-          if(deferFar&&!reserving&&!lead&&queueGround[0].rank>86){await nearby;continue}
+          if(deferFar&&!reserving&&queueGround[0].rank>(origin?86:999)){
+            if(!lead||!advanceGround){await nearby;continue}
+            advanceGround=!origin;
+          }
           const cell=queueGround.shift();key=cell.key;
           const i=surface.cells.indexOf(cell);
           try{
@@ -5244,7 +5499,7 @@ precision highp float;out vec4 o;void main(){o=vec4(1.);}`);
           startRest();loadSurvey().catch(e=>optional('survey',e));
           if(flightRequest!==null)landmarks??=startLandmarks();
         });
-        if(surface&&zones.size===(origin?1:5))opened.then(()=>{landmarks??=startLandmarks()});
+        if(surface&&zones.size===(origin||flightRequest!==null?1:5))opened.then(()=>{landmarks??=startLandmarks()});
         if(surface&&zones.size===8)nearby.then(regionData);
         // Allow input and a frame between cached VAO uploads.
         if(surface)await new Promise(requestAnimationFrame);
@@ -5455,7 +5710,9 @@ precision highp float;out vec4 o;void main(){o=vec4(1.);}`);
       gl.uniform3fv(u.pigment,b.base);gl.uniform1f(u.roughness,b.roughness);
       gl.bindTexture(gl.TEXTURE_2D,tex||engine.textures.get({terrain:true}));
       const early=history&&model?.model==='B395283134501063A1'&&atlasN3Early.ranges[b.id];
-      if(early&&(period.year<1994||period.leftYear<1994)){
+      const mainLibrary=history&&(b.library||b.section);
+      const changed=mainLibrary?2012:1994;
+      if((early||mainLibrary)&&(period.year<changed||period.leftYear<changed)){
         const drawVersion=(year,offset,width)=>{
           if(!width)return;
           if(period.leftIds){
@@ -5464,10 +5721,11 @@ precision highp float;out vec4 o;void main(){o=vec4(1.);}`);
           }else gl.disable(gl.SCISSOR_TEST);
           gl.bindVertexArray(b.vao);
           gl.uniform1i(u.textured,!!tex);
-          if(year>=1994){
+          if(year>=changed){
             gl.drawElements(gl.TRIANGLES,b.indices,gl.UNSIGNED_INT,0);
             return;
           }
+          if(mainLibrary){drawEarlyUniversityLibrary(gl,b,u);return}
           for(const [start,end] of early)gl.drawElements(gl.TRIANGLES,(end-start)*3,gl.UNSIGNED_INT,start*12);
           if(b.id===304){
             engine.roof??=earlyLibraryRoof(gl);

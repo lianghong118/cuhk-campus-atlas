@@ -97,6 +97,9 @@ html[data-desk] .atlas.map-only #map{min-height:76svh}
 .record-sources{display:grid;gap:5px;font-size:13px}
 .record-back{display:none}
 #catalogue-draft{padding:14px 17px;background:#edf0e6;border-radius:8px;margin-top:24px;color:var(--green)}
+.record-photos{margin:12px 0;color:var(--green)}
+.record-photos summary{cursor:pointer;font-weight:700;padding:7px 0}
+.record-photos a{padding:5px 0}
 #catalogue-draft summary{cursor:pointer;font-weight:700}
 #catalogue-draft label{display:grid;gap:3px;margin-top:10px}
 #catalogue-draft :is(select,textarea,input){min-width:0;width:100%;border-radius:5px;border:1px solid #acb8a9;background:#fffef9;font:inherit;padding:8px}

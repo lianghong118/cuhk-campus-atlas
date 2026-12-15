@@ -165,7 +165,7 @@ for(const mode of ['proposed','raw','osm'])runTest(mode,`
   if(netMode!=='proposed'){
     assert.equal(bridgePlaces.length,0);
     assert.equal(pathPlaces.length,0);
-    assert(!activeNetwork.fokLift&&!activeNetwork.poolWest);
+    assert(!activeNetwork.fokLift&&!activeNetwork.poolWest&&!activeNetwork.highViewJunction&&!activeNetwork.gardenPath);
     assert(!activeNetwork.approaches&&!activeNetwork.ways.some(w=>w[5]==='access'));
   }
   const abc=[['XMTRN','H3'],['H3','XMTRN'],['XMTRN','N7A'],['H3','XUCWT'],['H32','H25'],['H1','H3'],['U11','U5']];
@@ -269,7 +269,7 @@ for(const mode of ['proposed','raw','osm'])runTest(mode,`
     assert(!liftByCode('H34').stops.length);
     assert.equal(bridgePlaces.length,28);
     assert.equal(bridgePlaces.filter(e=>e.pair==='shawScience'&&e.code==='H34').length,1);
-    assert.equal(activeNetwork.ways.filter(w=>w[5]==='access'&&w[4]===1).length,188);
+    assert.equal(activeNetwork.ways.filter(w=>w[5]==='access'&&w[4]===1).length,194);
     const before=JSON.stringify(activeNetwork.heights);
     for(const e of bridgePlaces){
       const a=bridgePick(e),b=bridgePick(bridgePlaces.find(z=>z!==e&&z.pair===e.pair));
@@ -314,6 +314,26 @@ for(const mode of ['proposed','raw','osm'])runTest(mode,`
     assert(!links.some(e=>e.surveyId===150001561));
     assert.equal(pick('H1A').point.x,680.413);
     assert.equal(pool.point.x,614.74);
+    const outside=pathPick(searchPlaces('V1 path')[0].e),garden=pathPick(searchPlaces('XALUM junction')[0].e);
+    assert.equal(outside.path.id,'high-view-junction');assert.equal(garden.path.id,'garden-path');
+    assert.equal(outside.point.x,309.309);assert.equal(outside.point.y,1163.941);
+    assert.equal(garden.point.x,604.495);assert.equal(garden.point.y,1169.205);
+    const crossings=[150006720,150041714,150041713,150041712,150041711,150041715];
+    for(const p of [outside,garden]){
+      assert(!p.b&&!p.port&&p.approach&&p.point.survey);
+      for(const [a,b] of [[station,p],[p,station]]){
+        const t=outdoorTrip(a.snap,b.snap);
+        check(t);assert(t.proposed&&!outdoorTrip(a.snap,b.snap,{drawnOnly:true}));
+        assert.equal(distance(t.points.at(a===p?0:-1),p.point),0);
+        const ids=[...new Set(t.points.map(q=>q.surveyId).filter(Boolean))];
+        if(p===outside){
+          assert.deepEqual(ids.filter(id=>crossings.includes(id)),a===p?[...crossings].reverse():crossings);
+          assert(!ids.includes(150041201));
+        }else assert(ids.includes(150007657));
+        for(const o of routeOptions(a,b,t))if(o.trip)assert.equal(distance(o.trip.points.at(a===p?0:-1),p.point),0);
+        console.log(a===p?'from':'to',p.path.id,Math.round(t.length),'m');
+      }
+    }
     for(const p of [low,pool]){
       for(const [a,b] of [[station,p],[p,station]]){
         const t=outdoorTrip(a.snap,b.snap);
@@ -356,8 +376,19 @@ for(const mode of ['proposed','raw','osm'])runTest(mode,`
       assert.equal(rideText(trip),'H40A 156.3 mPD→140.3 mPD');
       choosePlace(0,searchPlaces('V1')[0].e);
       assert(!trip&&doorControls[0].note.textContent===unlinkedNotice('V1'));
+      assert(!doorControls[0].alternative.hidden);
+      doorControls[0].alternative.onclick();
+      assert(trip&&picks[0].path.id==='high-view-junction'&&doorControls[0].alternative.hidden);
+      assert(doorControls[0].note.textContent.includes('169'));
+      $('pick-swap').onclick();
+      assert(trip&&picks[1].path.id==='high-view-junction'&&doorControls[1].note.textContent.includes('169'));
       choosePlace(0,searchPlaces('XALUM')[0].e);
       assert(!trip&&doorControls[0].note.textContent===unlinkedNotice('XALUM'));
+      assert(!doorControls[0].alternative.hidden);
+      doorControls[0].alternative.onclick();
+      assert(trip&&picks[0].path.id==='garden-path'&&doorControls[0].alternative.hidden);
+      assert(doorControls[0].note.textContent.includes('110'));
+      if(locale==='en')assert(!/[一-龥]/.test(picks.map(pathNotice).join(' ')));
       choosePlace(0,searchPlaces('XALUM path')[0].e);
       assert(trip&&picks[0].path&&doorControls[0].select.hidden);
       assert.equal($('pick-steps').children[1].textContent,pathNotice(picks[0]));

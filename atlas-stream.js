@@ -92,6 +92,33 @@ function filmZones(core,x,y,margin=0){
 function filmDistance([lo,hi],[x,y]){
   return Math.hypot(Math.max(lo[0]-x,x-hi[0],0),Math.max(lo[1]-y,y-hi[1],0));
 }
+// The camera and clearance radius are identical for either partition.
+function filmWalkQueue(grid,rank,origin){
+  if(!origin)return grid.slice();
+  return grid.flatMap(cell=>{
+    if(!cell.walk||rank(cell)>86)return [cell];
+    const near=cell.walk.filter(c=>rank(c)<=86);
+    // Account for extra round trips when only a few bytes would be saved.
+    const bytes=near.reduce((n,c)=>n+c.size,0);
+    return near.length&&bytes+24000*(near.length-1)<cell.size*.85?cell.walk:[cell];
+  });
+}
+function filmSmallerGrid(overview,fine,point){
+  const transfer=grid=>grid.cells.reduce((sum,cell)=>
+    sum+(filmDistance(cell.bounds,point)<=86?cell.size:0),0);
+  const bytes=transfer(fine);
+  return bytes>0&&bytes<transfer(overview);
+}
+async function filmCachedGround(cells,point){
+  if(!globalThis.caches||!globalThis.isSecureContext)return false;
+  const local=cells.filter(c=>filmDistance(c.bounds,point)<=86);
+  if(!local.length)return false;
+  try{
+    const cache=await caches.open('cuhk-atlas-public-mesh-v1');
+    const matches=await Promise.all(local.map(c=>cache.match('stream/'+c.file)));
+    return matches.every(Boolean);
+  }catch{return false}
+}
 function filmBatchDistance(b,point,limit=Infinity){
   let d=filmDistance(b.bounds,point);
   if(!b.footprints||d>limit)return d;
@@ -342,7 +369,7 @@ function createFilmTextures(gl,canvas,schedule,report){
     if(!entries.has(b.file))entries.set(b.file,{file:b.file,sha256:b.sha256,size:b.size,bytes:b.bytes});
     return entries.get(b.file);
   }
-  let preload=new Map(),background=0;
+  let preload=new Map(),background=0,holdDistant=false;
 
   const entries=new Map(),limit=gl.getParameter(gl.MAX_TEXTURE_SIZE);
   let wanted=new Map(),busy=0,suspended=false,timer=0;
@@ -434,7 +461,9 @@ function createFilmTextures(gl,canvas,schedule,report){
         if(e.level===e.packed&&e.mip)nativeLevels++;else originals++;
         continue;
       }
-      if(waitingForCell||e.loading||busy>=(focus?10:7))continue;
+      // The 86 m start area and the walk corridor share the first window.
+      // A distant upload must not displace a focus image on a busy link.
+      if(waitingForCell||e.loading||busy>=(focus?10:7)||(!focus&&holdDistant&&near>ready))continue;
       // Do not occupy multiple request slots waiting for the same pack.
       if(useMip(e,level)){
         if(!e.mip&&e.group.pending)continue;
@@ -497,7 +526,9 @@ function createFilmTextures(gl,canvas,schedule,report){
     }
     pump();
   }
-  return {group,prepare,cellReady,patch,flush,select,get:b=>{
+  return {group,prepare,cellReady,patch,flush,select,
+    reserveFocus(active){holdDistant=active;if(!active)pump()},
+    get:b=>{
       if(b.terrain)return ground;
       const e=entries.get(b.file);return e?.tex||e?.first;
     },

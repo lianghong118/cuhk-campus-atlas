@@ -1,7 +1,7 @@
 """Repartition the five original Blender ground zones into exact mesh + texel cells.
 Run after tools/build-priority.cjs. All inputs are checked-in public exports.
 """
-import gzip, hashlib, json, struct
+import argparse, gzip, hashlib, json, struct
 from pathlib import Path
 from collections import defaultdict
 import numpy as np
@@ -24,7 +24,10 @@ def read(file):
 
 # The original affine ground UVs give a unique cell for every triangle
 # centroid, including non-textured curbs. Never cut a face on the boundary.
-size = 512
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument('--walk', action='store_true', help='build the smaller cold walk cells, retaining the overview')
+walk = parser.parse_args().walk
+size = 256 if walk else 512
 width, height = 3520, 4096
 cols, rows = (width+size-1)//size, height//size
 def key(x,y):
@@ -90,5 +93,5 @@ for k,items in sorted(cells.items()):
     u,v=k%cols*size,k//cols*size
     manifest['cells'].append(dict(key=k,file=file,size=len(buf),bytes=len(data),bounds=[lo.tolist(),hi.tolist()],
         uv=[u/width,v/height,min(1,(u+size)/width),(v+size)/height]))
-(out/'index.json').write_bytes(pack(manifest)[4:]+b'\n')
+(out/('walk.json' if walk else 'index.json')).write_bytes(pack(manifest)[4:]+b'\n')
 print(len(cells),'cells',sum(c['size'] for c in manifest['cells']),'bytes')

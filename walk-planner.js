@@ -341,7 +341,7 @@ function curatedTrip(a,b){
   }
   return null;
 }
-const plannerPlaces=buildings.filter(b=>b.point&&!b.legacyPeriod&&b.states['2026']&&
+const plannerPlaces=buildings.filter(b=>b.point&&!b.referenceSite&&!b.legacyPeriod&&b.states['2026']&&
   !['construction','planned','historic','removed'].includes(b.states['2026']));
 const groundLinks=netPoints.slice(0,activeNetwork.points.length);
 // A building point may sit nearest to a short isolated stub. Within the same radius, prefer a
@@ -912,6 +912,9 @@ function refreshPlanner(){
     if(liftNotes)evidence.append(' '+liftNotes);
     if(trip.shortLibraryJoin)evidence.append(' '+t('邵逸夫夫人樓天台至圖書館有約 1 米的推算接駁。'));
     else if(trip.proposed)evidence.append(' '+t('沿途有 {0} 處推算接駁，涉及升降機停靠層或不足 5 米的缺口。',trip.proposed));
+    if(picks.some(p=>p?.path?.code==='V1'))evidence.append(' · ',external(
+      walkText('翠巒路私家路標記','翠峦路私人道路标记','High View Road access tag')+' © OpenStreetMap',
+      'https://www.openstreetmap.org/way/157735257'));
     if(picks.some(p=>p?.path?.code==='XALUM'))evidence.append(' · ',external(
       walkText('校友園歷史位置','校友园历史位置','Historical garden location'),
       'https://www.alumni.cuhk.edu.hk/magazine/200512/htm/p56.htm'));

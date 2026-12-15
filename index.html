@@ -10,7 +10,8 @@ if (window.top === window && !location.search && !location.hash) location.replac
 (()=>{
   const q=new URLSearchParams(location.search);
   if(q.get('layer')!=='3d'&&!q.has('camera'))return;
-  for(const path of ['film.json?v=2','priority/index.json?v=3','surface/index.json?v=1',
+  for(const path of ['film.json?v=2','priority/index.json?v=4','surface/index.json?v=1',
+      ...(q.get('start')==='1'&&!q.has('camera')?['surface/walk.json?v=1']:[]),
       'mips/index.json?v=747b944f','mips/first-747b944f4578.bin.gz']){
     const link=document.createElement('link');
     link.rel='preload';link.as='fetch';link.crossOrigin='anonymous';
@@ -90,7 +91,7 @@ html.terrain-frame, .terrain-frame body, .terrain-frame main, .terrain-frame .at
 @media (max-width:640px){.facade-panel{top:108px;left:10px;right:auto;width:128px;padding:5px 7px;gap:3px;font-size:11px}.facade-panel button{padding:2px 4px}#facade-status[data-kind=hd]{display:none}}
 </style>
 <link rel="stylesheet" href="atlas-experience.css?v=1213-versions2">
-<link rel="stylesheet" href="atlas-desk.css?v=1214a">
+<link rel="stylesheet" href="atlas-desk.css?v=1214b">
 </head>
 <body>
 <header>
@@ -257,7 +258,7 @@ html.terrain-frame, .terrain-frame body, .terrain-frame main, .terrain-frame .at
   <p class="project-credit" lang="en">Conceived and built by Alan WANG and Cindy CHEN (CUHK)</p>
   <p class="project-credit" lang="en">Thank you, Nga Shun and Linfei, for the support.</p>
 </footer>
-<script src="stream/core.js?v=32818b6b9a53" data-sources="atlas-data.js building-names.js terrain-dtm.js osm-context.js shortcut-data.js translations.js library-exterior.js building-stories.js building-evidence.js building-additions.js atlas-chronology.js building-story.js campus-photo.js atlas-foundation.js atlas-nature.js atlas-forest.js atlas-paving.js atlas-stream.js atlas-blender.js atlas-n3.js atlas-rephoto.js atlas-3d-layer.js"></script>
+<script src="stream/core.js?v=d0610404070a" data-sources="atlas-data.js building-names.js terrain-dtm.js osm-context.js shortcut-data.js translations.js library-exterior.js building-stories.js building-evidence.js building-additions.js atlas-chronology.js building-story.js campus-photo.js atlas-foundation.js atlas-nature.js atlas-forest.js atlas-paving.js atlas-stream.js atlas-blender.js atlas-n3.js atlas-rephoto.js atlas-3d-layer.js"></script>
 <script>
 const $ = id => document.getElementById(id);
 const languageButtons=[...document.querySelectorAll('[data-language]')];
@@ -374,7 +375,7 @@ const routes = [
 ];
 const officialGroup='校方示範';
 routes.forEach((route,i)=>Object.assign(route,{id:['station-shaw','library-tower','bfc-library'][i],nodes:atlasData.routeNodes[i],group:officialGroup}));
-const routeAnchors=new Map(buildings.filter(b=>b.point&&!b.legacyPeriod).map(b=>[b.code,b.point]));
+const routeAnchors=new Map(buildings.filter(b=>b.point&&!b.referenceSite&&!b.legacyPeriod).map(b=>[b.code,b.point]));
 const branchSegments={
   bb1:['westShaw','westChu'],cb1:['westShaw','westChu'],tba1:['westShaw','westChu'],
   bb2:['wysLift'],cb2:['wysLift'],tba2:['wysLift'],kc2:['-wysLift'],kt2:['-wysLift'],
@@ -556,7 +557,7 @@ for(const level of Array.from({length:25},(_,i)=>(i+1)*10)) {
   }
   contours.push(...segments);
 }
-const centers=buildings.filter(b=>b.point).map(b=>b.point);
+const centers=buildings.filter(b=>b.point&&!b.referenceSite).map(b=>b.point);
 let rng=3217;
 function rand(){rng=(Math.imul(rng,1664525)+1013904223)>>>0;return rng/4294967296;}
 const trees=[];
@@ -584,6 +585,13 @@ for(const b of buildings){
 }
 // 實景立面：模型以 mPD 1:1 呈現；主地圖其餘圖形用 1.15 倍垂直比例，打開圖層時把疊加物的 z 換回 mPD。
 const verticalExaggeration=1.15;
+// Keep the future library wing out of early plan views, hit tests and shadows.
+// Navigation and present-day layouts keep the full source rings.
+const earlierLibrary=library.figureShapes.map(shape=>{
+  const ring=universityLibraryClip(shape.ring);
+  const center=ring.reduce(([x,y],p)=>[x+p[0]/ring.length,y+p[1]/ring.length],[0,0]);
+  return {...shape,ring,center,heights:ring.map(([x,y])=>ground(x,y))};
+});
 const launchParams=new URLSearchParams(location.search);
 let flatMap=launchParams.get('layer')==='2d'||(!launchParams.has('layer')&&!launchParams.has('camera')&&!launchParams.has('view')&&
   ['atlas','demo','walk','archive','record','route'].some(k=>launchParams.has(k))),facadeWanted=false;
@@ -715,6 +723,7 @@ function drawPanel(time,active,side=null){
     return;
   }
   const currentYear=snapshots[mode==='route'?latest:active].year;
+  const datedShapes=b=>b===library&&currentYear<2012?earlierLibrary:b.figureShapes;
   // Period layers sit below the transparent GL building pass. Today's
   // orthophoto, trees, bridges and their shadows would leak future structures.
   const reliefUnderlay=archive||facade&&!facadeLayer.terrainLoaded;
@@ -769,7 +778,7 @@ function drawPanel(time,active,side=null){
     ctx.fillStyle='#293f3521';
     for(const b of buildings){
       if(!visible(b)||!['visible','registry'].includes(state(b,mode==='route'?latest:active)))continue;
-      for(const {ring,h} of b.figureShapes){
+      for(const {ring,h} of datedShapes(b)){
         const shadow=ring.map(([x,y])=>{const xx=x+h*.24,yy=y+h*.18;return project([xx,yy,ground(xx,yy)+.3]);});
         path(shadow,true);ctx.fill();
       }
@@ -795,7 +804,8 @@ function drawPanel(time,active,side=null){
   let animate=false;
   const pins=[];
   for(const b of buildings) {
-    if(!b.point)continue;
+    // A reference site belongs to the archive only, never a route waypoint.
+    if(!b.point||(mode==='route'&&b.referenceSite))continue;
     const shown=visible(b),target=shown?1:0;
     if (shown && collegeView) visibleAreas.add(b.area);
     const prev=growth.get(b.id)??target;
@@ -826,7 +836,7 @@ function drawPanel(time,active,side=null){
       const {ring,z,h}=b.figureShapes[0];
       topZ=z+h;
       renderItems.push({b,libraryMesh:true,points:ring.map(([x,y])=>project([x,y,topZ])),order:depth(...b.point,z+h/2)});
-    } else for(const {ring,h,z,center,heights} of b.figureShapes) {
+    } else for(const {ring,h,z,center,heights} of datedShapes(b)) {
       const height=b.id==='b84'&&currentYear<1994?Math.min(h,Math.max(0,atlasN3Early.cap[2]-z)):h;
       const roofZ=z+height*(projectSite?.22:1)*factor;
       topZ=Math.max(topZ,roofZ);
@@ -845,7 +855,8 @@ function drawPanel(time,active,side=null){
     const showLabel=selected||(terrainView&&currentYear===2026&&view.zoom<4?terrainLandmarks.has(b.code):
       currentYear<=1967||namedLabels.has(b.code)||view.zoom>2.25);
     if(shown&&mode==='history'&&showLabel){
-      labels.push({p:project([...b.point,topZ]),text:buildingName(b),selected});
+      labels.push({p:project([...b.point,topZ]),text:buildingName(b)+(b.referenceSite?
+        (language==='en'?' · approx.':' · 估位'):''),selected});
     }
   }
   hitFaces=[];
@@ -881,6 +892,11 @@ function drawPanel(time,active,side=null){
   for(const {b,p,selected,fill} of pins){
     if(!visible(b))continue;
     const [x,y]=p,r=selected?6:3;
+    if(b.referenceSite){
+      ctx.save();ctx.beginPath();ctx.arc(x,y,r+5,0,2*Math.PI);
+      ctx.fillStyle='#fff9e9a8';ctx.fill();ctx.setLineDash([3,2]);
+      ctx.strokeStyle='#a65325';ctx.lineWidth=1.5;ctx.stroke();ctx.restore();
+    }
     dot(p,r,selected?'#214839':fill);
     hitFaces.push({b,points:[[x-r-1,y-r-1],[x+r+1,y-r-1],[x+r+1,y+r+1],[x-r-1,y+r+1]]});
   }
@@ -981,8 +997,8 @@ function updateBuilding() {
   if($('walk-here'))$('walk-here').hidden=!b?.point||!state(b,latest)||!plannerPlaces.some(p=>p.id===b.id)||b.code==='XMTRN';
   $('building-events').replaceChildren();
   $('building-source').hidden=!b;
-  $('street-view').hidden=!b?.point;
-  $('google-map').hidden=!b?.point;
+  $('street-view').hidden=!b?.point||!!b.referenceSite;
+  $('google-map').hidden=!b?.point||!!b.referenceSite;
   $('building-tag').hidden=!b;
   if(!b) {
     $('building-name').textContent=t('沒有相符樓宇');
@@ -1008,8 +1024,8 @@ function updateBuilding() {
     li.append(external('校曆圖版 ↗',observation[1]));
     $('building-events').append(li);
   }
-  $('building-source').href=evidence.at(-1)?.[3]||observation?.[1]||(b.legend.length&&snapshots[at].year>=2019&&at!==latest?map19:b.source==='directory'?directory:at===latest?officialMap:snapshots[at].source);
-  if(b.point){
+  $('building-source').href=b.referenceSite||evidence.at(-1)?.[3]||observation?.[1]||(b.legend.length&&snapshots[at].year>=2019&&at!==latest?map19:b.source==='directory'?directory:at===latest?officialMap:snapshots[at].source);
+  if(b.point&&!b.referenceSite){
     const {left,north,mx,my}=atlasData.transform;
     const lat=(north-b.point[1]/my).toFixed(6),lon=(left+b.point[0]/mx).toFixed(6);
     $('street-view').href='https://www.google.com/maps/@?api=1&map_action=pano&viewpoint='+lat+','+lon;
@@ -1350,7 +1366,7 @@ for(const button of languageButtons)button.addEventListener('click',()=>{
   applyLanguage(next);
 });
 </script>
-<script src="stream/walk.js?v=6b51f1f7ec1b" data-sources="engineering-link.js walk-geometry.js walk-network.js drawn-network.js walk-for-green.js place-aliases.js yasumoto-passage.js walk-planner.js walk-search.js walk-guidance.js route-playback.js atmosphere.js fly-mode.js"></script>
+<script src="stream/walk.js?v=93cdb8c10515" data-sources="engineering-link.js walk-geometry.js walk-network.js drawn-network.js walk-for-green.js place-aliases.js yasumoto-passage.js walk-planner.js walk-search.js walk-guidance.js route-playback.js atmosphere.js fly-mode.js"></script>
 <script>
 // 季節時間面板與實景立面面板同在右上角：實景面板排在其下方（窄屏時實景面板在左側，不需調整）。
 (()=>{const panel=$('facade-panel'),atmo=document.querySelector('.atmosphere');if(!atmo)return;
@@ -1421,7 +1437,7 @@ if(linkParams.get('layer')==='3d')setFacade(true);
 const viewParam=(linkParams.get('view')||'').split(',').map(Number);
 if(viewParam.length===5&&viewParam.every(Number.isFinite)){const [x,y,zoom,angle,tilt]=viewParam;view={...view,x,y,zoom,angle,tilt};redraw();}
 </script>
-<script src="stream/interface.js?v=2275ae383e6d" data-sources="access-reference.js atlas-experience.js walk-guide.js walk-rehearsal.js atlas-growth.js atlas-catalogue.js atlas-desk.js atlas-register.js"></script>
+<script src="stream/interface.js?v=c84525d31659" data-sources="access-reference.js atlas-experience.js walk-guide.js walk-rehearsal.js atlas-growth.js atlas-catalogue.js atlas-desk.js atlas-register.js"></script>
 <script>if(!mapReady){mapReady=true;redraw()}</script>
 </body>
 </html>

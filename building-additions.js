@@ -224,6 +224,34 @@ window.atlasAdditionalEvents = [
     url: 'https://www.lib.cuhk.edu.hk/wp-content/uploads/2024/03/Annual_Report_tc_22-23.pdf#page=15', date: '2023'
   },
   {
+    code: 'C11', year: 1991, kind: '加建', phase: 'works',
+    tc: '館史記載，牟路思怡圖書館這一年進行二樓加建工程。',
+    sc: '馆史记载，牟路思怡图书馆这一年进行二楼加建工程。',
+    en: 'The library history records work on a second-floor addition that year.',
+    url: 'https://www.lib.cuhk.edu.hk/tc/libraries/ccl/ccl50/', date: '1991'
+  },
+  {
+    code: 'C11', year: 1992, kind: '加建完成', phase: 'works',
+    tc: '館方九十年代圖集標明擴建於這一年完成，增設二樓。',
+    sc: '馆方九十年代图集标明扩建于这一年完成，增设二楼。',
+    en: 'The library gallery dates the completion of the 2/F extension to this year.',
+    url: 'https://www.lib.cuhk.edu.hk/tc/libraries/ccl/ccl50/gallery-1990s/', date: '1992'
+  },
+  {
+    code: 'C11', year: 1994, kind: '樓層交還', phase: 'record',
+    tc: '二樓曾借予建築學系和環境研究中心，於十月交還圖書館，改作閱覽區及開架式書庫。',
+    sc: '二楼曾借予建筑学系和环境研究中心，于十月交还图书馆，改作阅览区及开架式书库。',
+    en: 'After lending 2/F to the architecture department and environmental studies centre, the library regained it in October for reading areas and open stacks.',
+    url: 'https://www.lib.cuhk.edu.hk/tc/libraries/ccl/ccl50/', date: '1994'
+  },
+  {
+    code: 'C11', year: 2005, kind: '翻新', phase: 'works',
+    tc: '館舍翻新，地下夜讀室有獨立入口，當年可供讀者在閉館後使用。',
+    sc: '馆舍翻新，地下夜读室有独立入口，当年可供读者在闭馆后使用。',
+    en: 'The refurbished ground-floor study room had its own entrance for use after library hours at the time.',
+    url: 'https://www.lib.cuhk.edu.hk/tc/libraries/ccl/ccl50/', date: '2005'
+  },
+  {
     code: 'C11', year: 2023, kind: '翻新', phase: 'works',
     tc: '崇基牟路思怡圖書館於五月至八月翻新戶外閱讀區。',
     sc: '崇基牟路思怡图书馆于五月至八月翻新户外阅读区。',

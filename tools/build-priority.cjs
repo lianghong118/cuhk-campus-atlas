@@ -78,13 +78,29 @@ for(;i<scene.batches.length;i++){
 }
 const grid=[],sets=[],seen=new Set();
 const sorted=Array.from(cells.values()).sort((a,b)=>a.y-b.y||a.x-b.x);
-for(const {ids,x,y} of sorted){
+function block(ids,prefix){
   const header=Buffer.from(JSON.stringify(ids.map(id=>rows.get(id).header))),n=Buffer.alloc(4);
   n.writeUInt32LE(header.length);
   const raw=Buffer.concat([n,header,...ids.map(id=>rows.get(id).data)]);
-  const bytes=z.gzipSync(raw,{level:9}),file='priority/'+x+'-'+y+'-'+hash(bytes).slice(0,12)+'.gz';
+  const bytes=z.gzipSync(raw,{level:9}),file='priority/'+prefix+'-'+hash(bytes).slice(0,12)+'.gz';
   write(path.basename(file),bytes);
-  grid.push({file,size:bytes.length,bytes:raw.length,ids,zones:[...new Set(ids.map(id=>rows.get(id).zone))]});
+  return {file,size:bytes.length,bytes:raw.length,ids,zones:[...new Set(ids.map(id=>rows.get(id).zone))]};
+}
+for(const {ids,x,y} of sorted){
+  const cell=block(ids,x+'-'+y);
+  grid.push(cell);
+  // Large blocks are convenient in overview. At walking distance use finer
+  // envelopes, keeping the original byte sequence of every complete batch.
+  if(cell.size>250000){
+    const bins=new Map();
+    for(const id of ids){
+      const [lo,hi]=scene.batches[id].bounds;
+      const key=[0,1].map(i=>Math.floor((lo[i]+hi[i])/192)).join('-');
+      if(!bins.has(key))bins.set(key,[]);
+      bins.get(key).push(id);
+    }
+    if(bins.size>1)cell.walk=[...bins.values()].map((part,i)=>block(part,'walk-'+x+'-'+y+'-'+i));
+  }
   // Nearby small photos share one HTTP request, with no transcoding.
   let photos=[],size=0;
   function flush(){

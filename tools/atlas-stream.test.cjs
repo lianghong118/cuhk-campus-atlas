@@ -99,6 +99,20 @@ async function checkPriority(original){
   assert.equal(index.source,scene.sourceSHA256);
   for(const cell of index.grid){
     assert(cell.file.includes(hash(read('stream/'+cell.file)).slice(0,12)));
+    if(cell.walk){
+      assert.deepEqual(cell.walk.flatMap(c=>c.ids).sort((a,b)=>a-b),cell.ids.slice().sort((a,b)=>a-b));
+      for(const child of cell.walk){
+        const bytes=read('stream/'+child.file);
+        assert.equal(child.size,bytes.length);
+        assert(child.file.includes(hash(bytes).slice(0,12)));
+        const decoded=await api.campusBlock(child,scene);
+        assert.deepEqual(Array.from(decoded,r=>r.id),child.ids);
+        for(const {id,raw,xyz} of decoded){
+          const source=original.get(id);assert(child.zones.includes(source.zone));
+          assert.equal(hash(xyz),source.positions);assert.equal(hash(raw),source.indices);
+        }
+      }
+    }
     const decoded=await api.campusBlock(cell,scene);
     assert.deepEqual(Array.from(decoded,r=>r.id),cell.ids);
     for(const {id,raw,xyz} of decoded){
@@ -114,6 +128,13 @@ async function checkPriority(original){
   const north=[216.39,707.11];
   const cells=index.grid.filter(c=>c.ids.some(id=>api.filmBatchDistance({...scene.batches[id],footprints:index.footprints[id]},north,86)<=86));
   assert.equal(cells.length,2);
+  for(const point of [north,[1143,1332],[815,1010],[586,994]]){
+    const rank=c=>Math.min(...c.ids.map(id=>api.filmBatchDistance({...scene.batches[id],footprints:index.footprints[id]},point,86)));
+    const chosen=api.filmWalkQueue(index.grid,rank,point);
+    const bytes=q=>q.reduce((n,c)=>n+(rank(c)<=86?c.size:0),0);
+    assert(bytes(chosen)<=bytes(index.grid));
+    assert.deepEqual(Array.from(chosen.flatMap(c=>c.ids)).sort((a,b)=>a-b),[...used].sort((a,b)=>a-b));
+  }
   assert.equal(used.size,original.size);
   for(const set of index.sets){
     const bytes=read(set.file);
@@ -145,8 +166,8 @@ async function checkPriority(original){
   assert([...route.distances.values()].some(d=>d===0));
   console.log(used.size,'identical vertex/index buffers,',images.size,'identical source images,',index.models.length,'period links, 5 ground zones');
 }
-async function checkSurfaceCells(){
-  const cells=json('stream/surface/index.json'),ids=new Set(),decoder=api.surfaceDecoder(scene);
+async function checkSurfaceCells(name){
+  const cells=json('stream/surface/'+name),ids=new Set(),decoder=api.surfaceDecoder(scene);
   assert.equal(cells.source,scene.sourceSHA256);assert.equal(cells.texels,scene.texels);
   const counts=scene.batches.map(()=>0),atlas=Buffer.alloc(3520*4096*3);
   let size=0;
@@ -208,7 +229,21 @@ function checkMaterialLevels(){
 }
 async function test(){
   checkMaterialLevels();
-  checkGround();await checkSurfaceCells();
+  checkGround();
+  await checkSurfaceCells('index.json');await checkSurfaceCells('walk.json');
+  const overview=json('stream/surface/index.json'),walk=json('stream/surface/walk.json');
+  assert.equal(api.filmSmallerGrid(overview,walk,[216.39,707.11]),true);
+  assert.equal(api.filmSmallerGrid(walk,overview,[216.39,707.11]),false);
+  assert.equal(api.filmSmallerGrid(overview,walk,[-2000,-2000]),false);
+  const point=[216.39,707.11];
+  api.isSecureContext=true;
+  const cache=new Set();
+  api.caches={open:async()=>({match:async key=>cache.has(key)})};
+  assert(!await api.filmCachedGround(overview.cells,point));
+  for(const cell of overview.cells)if(api.filmDistance(cell.bounds,point)<=86)cache.add('stream/'+cell.file);
+  assert(await api.filmCachedGround(overview.cells,point));
+  api.caches={open:async()=>{throw Error('Unavailable')}};
+  assert(!await api.filmCachedGround(overview.cells,point));
   assert.equal(scene.sourceSHA256,forest.sourceSHA256);
   assert.equal(scene.sourceSHA256,sites.sourceSHA256);
   assert.equal(scene.stride,32);assert.equal(scene.parts.length,6);

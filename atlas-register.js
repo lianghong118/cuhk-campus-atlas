@@ -107,6 +107,7 @@
     const b=byId.get(r.id);
     const pin=action(tr('地圖定位','地图定位','Locate'),()=>{dialog.close();atlasDesk.locate(r.id)},'record-primary');
     pin.disabled=!r.located||!b?.point||!snapshots.some((_,i)=>state(b,i));
+    if(b?.referenceSite)pin.textContent=tr('查看估算位置','查看估算位置','View approximate site');
     if(pin.disabled)pin.textContent=tr('位置待核','位置待核','Location pending');
     actions.append(pin);
     const photo=atlasDesk.hasPhoto(r.code);
@@ -117,6 +118,14 @@
     const permalink=el('a',tr('檔案連結','档案链接','Record link')+' ↗');
     permalink.href='?atlas=1&layer=2d&catalogue='+encodeURIComponent(r.id);actions.append(permalink);
     page.append(actions);
+    const views=atlasExteriorSources(r.code,language);
+    if(views.length){
+      const photos=el('details',null,'record-photos');
+      photos.append(el('summary',tr('歷年外觀資料','历年外观资料','Exterior archives')+' · '+views.length));
+      const sources=el('div',null,'record-sources');
+      for(const [title,url] of views)sources.append(link(title,url));
+      photos.append(sources);page.append(photos);
+    }
     const timeline=el('div',null,'record-timeline');
     for(const e of r.events){
       const row=el('div'),description=el('div');

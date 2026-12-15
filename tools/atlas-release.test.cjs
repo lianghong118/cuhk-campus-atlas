@@ -82,6 +82,16 @@ vm.runInNewContext(text('atlas-rephoto.js'),context);
 const dates=vm.runInNewContext(text('atlas-data.js')+'; atlasData.snapshots.map(s=>s[0])');
 for(const locale of ['zh-Hant','zh-Hans','en']){
   const photos=context.atlasRephotos(locale);
+  const archiveCodes=data.buildings.filter(b=>context.atlasExteriorSources(b.code,locale).length).map(b=>b.code);
+  assert.equal(new Set(archiveCodes).size,12);
+  for(const code of archiveCodes){
+    const links=context.atlasExteriorSources(code,locale);
+    assert.equal(new Set(links.map(r=>r[1])).size,links.length);
+    for(const [name,url] of links){
+      const u=new URL(url);
+      assert(name&&u.protocol==='https:'&&u.hostname.endsWith('.cuhk.edu.hk'));
+    }
+  }
   assert.equal(new Set(photos.map(p=>p.code)).size,photos.length);
   for(const p of photos){
     const owner=data.buildings.find(b=>b.code===p.code);

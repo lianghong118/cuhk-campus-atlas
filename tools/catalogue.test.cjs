@@ -68,10 +68,24 @@ for(const lang of ['zh-Hant','zh-Hans','en']){
   assert(!top('H34').access.some(s=>/^\w+\/F/.test(s)));
   assert.equal(top('N3').mapYear,1977);
   assert(top('N3').events.some(ev=>ev.year===1994&&ev.phase==='works'));
+  const c11=top('C11').events;
+  for(const [year,phase] of [[1991,'works'],[1992,'works'],[1994,'record'],[2005,'works']]){
+    const event=c11.find(e=>e.year===year&&e.phase===phase);
+    assert(event?.url.includes('/libraries/ccl/ccl50/'));
+    assert(!c11.some(e=>e.year===year&&e.phase==='done'));
+    if(lang==='en')assert(!/[\u3400-\u9fff]/u.test(event.label+event.detail));
+  }
   assert(top('N9').events.some(ev=>ev.year===2002&&ev.phase==='done'));
   assert(top('N9').events.some(ev=>ev.year===2003&&ev.phase==='record'));
   assert(!top('N9').events.some(ev=>ev.year===2003&&ev.phase==='done'));
-  const unknown=top('O1');
+  for(const code of ['H10B','H10C','E6','E7','C13A','O1','XPGH','XENG']){
+    const r=top(code),b=vm.runInContext('atlasData.buildings',ctx).find(b=>b.id===r.id);
+    assert(r.located&&r.notes.length&&r.sources.some(s=>s.url===b.referenceSite),code);
+    assert(b.point?.length===2&&b.point.every(Number.isFinite)&&!b.figures.length,code);
+    assert(!r.access.length,code);
+  }
+  assert(top('XENG').events.some(e=>e.year===2026&&e.phase==='record'&&e.url.includes('temporary-traffic')));
+  const unknown=top('O2');
   assert(!unknown.events.length&&!unknown.located&&!unknown.mapYear&&!unknown.access.length);
   console.log(lang,all.length,'records,',all.filter(r=>r.located).length,'located,',
     all.flatMap(r=>r.events).length,'events,',all.flatMap(r=>r.access).length,'access references');

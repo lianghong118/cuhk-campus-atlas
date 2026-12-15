@@ -295,7 +295,8 @@ void main(){float d=clamp((world.z+50.)/600.,0.,1.)*16777215.;c=vec4(floor(d/655
         const tiles=batch.family===3&&!batch.water?filmRegionRanges(xyz,raw):null;
         const i=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,i);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,tiles?.ordered||raw,gl.STATIC_DRAW);
         engine.batches.push({...batch,id,model:linked.get(batch),indices:raw.length,vao,ranges:tiles?.ranges,
-          bounds:cell?.bounds||batch.bounds,uv:cell?.uv,buffers:cell?[v,i]:null});
+          bounds:cell?.bounds||batch.bounds,uv:cell?.uv,buffers:cell?[v,i]:null,
+          library:id===98&&raw.length===8298&&linked.get(batch)?.model==='B391603112401063A0'?{xyz,raw}:null});
         if(batch.family===0&&groundRef)collectGround(xyz,raw);
       }
     }
@@ -343,8 +344,13 @@ void main(){float d=clamp((world.z+50.)/600.,0.,1.)*16777215.;c=vec4(floor(d/655
     if(!gl)throw Object.assign(Error('no-webgl2'),{code:'no-webgl2'});
     if(typeof DecompressionStream==='undefined')throw Error('gzip unavailable');
     const manifest=async name=>JSON.parse(new TextDecoder().decode(await atlasBytes('stream/'+name,null,'high')));
+    // An overview and a close walk have different request costs. Both grids
+    // carry every original face and terrain texel. Load one grid per scene.
+    const walkGrid=()=>manifest('surface/walk.json?v=1').catch(()=>null);
+    const hint=document.querySelector('link[rel="preload"][href*="surface/walk.json"]');
+    const walking=hint?walkGrid():null;
     const levels=manifest('mips/index.json?v=747b944f').catch(()=>null);
-    const scene=Promise.all([manifest('film.json?v=2'),manifest('priority/index.json?v=3').catch(()=>null),
+    const scene=Promise.all([manifest('film.json?v=2'),manifest('priority/index.json?v=4').catch(()=>null),
       manifest('surface/index.json?v=1').catch(()=>null)]);
     const prog=program(vertex,fragment);
     depthProgram=program(orthoVertex,depthFragment);
@@ -389,6 +395,32 @@ precision highp float;out vec4 o;void main(){o=vec4(1.);}`);
       }
     }
     textures.prepare(core,mipIndex);
+    const region={cameras:core.cameras};
+    Object.defineProperty(region,'trees',{get:()=>forest?.trees||[]});
+    blender={region,ids:[],draw(){},drawGeometry(){}};
+    let modelLayer;
+    siteLayer=()=>modelLayer??=createBlenderLayer(gl,shader,null,region,true).then(b=>blender=b);
+    stage='index';
+    // A cold link may arrive before layout or before the history script.
+    while(!frame||paused){
+      if(paused)await visibleAgain();
+      else await new Promise(resolve=>{wake=resolve});
+    }
+    // A direct link may set its rehearsal position after the manifests arrive.
+    let warmOverview=false;
+    const anchor=surface&&frame.period.current&&intent().focus;
+    if(anchor){
+      const fine=await (walking||walkGrid());
+      if(fine?.source===core.sourceSHA256&&fine.texels===core.texels){
+        // After a visit in overview mode, prefer its warm cells to new traffic.
+        warmOverview=await filmCachedGround(surface.cells,anchor);
+        if(!warmOverview&&filmSmallerGrid(surface,fine,anchor)){
+          surface=fine;
+          rankedAt=-Infinity; // rerank the replacement cells, even if the pose is unchanged
+        }
+      }
+    }
+    if(surface)canvas.dataset.surfaceCells=String(surface.cells.length);
     const sources=surface?[...surface.cells,core.parts[5]]:core.parts;
     const received=sources.map(()=>0);
     const total=sources.reduce((n,b)=>n+b.size,0);let last=-1;
@@ -401,23 +433,16 @@ precision highp float;out vec4 o;void main(){o=vec4(1.);}`);
       const [rows,pages]=await Promise.all([campusBlock(core.parts[i],core,b=>progress(surface?sources.length-1:i,b),priority),i<5?filmGroundPages(core.tiles[i],priority):null]);
       return {rows,pages};
     }
-    const region={cameras:core.cameras};
-    Object.defineProperty(region,'trees',{get:()=>forest?.trees||[]});
-    blender={region,ids:[],draw(){},drawGeometry(){}};
-    let modelLayer;
-    siteLayer=()=>modelLayer??=createBlenderLayer(gl,shader,null,region,true).then(b=>blender=b);
-    stage='index';
-    // A cold link may arrive before layout or before the history script.
     while(!frame||paused){
       if(paused)await visibleAgain();
       else await new Promise(resolve=>{wake=resolve});
     }
     paint();
-    const queue=index?.grid.slice()||[];
     // A cold walk needs *all* intersecting ground and building cells. Keep
     // the first request window free of unrelated roads, trees and imagery.
     const origin=surface&&frame.period.current&&intent().focus;
     const rank=c=>Math.min(...c.ids.map(i=>core.batches[i].rank));
+    const queue=filmWalkQueue(index?.grid||[],rank,!warmOverview&&origin);
     const urgent=new Set(origin?[...queue.filter(c=>rank(c)<=86),...surface.cells.filter(c=>c.rank<=86)]:[]);
     reserving=urgent.size>0;
     const reserved=cell=>reserving&&urgent.has(cell);
@@ -433,19 +458,25 @@ precision highp float;out vec4 o;void main(){o=vec4(1.);}`);
     if(!reserving)resumeRest();
     else timer=setTimeout(resumeRest,6500);
     // On a walk, once the first geometry arrives, leave bandwidth for its
-    // full-resolution facades. One worker per queue keeps the next stretch
-    // moving. Release all workers on a camera change, failure or time limit.
-    let deferFar=!!origin;
-    const nearby=origin?opened.then(async()=>{
-      const until=performance.now()+15000;
-      while(performance.now()<until&&!paused&&flightRequest===null&&!error){
+    // full-resolution facades. Bound read-ahead to one adjacent cell per
+    // queue until the camera moves, the focus is ready, or the timer expires.
+    // Fly-in and overview: keep streaming the entire ground and building
+    // mesh. Let focus images finish before transferring distant sites, the
+    // survey and valley. A camera switch always releases the background.
+    const initialFlight=flightRequest,foreground=surface&&frame.period.current;
+    let deferFar=!!foreground,advanceBuilding=true,advanceGround=true;
+    if(foreground)textures.reserveFocus(true);
+    const nearby=foreground?opened.then(async()=>{
+      const until=performance.now()+(origin?15000:initialFlight!==null?24000:14000);
+      while(performance.now()<until&&!paused&&frame?.period.current&&flightRequest===initialFlight&&!error){
         const p=intent().focus;
-        if(!p||Math.hypot(origin[0]-p[0],origin[1]-p[1])>35)break;
+        if(origin?(!p||Math.hypot(origin[0]-p[0],origin[1]-p[1])>35):p)break;
         const [ready,total]=(canvas.dataset.focusMaterials||'').split('/').map(Number);
-        if(canvas.dataset.textures==='partial'||(total>0&&ready===total&&walkReady(p[0],p[1])))break;
+        if(canvas.dataset.textures==='partial'||(total>0&&ready===total&&(!origin||walkReady(...p))))break;
         await new Promise(r=>setTimeout(r,150));
       }
       deferFar=false;
+      textures.reserveFocus(false);
     }):opened;
     const order=(a,b)=>Number(reserved(b))-Number(reserved(a));
     const buildingOrder=(a,b)=>order(a,b)||rank(a)-rank(b)||a.size-b.size;
@@ -458,7 +489,10 @@ precision highp float;out vec4 o;void main(){o=vec4(1.);}`);
         if(!queue.length)break;
         queue.sort(buildingOrder);
         if(reserving&&!reserved(queue[0])){await opened;continue}
-        if(deferFar&&!reserving&&!lead&&rank(queue[0])>86){await nearby;continue}
+        if(deferFar&&!reserving&&rank(queue[0])>(origin?86:999)){
+          if(!lead||!advanceBuilding){await nearby;continue}
+          advanceBuilding=!origin;
+        }
         const cell=queue.shift();
         if(cell.ids.every(i=>installed.has(i))){done(cell);continue}
         if(rank(cell)===Infinity&&!completeCampus){
@@ -503,19 +537,19 @@ precision highp float;out vec4 o;void main(){o=vec4(1.);}`);
     }).catch(e=>optional('paving',e)):null;
     function startLandmarks(){
       return siteLayer().then(async b=>{
-      // A walk beside the lake or on the Mall should see that site first.
-      // The same pending request is reused by all() after the foreground.
-      const point=deferFar&&intent().focus;
-      if(point){
-        for(const id of b.nearWalk(point)){
-          b.request(id).then(()=>{nature.markShadowDirty();completeInfo();schedule()})
-            .catch(e=>optional(id,e));
+        // Materialise the actual landmark under the chosen camera first.
+        const point=intent().focus||core.cameras[flightRequest]?.target;
+        if(point){
+          for(const id of b.nearWalk(point)){
+            b.request(id).then(()=>{nature.markShadowDirty();completeInfo();schedule()})
+              .catch(e=>optional(id,e));
+          }
         }
         await nearby;
-      }
-      await b.all();
-      blender=b;if(b.ids.length!==3)canvas.dataset.landmarks='failed';nature.markShadowDirty();completeInfo();schedule();return b;
-    }).catch(e=>optional('landmarks',e));
+        await b.all();
+        blender=b;if(b.ids.length!==3)canvas.dataset.landmarks='failed';
+        nature.markShadowDirty();completeInfo();schedule();return b;
+      }).catch(e=>optional('landmarks',e));
     }
     let landmarks,regionJob;
     const regionData=()=>regionJob??=part(5).catch(e=>optional('region',e));
@@ -531,7 +565,10 @@ precision highp float;out vec4 o;void main(){o=vec4(1.);}`);
           if(!queueGround.length)return;
           queueGround.sort((a,b)=>order(a,b)||a.rank-b.rank||a.size-b.size);
           if(reserving&&!reserved(queueGround[0])){await opened;continue}
-          if(deferFar&&!reserving&&!lead&&queueGround[0].rank>86){await nearby;continue}
+          if(deferFar&&!reserving&&queueGround[0].rank>(origin?86:999)){
+            if(!lead||!advanceGround){await nearby;continue}
+            advanceGround=!origin;
+          }
           const cell=queueGround.shift();key=cell.key;
           const i=surface.cells.indexOf(cell);
           try{
@@ -554,7 +591,7 @@ precision highp float;out vec4 o;void main(){o=vec4(1.);}`);
           startRest();loadSurvey().catch(e=>optional('survey',e));
           if(flightRequest!==null)landmarks??=startLandmarks();
         });
-        if(surface&&zones.size===(origin?1:5))opened.then(()=>{landmarks??=startLandmarks()});
+        if(surface&&zones.size===(origin||flightRequest!==null?1:5))opened.then(()=>{landmarks??=startLandmarks()});
         if(surface&&zones.size===8)nearby.then(regionData);
         // Allow input and a frame between cached VAO uploads.
         if(surface)await new Promise(requestAnimationFrame);
@@ -765,7 +802,9 @@ precision highp float;out vec4 o;void main(){o=vec4(1.);}`);
       gl.uniform3fv(u.pigment,b.base);gl.uniform1f(u.roughness,b.roughness);
       gl.bindTexture(gl.TEXTURE_2D,tex||engine.textures.get({terrain:true}));
       const early=history&&model?.model==='B395283134501063A1'&&atlasN3Early.ranges[b.id];
-      if(early&&(period.year<1994||period.leftYear<1994)){
+      const mainLibrary=history&&(b.library||b.section);
+      const changed=mainLibrary?2012:1994;
+      if((early||mainLibrary)&&(period.year<changed||period.leftYear<changed)){
         const drawVersion=(year,offset,width)=>{
           if(!width)return;
           if(period.leftIds){
@@ -774,10 +813,11 @@ precision highp float;out vec4 o;void main(){o=vec4(1.);}`);
           }else gl.disable(gl.SCISSOR_TEST);
           gl.bindVertexArray(b.vao);
           gl.uniform1i(u.textured,!!tex);
-          if(year>=1994){
+          if(year>=changed){
             gl.drawElements(gl.TRIANGLES,b.indices,gl.UNSIGNED_INT,0);
             return;
           }
+          if(mainLibrary){drawEarlyUniversityLibrary(gl,b,u);return}
           for(const [start,end] of early)gl.drawElements(gl.TRIANGLES,(end-start)*3,gl.UNSIGNED_INT,start*12);
           if(b.id===304){
             engine.roof??=earlyLibraryRoof(gl);

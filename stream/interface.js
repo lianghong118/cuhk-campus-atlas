@@ -1332,8 +1332,8 @@ function drawWalkGuide(ctx,x,y,direction,stride,scale){
     ['Gate','H3',1981,1989,[645,1009,45,1.13,.53],['仲門與大學廣場','仲门与大学广场','Gate of Wisdom'],
       ['1987 年 12 月《門》在圖書館前揭幕。台基及鋪地按現況示意。','1987 年 12 月《门》在图书馆前揭幕。台基及铺地按现况示意。','The sculpture was unveiled in December 1987. The base and paving are shown using modern geometry.'],
       [['1983 / 2012',newsletter+'404/pdf/NSL404.pdf#page=6'],['1987',ul+'1980s/']]],
-    ['H3','H3',1972,2012,[588,1006,6.4,-.51,.74],['大學圖書館兩次擴建','大学图书馆两次扩建','University Library wings'],
-      ['1993 年接通田家炳樓，2012 年新翼啟用。主樓與新翼共用現況模型，早期外牆請看館藏照片。','1993 年接通田家炳楼，2012 年新翼启用。主楼与新翼共用现况模型，早期外墙请看馆藏照片。','Linked to Tin Ka Ping Building in 1993. The 2012 wing shares today’s mesh with the main library. See the original photos for the earlier façade.'],
+    ['H3','H3',1972,2012,[587,993,9,2.48,.72],['大學圖書館兩次擴建','大学图书馆两次扩建','University Library wings'],
+      ['1993 年館舍擴至田家炳樓，2012 年新翼啟用。早期視圖沿現況屋面接縫推算北牆，未復原舊窗及停車場。','1993 年馆舍扩至田家炳楼，2012 年新翼启用。早期视图沿现况屋面接缝推算北墙，未复原旧窗及停车场。','The library expanded into Tin Ka Ping Building in 1993 and opened a new wing in 2012. The early north wall follows modern roof joints. Old windows and parking are not reconstructed.'],
       [['1972',ul+'opening/'],['1993',ul+'1990s/'],['2012',ul+'2010-2022/']]],
     ['H7','H7',1973,1977,[725,1004,5.7,-.22,.65],['百萬大道','百万大道','University Mall'],
       ['1977 年碧秋樓、兆龍樓落成。比較大道北側的深窗和遮陽構件，立面細節取自現況模型。','1977 年碧秋楼、兆龙楼落成。比较大道北侧的深窗和遮阳构件，立面细节取自现况模型。','Pi Ch’iu and Sui-Loong buildings were completed in 1977. Look for the recessed windows and sunshades along the Mall. Details use the modern models.'],
@@ -1465,6 +1465,12 @@ function drawWalkGuide(ctx,x,y,direction,stride,scale){
   }
   function detail(){
     panel.replaceChildren();
+    if([snapshots[active].year,comparison&&snapshots[comparison.left].year].includes(1963)){
+      panel.append(external(tr('1963 · 崇基牌樓與至善亭（書院七十周年特刊） ↗',
+        '1963 · 崇基牌楼与至善亭（书院七十周年特刊） ↗',
+        '1963 · Chung Chi gate and pavilion in the 70th anniversary volume ↗'),
+        'https://www.ccc.cuhk.edu.hk/ebook/ChungChi_70Book/'));
+    }
     const i=selected(),c=chapters[i];
     if(c){
       const story=section('div','','chapter-story');
@@ -1944,6 +1950,7 @@ function atlasCatalogue(lang){
     const b=byId.get(r.id);
     const pin=action(tr('地圖定位','地图定位','Locate'),()=>{dialog.close();atlasDesk.locate(r.id)},'record-primary');
     pin.disabled=!r.located||!b?.point||!snapshots.some((_,i)=>state(b,i));
+    if(b?.referenceSite)pin.textContent=tr('查看估算位置','查看估算位置','View approximate site');
     if(pin.disabled)pin.textContent=tr('位置待核','位置待核','Location pending');
     actions.append(pin);
     const photo=atlasDesk.hasPhoto(r.code);
@@ -1954,6 +1961,14 @@ function atlasCatalogue(lang){
     const permalink=el('a',tr('檔案連結','档案链接','Record link')+' ↗');
     permalink.href='?atlas=1&layer=2d&catalogue='+encodeURIComponent(r.id);actions.append(permalink);
     page.append(actions);
+    const views=atlasExteriorSources(r.code,language);
+    if(views.length){
+      const photos=el('details',null,'record-photos');
+      photos.append(el('summary',tr('歷年外觀資料','历年外观资料','Exterior archives')+' · '+views.length));
+      const sources=el('div',null,'record-sources');
+      for(const [title,url] of views)sources.append(link(title,url));
+      photos.append(sources);page.append(photos);
+    }
     const timeline=el('div',null,'record-timeline');
     for(const e of r.events){
       const row=el('div'),description=el('div');
