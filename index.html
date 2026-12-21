@@ -10,7 +10,7 @@ if (window.top === window && !location.search && !location.hash) location.replac
 (()=>{
   const q=new URLSearchParams(location.search);
   if(q.get('layer')!=='3d'&&!q.has('camera'))return;
-  for(const path of ['film.json?v=2','priority/index.json?v=4','surface/index.json?v=1',
+  for(const path of ['film.json?v=2','21b/height-1bce9b9abee7.bin.gz','priority/index.json?v=4','surface/index.json?v=1',
       ...(q.get('start')==='1'&&!q.has('camera')?['surface/walk.json?v=1']:[]),
       'mips/index.json?v=747b944f','mips/first-747b944f4578.bin.gz']){
     const link=document.createElement('link');
@@ -258,7 +258,7 @@ html.terrain-frame, .terrain-frame body, .terrain-frame main, .terrain-frame .at
   <p class="project-credit" lang="en">Conceived and built by Alan WANG and Cindy CHEN (CUHK)</p>
   <p class="project-credit" lang="en">Thank you, Nga Shun and Linfei, for the support.</p>
 </footer>
-<script src="stream/core.js?v=aca08a662421" data-sources="atlas-data.js building-names.js terrain-dtm.js osm-context.js shortcut-data.js translations.js library-exterior.js building-stories.js building-evidence.js building-additions.js atlas-chronology.js building-story.js campus-photo.js atlas-foundation.js atlas-nature.js atlas-detail.js atlas-forest.js atlas-paving.js atlas-stream.js atlas-blender.js atlas-n3.js atlas-rephoto.js atlas-3d-layer.js"></script>
+<script src="stream/core.js?v=66588ad7b8ab" data-sources="atlas-data.js building-names.js terrain-dtm.js osm-context.js shortcut-data.js translations.js library-exterior.js building-stories.js building-evidence.js building-additions.js atlas-chronology.js building-story.js campus-photo.js atlas-foundation.js atlas-nature.js atlas-detail.js atlas-forest.js atlas-paving.js atlas-stream.js atlas-blender.js atlas-n3.js atlas-rephoto.js atlas-3d-layer.js"></script>
 <script>
 const $ = id => document.getElementById(id);
 const languageButtons=[...document.querySelectorAll('[data-language]')];

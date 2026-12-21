@@ -5485,10 +5485,9 @@ precision highp float;out vec4 o;void main(){o=vec4(1.);}`);
     };
     [core,index,surface]=await scene;
     if(core.sourceSHA256==='9a5b7f1cb605748b558d28650fc97bfdc2d8d76ad8bc6b6400b5e499e6dcac30'){
-      // A missing optional elevation patch must not stall the original map.
-      let timer;
-      elevate=await Promise.race([grades,new Promise(resolve=>{timer=setTimeout(resolve,9000)})]);
-      clearTimeout(timer);
+      // atlasBytes already retries interrupted downloads and times out
+      // stalled transfers. Keep a slow but progressing patch in the scene.
+      elevate=await grades;
     }
     canvas.dataset.grade=elevate?'21B':'original';
     if(!elevate)canvas.dataset.closeup='failed';
