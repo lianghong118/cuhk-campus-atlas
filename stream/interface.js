@@ -329,7 +329,7 @@
       :!current&&(scene.archive==='failed'||scene.textures==='partial')?tr('部分立面未載入','部分立面未载入','Some façades unavailable')
       :!current?tr('分期校舍 · 多數為現況立面','分期校舍 · 多数为现况立面','Period map · Mostly modern façades')
       :!facadeLayer.ready?tr('近景材質 ','近景材质 ','Nearby textures ')+(scene.focusMaterials||'…')+tr(' · 全校 ',' · 全校 ',' · Campus ')+(facadeLoad.percent||0)+'%'
-      :['forest','landmarks','paving','region'].some(k=>scene[k]==='failed')||scene.textures==='partial'?tr('部分資源載入失敗','部分资源载入失败','Some assets unavailable')
+      :['forest','landmarks','paving','region','closeup'].some(k=>scene[k]==='failed')||scene.textures==='partial'?tr('部分資源載入失敗','部分资源载入失败','Some assets unavailable')
       :scene.textures==='loading'?tr('原始材質 ','原始材质 ','Materials ')+scene.materials
       :facadeLoad.key==='loading'||!scene.blender?.includes('region')?tr('載入遠景','载入远景','Loading surroundings')
       :tr('Blender · 拖動旋轉','Blender · 拖动旋转','Blender · Drag to orbit');

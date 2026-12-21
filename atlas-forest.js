@@ -1,7 +1,7 @@
 'use strict';
 // Film master, Blender collection 07. An instance always uses its own original
-// mesh and site transform. No substitution, distance levels or synthetic trees.
-async function createFilmForest(gl,shader,onChange,background) {
+// mesh and site transform. The 21B close views use four additional shared meshes.
+async function createFilmForest(gl,shader,onChange,background,graded) {
   const root='blender/forest/';
   async function bytes(path) {
     if(typeof atlasBytes==='function')return atlasBytes(root+path);
@@ -58,13 +58,13 @@ async function createFilmForest(gl,shader,onChange,background) {
   // south, but wind phase and procedural grain use Blender y north.
   const vs=common+`
     uniform float time;
-    uniform vec3 pigment[9];
+    uniform vec3 pigment[16];
     out vec3 point;
     flat out vec3 N,linearColor;
     flat out int leaf;
     void main(){
       int slot=int(xyzSlot.w);
-      leaf=slot>=2?1:0;
+      leaf=slot>=2&&slot!=9?1:0;
       vec3 p=applyInstance(xyzSlot.xyz,1.);
       if(leaf!=0){
         float s=.045*sin(.69*p.x-.77*p.y+.17*p.z+1.51*time)
@@ -135,7 +135,9 @@ async function createFilmForest(gl,shader,onChange,background) {
       color=vec4(applyFog(c,point),1.);
     }`;
   let program,depth,view,depthView;
-  const palette=new Float32Array(meta.palette.flatMap(m=>m.linear));
+  const {crowns,clear}=atlasDetail.closeup;
+  const hidden=new Set(graded?clear:[]),replacements=new Set();
+  const palette=new Float32Array([...meta.palette.flatMap(m=>m.linear),...crowns.palette.flat()]);
   function buffer() {
     const b=gl.createBuffer();buffers.push(b);gl.bindBuffer(gl.ARRAY_BUFFER,b);
     return b;
@@ -156,7 +158,7 @@ async function createFilmForest(gl,shader,onChange,background) {
     // Lossless byte planes of Blender's float32 rest coordinates. A tag with
     // bit 7 set reuses A,C of the preceding triangle (A,B,C) for (A,C,D).
     const matrix=new Float32Array(buf,offset,12*m.instances);
-    atlasDetail.place(matrix);
+    if(!m.ids)atlasDetail.place(matrix,graded);
     offset+=matrix.byteLength;
     const tags=new Uint8Array(buf,offset,m.triangles);
     const planes=new Uint8Array(buf,offset+tags.length,12*m.positions);
@@ -165,18 +167,33 @@ async function createFilmForest(gl,shader,onChange,background) {
       const row=j*m.positions;
       for(let i=0;i<m.positions;i++)raw[i*12+j]=planes[row+i];
     }
+    // 21B stores shared positions and delta-coded corner indices.
+    let corners;
+    if(m.ids){
+      const n=m.triangles*3,src=new Uint8Array(buf,offset+tags.length+planes.length,4*n);
+      corners=new Uint32Array(n);
+      for(let j=0,a=0;j<n;j++){
+        a=corners[j]=a+(src[j]|src[n+j]<<8|src[2*n+j]<<16|src[3*n+j]<<24);
+        if(a>=m.positions)throw Error('Invalid crown index');
+      }
+    }
     const v=new Float32Array(m.triangles*21);
     let k=0;
     for(let t=0,o=0;t<tags.length;t++,o+=21) {
-      const tag=tags[t],slot=tag&127;
-      if(slot>=meta.palette.length)throw Error('Invalid Ficus material');
-      if(tag&128){
+      const tag=tags[t],slot=m.ids?(tag?tag+8:9):tag&127;
+      if(slot>=(m.ids?16:meta.palette.length))throw Error('Invalid Ficus material');
+      if(m.ids){
+        for(let j=0;j<3;j++){
+          const start=corners[t*3+j]*3;
+          for(let a=0;a<3;a++)v[o+j*7+a]=xyz[start+a];
+        }
+      }else if(tag&128){
         for(let j=0;j<3;j++){v[o+j]=v[o-21+j];v[o+7+j]=v[o-7+j];}
       }else{
         for(let j=0;j<3;j++)v[o+j]=xyz[k++];
         for(let j=0;j<3;j++)v[o+7+j]=xyz[k++];
       }
-      for(let j=0;j<3;j++)v[o+14+j]=xyz[k++];
+      if(!m.ids)for(let j=0;j<3;j++)v[o+14+j]=xyz[k++];
       // Reconstruct the original flat face normal in model space before
       // any world-space translation. This avoids precision loss near trails.
       const a=v[o+7]-v[o],b=v[o+8]-v[o+1],c=v[o+9]-v[o+2];
@@ -187,14 +204,14 @@ async function createFilmForest(gl,shader,onChange,background) {
         v[i+3]=slot;v[i+4]=nx*scale;v[i+5]=ny*scale;v[i+6]=nz*scale;
       }
     }
-    if(k!==xyz.length)throw Error('Invalid Ficus topology');
+    if(!m.ids&&k!==xyz.length)throw Error('Invalid Ficus topology');
     const vao=gl.createVertexArray();arrays.push(vao);gl.bindVertexArray(vao);
     buffer();gl.bufferData(gl.ARRAY_BUFFER,v,gl.STATIC_DRAW);
     attribute(0,4,28,0);attribute(1,3,28,16);
     const inst=buffer(),active=new Float32Array(matrix.length);
     gl.bufferData(gl.ARRAY_BUFFER,active.byteLength,gl.DYNAMIC_DRAW);
     for(let i=0;i<3;i++)attribute(2+i,4,48,16*i,true);
-    if(m.first===undefined)recordSites(m,matrix);
+    if(!m.ids&&m.first===undefined)recordSites(m,matrix);
     const first=m.first;
     const [lo,hi]=m.bounds,center=lo.map((a,i)=>(a+hi[i])*.5),extent=lo.map((a,i)=>(hi[i]-a)*.5);
     // Transform the original mesh's bounding box once. Expand the envelope
@@ -208,8 +225,8 @@ async function createFilmForest(gl,shader,onChange,background) {
         boxes[i*6+3+a]=.065+Math.abs(matrix[r])*extent[0]+Math.abs(matrix[r+1])*extent[1]+Math.abs(matrix[r+2])*extent[2];
       }
     }
-    models.push({first,vao,inst,matrix:matrix.slice(),active,boxes,triangles:m.triangles,count:m.instances});
-    stats.loaded+=m.instances;stats.loadedMeshes++;
+    models.push({ids:m.ids,first,vao,inst,matrix:matrix.slice(),active,boxes,triangles:m.triangles,count:m.instances});
+    if(!m.ids){stats.loaded+=m.instances;stats.loadedMeshes++;}
   }
   function submit(pack,buf) {
     let offset=0;
@@ -235,7 +252,7 @@ async function createFilmForest(gl,shader,onChange,background) {
     for(const pack of meta.packs.slice(1))for(const m of pack.models){
       if(m.placement?.length!==12*m.instances)throw Error('Missing Ficus placements');
       const placement=m.placement.slice();
-      atlasDetail.place(placement);recordSites(m,placement);
+      atlasDetail.place(placement,graded);recordSites(m,placement);
     }
     if(trees.length!==meta.instances)throw Error('Incomplete Blender forest');
   }catch(e){dispose();throw e;}
@@ -251,7 +268,7 @@ async function createFilmForest(gl,shader,onChange,background) {
     const prev=gl.getParameter(gl.CURRENT_PROGRAM),vao=gl.getParameter(gl.VERTEX_ARRAY_BINDING),
           saved=gl.getParameter(gl.ARRAY_BUFFER_BINDING),stencil=gl.isEnabled(gl.STENCIL_TEST),
           culling=gl.isEnabled(gl.CULL_FACE);
-    let shown=0,calls=0,triangles=0;
+    let shown=0,calls=0,triangles=0,close=0;
     try{
       if(shadow){gl.useProgram(depth);gl.uniformMatrix4fv(depthView,false,vp);}
       else{nature.setEnv(program,cam);gl.uniformMatrix4fv(view,false,vp);}
@@ -263,7 +280,14 @@ async function createFilmForest(gl,shader,onChange,background) {
         let n=0;
         test:for(let i=0;i<count;i++){
           const j=i*12,q=i*6;
-          if(skip?.has(first+i)||cam?.roadTrees&&cam.roadTrees.has(first+i))continue;
+          const id=m.ids?m.ids[i]:first+i;
+          if(hidden.has(id)||skip?.has(id)||cam?.roadTrees?.has(id))continue;
+          // Use a single crown per site. Keep the original stand for the
+          // overview, for distant sites and until the full update is ready.
+          if(m.ids||replacements.has(id)){
+            const near=cam?.persp&&Math.hypot(matrix[j+3]-eye[0],matrix[j+7]-eye[1],matrix[j+11]-eye[2])<48;
+            if(m.ids?!near:near)continue;
+          }
           if(local&&(matrix[j+3]-eye[0])**2+(matrix[j+7]-eye[1])**2>85*85)continue;
           for(let r=0;r<24;r+=4){
             const a=planes[r],b=planes[r+1],c=planes[r+2];
@@ -277,9 +301,9 @@ async function createFilmForest(gl,shader,onChange,background) {
         gl.bindBuffer(gl.ARRAY_BUFFER,m.inst);
         gl.bufferSubData(gl.ARRAY_BUFFER,0,active,0,n);
         gl.drawArraysInstanced(gl.TRIANGLES,0,m.triangles*3,n/12);
-        shown+=n/12;triangles+=n/12*m.triangles;calls++;
+        if(m.ids)close+=n/12;shown+=n/12;triangles+=n/12*m.triangles;calls++;
       }
-      if(!shadow)Object.assign(stats,{visible:shown,triangles,calls});
+      if(!shadow)Object.assign(stats,{visible:shown,triangles,calls,close});
       else stats.shadowInstances=shown;
     }finally{
       if(culling)gl.enable(gl.CULL_FACE);
@@ -307,9 +331,27 @@ async function createFilmForest(gl,shader,onChange,background) {
   }
   const complete=Promise.all([stream(),stream()]).then(()=>{
     if(!disposed&&failures.length)throw failures[0];
-    if(!disposed&&(stats.loaded!==trees.length||models.length!==meta.meshes))throw Error('Incomplete Ficus batches');
+    if(!disposed&&(stats.loaded!==trees.length||stats.loadedMeshes!==meta.meshes))throw Error('Incomplete Ficus batches');
     return stats;
   });
-  return {draw:(vp,cam,nature)=>render(vp,cam,nature,false),drawShadow:(vp,cam)=>render(vp,cam,null,true),
+  async function closeup(){
+    const buf=await filmInflate(await atlasBytes('stream/'+crowns.file,null,'low'));
+    if(disposed)return;
+    if(buf.byteLength!==crowns.bytes)throw Error('Truncated 21B crowns');
+    const vao=gl.getParameter(gl.VERTEX_ARRAY_BINDING),saved=gl.getParameter(gl.ARRAY_BUFFER_BINDING);
+    const start=models.length;
+    try{
+      let offset=0;
+      for(const m of crowns.models){
+        install(m,buf,offset);
+        offset+=48*m.instances+13*m.triangles+12*m.positions;
+      }
+      if(offset!==buf.byteLength)throw Error('Crown data length');
+      for(const m of crowns.models)for(const id of m.ids)if(id>=0)replacements.add(id);
+      stats.closeSites=replacements.size+3;
+    }catch(e){models.length=start;throw e}
+    finally{gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,saved)}
+  }
+  return {closeup,draw:(vp,cam,nature)=>render(vp,cam,nature,false),drawShadow:(vp,cam)=>render(vp,cam,null,true),
     dispose,trees,count:trees.length,stats,complete};
 }

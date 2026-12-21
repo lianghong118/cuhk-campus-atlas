@@ -9,13 +9,23 @@ void main(){gl_Position=vec4((axes*(position-target))*scale,1.);}`;
   const vertex=`#version 300 es
 layout(location=0) in vec3 position;layout(location=1) in vec2 uv;layout(location=2) in vec3 normal;
 uniform mat4 viewProj;out vec2 vuv;out vec3 world,N;
-void main(){gl_Position=viewProj*vec4(position,1.);world=position;vuv=uv;N=normal;}`;
+uniform highp int finish;
+flat out vec4 coating;
+void main(){gl_Position=viewProj*vec4(position,1.);world=position;vuv=uv;N=normal;
+ if(finish>=2){
+   // These meshes have no UV layer. The two spare floats carry sRGB24
+   // and roughness. All vertex positions keep the original Float32 values.
+   uint c=uint(uv.x);
+   coating=vec4(pow(vec3(c>>16,(c>>8)&255u,c&255u)/255.,vec3(2.2)),uv.y);
+ }}`;
   const fragment=`#version 300 es
 precision highp float;
 in vec2 vuv;in vec3 world,N;
 uniform sampler2D tex,foothills,shoreline,coast;uniform vec3 pigment;
 uniform bool regional,detailReady,coastReady;
-uniform bool textured,terrain,water,building;uniform int finish;
+uniform bool textured,terrain,water,building;uniform highp int finish;
+flat in vec4 coating;
+uniform vec3 surfaceMap;
 uniform float roughness,roofCut;uniform vec4 loadedUV;
 out vec4 outColor;
 ${NATURE_GLSL}
@@ -30,6 +40,7 @@ void main(){
  // A kerb can share normals with an adjoining vertical wall. At grazing
  // angles keep the exposed surface facing up, using its actual triangle.
  vec3 face=cross(dFdx(world),dFdy(world));
+ if(finish>=2&&dot(N,N)<.01&&dot(face,face)>1.e-15)n=normalize(face);
  if(terrain&&dot(face,face)>1.e-13){
     face=normalize(face);
     if(face.z<0.)face=-face;
@@ -64,7 +75,14 @@ void main(){
    }
    if(!morning)lit*=ambCol;
  }else{
-   vec3 al=pigment;
+   vec3 al=finish>=2?coating.rgb:pigment;
+   if(finish>=2&&surfaceMap.x>0.&&dist<130.){
+     vec3 a=abs(n);
+     vec2 st=a.z>max(a.x,a.y)?q:(a.x>a.y?vec2(-world.y,world.z):world.xz);
+     vec3 colour=pow(texture(tex,st/surfaceMap.x).rgb,vec3(2.2));
+     al*=mix(vec3(1.),clamp(colour/surfaceMap.y,vec3(.17),vec3(3.2)),
+             surfaceMap.z*(1.-smoothstep(64.,130.,dist)));
+   }
    if(finish>0&&dist<190.){
      float fade=(1.-smoothstep(40.,190.,dist));
      vec2 p=q+vec2(.24,.76)*world.z;
@@ -122,13 +140,19 @@ void main(){
    vec3 warm=vec3(2.47,1.863,1.286);
    if(!morning){ambient*=ambCol*1.35;warm*=sunCol*1.5;}
    float nl=max(dot(n,sunDir),0.),hm=max(dot(n,normalize(sunDir+V)),0.);
-   vec3 spec=warm*sh*pow(hm,clamp(14./max(roughness,.01),4.,900.))*(building?.026:.006);
+   vec3 spec=warm*sh*pow(hm,clamp(14./max(finish>=2?coating.a:roughness,.01),4.,900.))*(building?.026:.006);
    spec+=pow(1.-clamp(dot(n,V),0.,1.),4.)*vec3(.043,.052,.066)*clamp(n.z+.31,0.,1.);
    if(regional){
      ambient=mix(ambient,vec3(.62,.75,.88)*(morning?vec3(1.):ambCol),.70);
      nl=.22+.54*nl;
    }
    lit=al*(ambient+warm*nl*sh)+spec;
+   if(finish==3||finish==12){
+     vec3 env=reflect(-V,n);
+     float fresnel=.14+.65*pow(1.-clamp(dot(V,n),0.,1.),4.);
+     vec3 reflected=mix(vec3(.05,.092,.062),maritimeSky(env),smoothstep(-.25,.26,env.z));
+     lit=mix(lit*.74,reflected*(morning?vec3(1.):ambCol),fresnel);
+   }
  }
  vec3 color=applyFog(filmGrade(lit),world);
  if(regional&&!persp){
@@ -136,7 +160,7 @@ void main(){
    color=mix(color,filmGrade(vec3(.52,.71,.88)*(morning?vec3(1.):ambCol)),air);
  }
  if(roofCut<1000.)color=mix(color,vec3(1.,.77,.36),.64*smoothstep(roofCut-1.35,roofCut,world.z));
- outColor=vec4(color,1.);
+ outColor=vec4(color,finish==12?.24:1.);
 }`;
   let gl=null,regionReady=false,detail=null,engine=null,loading=null,error='',frame=null,pending=false;
   let blender=null,nature=null,forest=null,paving=null,pendingEnv=null,fly=null,clock0=performance.now();
@@ -274,6 +298,7 @@ void main(){float d=clamp((world.z+50.)/600.,0.,1.)*16777215.;c=vec4(floor(d/655
       b.rank=front<Infinity?Math.min(front,d):d<=radius&&(b.inView||focus||flight)?d:road<58?300+road+Math.min(d*.2,480):
         b.inView?1000+Math.min(d,1900):5000+d;
     }
+    focusPoint=point;
     canvas.dataset.focus=point.slice(0,2).map(Math.round).join(',');
     engine.textures.select(core.batches,cam,scale,period.current);
   }
@@ -285,7 +310,22 @@ void main(){float d=clamp((world.z+50.)/600.,0.,1.)*16777215.;c=vec4(floor(d/655
     }
     if(monuments)blender?.drawGeometry();
   }
-  const enhancements=new Set();
+  let elevate,focusPoint;
+  const enhancements=new Set(),finishes=new Map();
+  // Repeat length (metres), diffuse midpoint and strength from the
+  // modelling material groups. The original survey UVs never use these.
+  const coatingSettings=[[0,1,0],[0,1,0],[0,1,0],[0,1,0],
+    [3.16,.204,.30],[4.12,.243,.28],[2.85,.21,.18],[2.18,.23,.65],
+    [3.13,.14,.89],[2.81,.105,.91],[1.9,.213,.16],[1.5,.077,.75]];
+  async function coat(file){
+    const bytes=await atlasBytes('stream/'+file,null,'low');
+    const image=await createImageBitmap(new Blob([bytes]),{colorSpaceConversion:'none',imageOrientation:'flipY'});
+    const tex=gl.createTexture();
+    gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tex);
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,image);
+    gl.generateMipmap(gl.TEXTURE_2D);image.close();
+    finishes.set(file,tex);canvas.dataset.coatings=String(finishes.size);schedule();
+  }
   // Keep the original geometry for history and for failed downloads.
   // Exchange the old bowl as a unit only when its replacement is resident.
   function replaced(b){
@@ -302,6 +342,7 @@ void main(){float d=clamp((world.z+50.)/600.,0.,1.)*16777215.;c=vec4(floor(d/655
           if(installed.has(id))continue;
           installed.add(id);
         }
+        if(batch.family===0)elevate?.(xyz,batch.terrain);
         if(batch.terrain)atlasDetail.grade(xyz);
         const oldArena=batch===core.batches[id]&&id>=541&&id<=551;
         const vao=gl.createVertexArray();gl.bindVertexArray(vao);
@@ -372,6 +413,7 @@ void main(){float d=clamp((world.z+50.)/600.,0.,1.)*16777215.;c=vec4(floor(d/655
     const levels=manifest('mips/index.json?v=747b944f').catch(()=>null);
     const scene=Promise.all([manifest('film.json?v=2'),manifest('priority/index.json?v=4').catch(()=>null),
       manifest('surface/index.json?v=1').catch(()=>null)]);
+    const grades=atlasDetail.elevations().catch(e=>{console.warn('21B terrain',e);return null});
     const prog=program(vertex,fragment);
     depthProgram=program(orthoVertex,depthFragment);
     const shadow=program(vertex,`#version 300 es
@@ -383,7 +425,7 @@ precision highp float;out vec4 o;void main(){o=vec4(1.);}`);
       }
     });
     engine={prog,shadow,height:program(vertex,heightFragment),du:uniforms(depthProgram,'axes target scale'),
-      u:uniforms(prog,'viewProj finish textured tex pigment terrain water building roughness roofCut loadedUV regional foothills shoreline detailReady coast coastReady'),batches:[],textures};
+      u:uniforms(prog,'viewProj finish surfaceMap textured tex pigment terrain water building roughness roofCut loadedUV regional foothills shoreline detailReady coast coastReady'),batches:[],textures};
     gl.useProgram(prog);gl.uniform1i(engine.u.tex,0);gl.uniform1i(engine.u.foothills,3);gl.uniform1i(gl.getUniformLocation(prog,'shadowMap'),2);
     engine.shoreline=gl.createTexture();
     gl.uniform1i(engine.u.shoreline,6);gl.uniform1i(engine.u.coast,7);
@@ -393,8 +435,19 @@ precision highp float;out vec4 o;void main(){o=vec4(1.);}`);
     gl.activeTexture(gl.TEXTURE0);
     gl.enable(gl.DEPTH_TEST);gl.disable(gl.STENCIL_TEST);gl.clearColor(0,0,0,0);
     nature=createAtlasNature(gl);if(pendingEnv)nature.environment(pendingEnv);
-    const optional=(name,e)=>{canvas.dataset[name]='failed';console.warn(name,e);return null};
+    const optional=(name,e)=>{
+      if(name.startsWith('detail')||name==='crowns'||name==='coatingError')canvas.dataset.closeup='failed';
+      canvas.dataset[name]='failed';console.warn(name,e);return null;
+    };
     [core,index,surface]=await scene;
+    if(core.sourceSHA256==='9a5b7f1cb605748b558d28650fc97bfdc2d8d76ad8bc6b6400b5e499e6dcac30'){
+      // A missing optional elevation patch must not stall the original map.
+      let timer;
+      elevate=await Promise.race([grades,new Promise(resolve=>{timer=setTimeout(resolve,9000)})]);
+      clearTimeout(timer);
+    }
+    canvas.dataset.grade=elevate?'21B':'original';
+    if(!elevate)canvas.dataset.closeup='failed';
     // Index six remains the unconstrained flight with no preset pose.
     atlasDetail.views.forEach((v,i)=>{core.cameras[7+i]=v});
     // Start the first colour pass alongside geometry and before the regular
@@ -549,23 +602,56 @@ precision highp float;out vec4 o;void main(){o=vec4(1.);}`);
     }
     completeCampus=true;
     const additions=opened.then(async()=>{
-      const order=Object.entries(atlasDetail.parts);
-      const target=core.cameras[flightRequest]?.target||intent().focus;
-      if(target)order.sort(([,a],[,b])=>filmDistance(a.batches[0].bounds,target)-filmDistance(b.batches[0].bounds,target));
-      for(const [key,meta] of order){
+      const queue=Object.entries(atlasDetail.parts).filter(([key])=>elevate||key==='na');
+      while(queue.length){
+        if(paused)await visibleAgain();
+        const target=fly?.pos||core.cameras[flightRequest]?.target||intent().focus||focusPoint;
+        const rank=([key,m])=>{
+          if(!target)return key==='na'?0:500;
+          if(key==='lane')return filmDistance([[542,676],[641,779]],target)<75||
+            filmDistance([[925,1260],[1146,1401]],target)<75?45:350;
+          const bounds=m.bounds||m.batches[0].bounds;
+          const d=filmDistance(bounds,target);
+          const along=corridor?.points.some(p=>filmDistance(bounds,p)<40);
+          return (along?Math.min(d,85):d)+(key.endsWith('green')?60:0);
+        };
+        queue.sort((a,b)=>rank(a)-rank(b));
+        const priority=rank(queue[0])<65?'high':'low';
+        if(priority==='low'&&deferFar){await nearby;continue}
+        const [key,meta]=queue.shift();
         try{
-          const rows=await campusBlock(meta,meta,null,target&&filmDistance(meta.batches[0].bounds,target)<100?'high':'low');
+          const rows=await campusBlock(meta,meta,null,priority);
           if(rows.reduce((n,r)=>n+r.raw.length,0)!==meta.triangles*3)throw Error('Incomplete site');
           install([{rows}],'enhancement');
           enhancements.add(key);canvas.dataset.enhancements=[...enhancements].join(',');
+          await new Promise(requestAnimationFrame);
         }catch(e){optional('detail'+key,e)}
       }
     });
-    const backdrop=opened.then(()=>createFilmForest(gl,shader,()=>{completeInfo();schedule()},background)).then(value=>{
+    const materials=nearby.then(async()=>{
+      if(!elevate)return;
+      const pending=new Set(Object.values(atlasDetail.closeup.maps));
+      while(pending.size){
+        if(paused)await visibleAgain();
+        const eye=fly?.pos||focusPoint;
+        const score=file=>Math.min(Infinity,...engine.batches.filter(b=>b.finish&&atlasDetail.closeup.maps[b.finish]===file)
+          .map(b=>eye?filmDistance(b.bounds,eye):0));
+        const file=[...pending].sort((a,b)=>score(a)-score(b))[0];
+        pending.delete(file);
+        try{await coat(file)}catch(e){optional('coatingError',e)}
+      }
+    });
+    const backdrop=opened.then(()=>createFilmForest(gl,shader,()=>{completeInfo();schedule()},background,!!elevate)).then(value=>{
       forest=value;nature.useForest(forest);
       forest.complete=forest.complete.catch(e=>optional('forest',e));
       canvas.dataset.forest='ready';return forest;
     }).catch(e=>optional('forest',e));
+    const crowns=Promise.all([nearby,backdrop]).then(async([,trees])=>{
+      if(!trees||!elevate)return;
+      await trees.closeup();
+      canvas.dataset.crowns=String(trees.stats.closeSites);
+      nature.markShadowDirty();schedule();
+    }).catch(e=>optional('crowns',e));
     const roads=typeof createPaving==='function'?opened.then(()=>createPaving(gl,prog,schedule,background)).then(p=>{
       paving=p;canvas.dataset.paving='ready';
       p.ready=p.ready?.catch(e=>optional('paving',e));schedule();return p;
@@ -656,7 +742,8 @@ precision highp float;out vec4 o;void main(){o=vec4(1.);}`);
     install([],'campus');
     const surrounding=await regionData();
     if(surrounding)install([surrounding],'region');
-    await Promise.all([landmarks,forest?.complete,paving?.ready,additions]);
+    await Promise.all([landmarks,forest?.complete,paving?.ready,additions,crowns,materials]);
+    if(!canvas.dataset.closeup)canvas.dataset.closeup='ready';
     paving?.checkRoots(forest?.trees);
     nature.markShadowDirty();completeInfo();report({key:'ready'});schedule();
   }
@@ -774,7 +861,13 @@ precision highp float;out vec4 o;void main(){o=vec4(1.);}`);
     let viewProj,cam,skyInv,skyEye;
     if(fly&&nature){
       const cp=Math.cos(fly.pitch),fwd=[Math.cos(fly.yaw)*cp,Math.sin(fly.yaw)*cp,Math.sin(fly.pitch)];
-      viewProj=nature.perspective(fly.fov||1.05,w/h,.28,48000,fly.pos,fwd);skyInv=nature.invert(viewProj);skyEye=fly.pos;
+      // Preserve the matching frame on desktop. Limit vertical distortion
+      // on portrait phones. Walking and pre-existing cameras keep their lens.
+      let fov=fly.fov||1.05;
+      if(!fly.walk&&flightRequest>=11&&w/h<16/9){
+        fov=Math.min(1.46,2*Math.atan(Math.tan(fov/2)*16/9/Math.max(w/h,1.22)));
+      }
+      viewProj=nature.perspective(fov,w/h,.28,48000,fly.pos,fwd);skyInv=nature.invert(viewProj);skyEye=fly.pos;
       cam={persp:true,local:!!fly.walk&&!fly.exterior&&stage!=='campus',walk:!!fly.walk,excludeTrees:fly.excludeTrees,roadTrees:fly.walk&&paving?.roadTrees,eye:fly.pos,fwd,time,treeCenter:fly.pos,treeRadius:150};
     }else{
       viewProj=mat4Ortho(a,target,[2*f.scale/w,-2*f.scale/h,-1/24000]);
@@ -815,11 +908,18 @@ precision highp float;out vec4 o;void main(){o=vec4(1.);}`);
     if(!history)paving?.bind();
     gl.activeTexture(gl.TEXTURE0);
     let growing=0,shown=0,pendingColour=0;
+    const visibleSites=new Set(),glass=[];
     const now=performance.now();
     for(const b of engine.batches){
       const model=b.model;
       if(!b.inView||history&&!model?.show||!history&&replaced(b))continue;
-      gl.uniform1i(u.finish,b.accent?1:0);
+      if(b.finish){
+        // Detailed geometry only contributes to today's layer.
+        if(history)continue;
+        visibleSites.add(b.accent);
+        if(b.finish===12){glass.push(b);continue}
+      }
+      gl.uniform1i(u.finish,b.finish||(b.accent?1:0));
       const tex=engine.textures.get(b);
       if(b.building&&b.file&&!tex){pendingColour++;continue}
       let cut=1e6;
@@ -836,7 +936,9 @@ precision highp float;out vec4 o;void main(){o=vec4(1.);}`);
       gl.uniform1i(u.textured,!!tex);gl.uniform1i(u.terrain,!!b.terrain);
       gl.uniform1i(u.regional,b.family===3);gl.uniform1i(u.water,!!b.water);gl.uniform1i(u.building,b.building);
       gl.uniform3fv(u.pigment,b.base);gl.uniform1f(u.roughness,b.roughness);
-      gl.bindTexture(gl.TEXTURE_2D,tex||engine.textures.get({terrain:true}));
+      const material=b.finish&&finishes.get(atlasDetail.closeup.maps[b.finish]);
+      if(b.finish)gl.uniform3fv(u.surfaceMap,coatingSettings[material?b.finish:0]);
+      gl.bindTexture(gl.TEXTURE_2D,material||tex||engine.textures.get({terrain:true}));
       const early=history&&model?.model==='B395283134501063A1'&&atlasN3Early.ranges[b.id];
       const mainLibrary=history&&(b.library||b.section);
       const changed=mainLibrary?2012:1994;
@@ -899,7 +1001,20 @@ precision highp float;out vec4 o;void main(){o=vec4(1.);}`);
       blender?.draw(viewProj,cam,nature,true);
       nature.drawTrees(viewProj,cam);
     }
-    gl.useProgram(engine.prog);canvas.dataset.ready='true';
+    gl.useProgram(engine.prog);
+    if(glass.length){
+      gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,engine.textures.get({terrain:true}));
+      gl.uniform1i(u.finish,12);gl.uniform3fv(u.surfaceMap,coatingSettings[0]);
+      gl.uniform1f(u.roofCut,1e6);
+      for(const loc of [u.textured,u.terrain,u.building,u.regional,u.water])gl.uniform1i(loc,0);
+      gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
+      gl.depthMask(false);
+      for(const b of glass){gl.bindVertexArray(b.vao);solid(b)}
+      gl.depthMask(true);gl.disable(gl.BLEND);
+    }
+    canvas.dataset.sites=[...visibleSites].join(',');
+    canvas.dataset.nearTrees=String(forest?.stats.close||0);
+    canvas.dataset.ready='true';
   }
   function setEnvironment(next){pendingEnv=next;if(nature){nature.environment(next);schedule()}}
   function setFly(next){
