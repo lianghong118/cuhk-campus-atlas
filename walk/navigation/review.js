@@ -37,7 +37,7 @@
   if(c11){add(el,'span','C11 仅到附近。G/F 取书须持 CU Link，本馆闭馆且阅览室开放时用独立入口。门位待核。 ');link(el,'校方楼层图',p.service.fallback)}
   else if(C)add(el,'span','校方 C 线含行政楼阶梯。图线与两段参考楼梯尚未逐段对齐。')
   else if(D)add(el,'span','D 线快梯起层待核。李兆基楼 3/F 门为估算点，图线不代表 D 线。')
-  else if(h3)add(el,'span','2026 年 12 月 25–27 日大学图书馆按假期表闭馆。图线仅至附近。')
+  else if(h3){add(el,'span','图线止于大学图书馆附近。入口和门禁待核。 ');link(el,'查当日馆历',p.service.sources[1])}
   else if(station&&focus.has('H32')&&!r)add(el,'span','校方有工程楼捷径指引，站至地下的接驳仍待核。')
   else if(r)add(el,'span','含 '+r.steps.filter(s=>s.kind==='stairs').length+' 段标示楼梯，'+r.steps.filter(s=>s.evidence.heightAlert).length+' 段模型高差异常。无障碍未核。');
   const dual=r?.steps.filter(e=>e.evidence.dualStairs)||[];
@@ -64,7 +64,7 @@
   }
   const ids=new Set();
   if(station)ids.add('a').add('exitaparking');
-  if(c11)ids.add('oal3').add('c11pickup').add('c11door').add('libholiday');
+  if(c11)ids.add('oal3').add('c11pickup').add('c11door');
   if(h3)ids.add('oal5');
   if(C)ids.add('c').add('bfc');
   if(D||focus.has('U2'))ids.add('d').add('oal6').add('lskentry');

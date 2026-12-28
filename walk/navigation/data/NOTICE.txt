@@ -4,3 +4,9 @@ https://3d.map.gov.hk/mapviewer/app/download-api/
 https://portal.csdi.gov.hk/csdi-webpage/doc/TNC
 https://portal.csdi.gov.hk/csdi-webpage/metadata/landsd_rcd_1671677054006_62261/html
 https://www.openstreetmap.org/copyright
+
+3D Pedestrian Network © Lands Department, Government of the Hong Kong Special Administrative Region. Source and conditions of use at DATA.GOV.HK
+https://data.gov.hk/en-data/dataset/hk-landsd-openmap-3d-pedestrian-network
+https://data.gov.hk/en/terms-and-conditions
+Road data © OpenStreetMap contributors. The OpenStreetMap database is available under the Open Database License (ODbL) 1.0.
+https://opendatacommons.org/licenses/odbl/1-0/
