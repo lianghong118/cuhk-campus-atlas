@@ -1,0 +1,61 @@
+{
+  "schemaVersion": "1.0.0",
+  "revision": "bde962132fb4",
+  "graphRevision": "27ce6fa10593",
+  "reviewed": "2026-12-27",
+  "axes": {
+    "atlasXY": "metres east, south",
+    "whiteXYZ": "metres east, south, zDisplay / 1.15",
+    "lonLat": "degrees longitude, latitude",
+    "aerialHeight": "mesh only, no surveyed ground height",
+    "transform": {
+      "left": 114.1991,
+      "north": 22.4286,
+      "mx": 102800,
+      "my": 110750
+    }
+  },
+  "tileCount": 80,
+  "liftCodes": [
+    "C38",
+    "C41B",
+    "H23A",
+    "H24",
+    "H30",
+    "H32",
+    "H40A"
+  ],
+  "calculation": "candidate_only",
+  "liveAccess": "unknown",
+  "graphSHA256": "bf2f255513a9153e26e779005e4bcb3890d48f563e75c0883a349921acc721c4",
+  "plannerSHA256": "3cbe9e3538a7ea8b1bd557c94a78e9ede7d82612139f436099512f8c6f64bcd1",
+  "catalogueSHA256": "f9f40a8bc5369f1de92f4bb0446c0c87957c8197738fbbe082f40384e353a1e2",
+  "policySHA256": "dece913fca298fbffa104ce9abd8a40bf0165f7ff3b2d76ca36dec4ab21fbd59",
+  "counts": {
+    "places": 157,
+    "stories": 198,
+    "enabled": 4850,
+    "held": 164
+  },
+  "sources": {
+    "atlas": "CUHK Campus Atlas 21B",
+    "lands": "https://data.gov.hk/en-data/dataset/hk-landsd-openmap-3d-pedestrian-network",
+    "osm": "https://www.openstreetmap.org/copyright",
+    "cuhk": "https://www.oalglobal.cuhk.edu.hk/campus-tour-essential-shortcut/",
+    "library": [
+      "https://www.lib.cuhk.edu.hk/en/floorplan/ccl/",
+      "https://www.lib.cuhk.edu.hk/en/use/hours/calendar/",
+      "https://www.lib.cuhk.edu.hk/en/about/news/new-self-pickup-station-ccl/",
+      "https://www.lib.cuhk.edu.hk/en/use/places/24hour/",
+      "https://www.lib.cuhk.edu.hk/en/libraries/ccl/ccl50/",
+      "https://www.lib.cuhk.edu.hk/en/about/news/us-winter-solstice-christmas-new-year-2026/"
+    ]
+  },
+  "modes": [
+    "base",
+    "noLift",
+    "noStairs",
+    "corroborated"
+  ],
+  "bundleSHA256": "9c704dcd2918e2482454c054be7c40ed4217249642dda52a630c85ead96f5a27"
+}

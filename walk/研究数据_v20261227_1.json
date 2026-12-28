@@ -1,0 +1,3571 @@
+{
+  "version": "2026-12-27_1",
+  "checked": "2026-12-27",
+  "purpose": "校园公开资料索引与原创导读。各来源保留原有权利。未作完整历史或现场通行核实。",
+  "sources": {
+    "dapo": {
+      "title": "DAPO 2026/27",
+      "date": "图书馆项目页 · 资料范围与时程",
+      "url": "https://dsprojects.lib.cuhk.edu.hk/en/projects/data-analytics/data-analytics2026-27/"
+    },
+    "cmap": {
+      "title": "CUHK Campus Maps",
+      "date": "馆藏入口 · 项目页列 1963–2019",
+      "url": "https://repository.lib.cuhk.edu.hk/en/collection/archive/cmap"
+    },
+    "plan83": {
+      "title": "大学校刊 · 中央校园图",
+      "date": "1983 第 4 期 · PDF 34，图号 1 与 9",
+      "url": "https://www.iso.cuhk.edu.hk/images/publication/archive/bulletin/198304/html5/english/files/assets/common/downloads/bulletin202001_en.pdf?uni=ba7d85d7e69f0e74ae859e259bb9127f#page=34"
+    },
+    "zone": {
+      "title": "大学历史展览厅 · 展区 E",
+      "date": "展览网页，刊日未标",
+      "url": "https://www.lib.cuhk.edu.hk/en/libraries/ugallery/zonee/"
+    },
+    "archive": {
+      "title": "大学档案处",
+      "date": "馆藏说明，刊日未标",
+      "url": "https://www.lib.cuhk.edu.hk/en/collections/uar/"
+    },
+    "finding": {
+      "title": "大学档案处目录",
+      "date": "检索入口",
+      "url": "https://archives.lib.cuhk.edu.hk/repositories/6"
+    },
+    "campus": {
+      "title": "大学校园",
+      "date": "校方现况介绍，刊日未标",
+      "url": "https://www.cuhk.edu.hk/tc/campus/"
+    },
+    "maplit": {
+      "title": "中大文学地图",
+      "date": "中文系项目说明，刊日未标",
+      "url": "https://www.chltcac.cuhk.edu.hk/litmap"
+    },
+    "ul": {
+      "title": "大学图书馆五十周年馆庆",
+      "date": "馆方回顾，刊日未标",
+      "url": "https://www.lib.cuhk.edu.hk/tc/libraries/ul/ul50/"
+    },
+    "ulEn": {
+      "title": "University Library 50",
+      "date": "馆方回顾，刊日未标",
+      "url": "https://www.lib.cuhk.edu.hk/en/libraries/ul/ul50/"
+    },
+    "works": {
+      "title": "图书馆筹建图录",
+      "date": "馆方图注，1971 年施工记录",
+      "url": "https://www.lib.cuhk.edu.hk/en/libraries/ul/ul50/gallery-preparation/"
+    },
+    "opening": {
+      "title": "大学图书馆开幕图录",
+      "date": "馆方图注，1972-12-15 仪式",
+      "url": "https://www.lib.cuhk.edu.hk/en/libraries/ul/ul50/gallery-opening/"
+    },
+    "bfc0": {
+      "title": "新校址动土典礼",
+      "date": "大学校刊 1968-01 · PDF 1",
+      "url": "https://www.iso.cuhk.edu.hk/images/publication/archive/bulletin/1968v4_04/html5/files/assets/common/downloads/bulletin202001_en.pdf?uni=8dbda62c6454daa20fcaa9ae5d8ad7a7#page=1"
+    },
+    "bfc1": {
+      "title": "校舍建设之进展",
+      "date": "大学校刊 1968–69 卷 5 第 4 期 · PDF 14",
+      "url": "https://www.iso.cuhk.edu.hk/images/publication/archive/bulletin/1968v5_04/pdf/bulletin_1968v5_04.pdf#page=14"
+    },
+    "bfc2": {
+      "title": "范克廉楼开幕礼",
+      "date": "大学校刊 1969 · PDF 1",
+      "url": "https://www.iso.cuhk.edu.hk/images/publication/archive/bulletin/1969v5_07/pdf/bulletin_1969v5_07.pdf#page=1"
+    },
+    "cal71": {
+      "title": "大学校历 1971–72",
+      "date": "工程回顾 · PDF 102",
+      "url": "https://www.iso.cuhk.edu.hk/images/publication/archive/calendar/1971-1972/pdf/1971-1972_en.pdf#page=102"
+    },
+    "cal72": {
+      "title": "大学校历 1972–73",
+      "date": "工程表 · PDF 104 附近",
+      "url": "https://www.iso.cuhk.edu.hk/images/publication/archive/calendar/1972-1973/pdf/1972-1973_en.pdf#page=104"
+    },
+    "cal75": {
+      "title": "大学校历 1975–76",
+      "date": "馆史 · PDF 90",
+      "url": "https://www.iso.cuhk.edu.hk/images/publication/archive/calendar/1975-1976/html5/english/files/assets/common/downloads/calendar2017-18_en.pdf.pdf?uni=ab05a647b6352398c11e5514b201e31e#page=90"
+    },
+    "anni": {
+      "title": "中大校园今昔",
+      "date": "六十周年回顾，刊日未标",
+      "url": "https://60.cuhk.edu.hk/zh-hans/cuhks-then-and-now/"
+    },
+    "hall": {
+      "title": "学生事务处 · 展览大堂通告",
+      "date": "2026-05-15",
+      "url": "https://www.osa.cuhk.edu.hk/tc/newsarticle/benjamin-franklin-centre-bfc-temporary-closure-of-g-f-exhibition-hall-from-15-may-2026/"
+    },
+    "ws": {
+      "title": "和声书院年表",
+      "date": "书院大事记，逐条标日",
+      "url": "https://www.ws.cuhk.edu.hk/ws-history/"
+    },
+    "voice": {
+      "title": "蔡绍明 · 从宿舍导师到舍监",
+      "date": "《和聲》第 5 期 · 2024-01 · 第 9 页",
+      "url": "https://www.ws.cuhk.edu.hk/wp-content/uploads/2024/01/Sound-of-Harmony-5-01.2024.pdf#page=9"
+    },
+    "l1": {
+      "title": "梁景滔〈給你一個機會〉",
+      "date": "文学中大 · 2017–18",
+      "url": "https://www.chltcac.cuhk.edu.hk/2017-18-1"
+    },
+    "l3": {
+      "title": "余健懿〈山中城事〉",
+      "date": "文学中大 · 2021–22",
+      "url": "https://www.chltcac.cuhk.edu.hk/%E5%B1%B1%E4%B8%AD%E5%9F%8E%E4%BA%8B"
+    },
+    "lw": {
+      "title": "林陽玥〈外婆的桂花〉",
+      "date": "文学中大 · 2020–21",
+      "url": "https://www.chltcac.cuhk.edu.hk/2020-21-3"
+    },
+    "dtm": {
+      "title": "地政总署 · 5 米地形数据",
+      "date": "底图数据文件 2019-03-11",
+      "url": "https://data.gov.hk/en-data/dataset/hk-landsd-openmap-5m-grid-dtm"
+    }
+  },
+  "studies": [
+    {
+      "placeId": "H1",
+      "atlasId": "b1",
+      "name": "范克廉楼",
+      "manualVerified": false,
+      "fieldVerified": false,
+      "earliestIndexedMap": [
+        1977,
+        "https://www.iso.cuhk.edu.hk/images/publication/archive/calendar/1977-1978/pdf/1977-1978_en.pdf#page=454"
+      ],
+      "question": "图书馆为什么住进了活动中心？",
+      "period": "1960 年代末 · 书院汇聚",
+      "context": "三所书院逐渐向马料水汇聚时，中央校园的第一批楼宇要兼顾多种需要。范楼原拟供师生活动，早期也容纳校本部办公室。把图书馆迁入的月份接上去，才看得出校园如何一边建设、一边运作。",
+      "contextSources": [
+        "zone",
+        "cal71",
+        "ul"
+      ],
+      "literature": {
+        "source": "l1",
+        "relationship": "直接点名",
+        "editorialNote": "作者把望向范楼的视线移向饭堂与学生表达意见的空间。想想同一栋楼在午饭时间和集会时，各有哪些声音能被听见。",
+        "inLiteraryMap": null
+      },
+      "missing": "单体实际开工日、首次日常使用日和全楼翻修史未知。请比对工程移交文件、启用许可证及首批房间分配表。",
+      "claims": [
+        {
+          "claimId": "H1-01",
+          "date": "1967-12-09",
+          "kind": "奠基",
+          "text": "新校址动土仪式中为范楼奠基。工程实际开始日待查。",
+          "source": "bfc0",
+          "evidence": "同期记录"
+        },
+        {
+          "claimId": "H1-02",
+          "date": "1968-12",
+          "kind": "落成",
+          "text": "校历记为该月完工，另一份校庆回顾有异文。",
+          "source": "cal71",
+          "evidence": "校历记录"
+        },
+        {
+          "claimId": "H1-03",
+          "date": "1968-12-31",
+          "kind": "许可",
+          "text": "原刊中英文记载获发启用许可，具体使用日另查。",
+          "source": "bfc1",
+          "evidence": "同期记录"
+        },
+        {
+          "claimId": "H1-04",
+          "date": "1969-04-02",
+          "kind": "开幕",
+          "text": "举行正式开幕典礼。",
+          "source": "bfc2",
+          "evidence": "同期记录"
+        },
+        {
+          "claimId": "H1-05",
+          "date": "1969-05",
+          "kind": "落成异文",
+          "text": "六十周年回顾写作这一月建成，与同期材料有冲突。暂以较早校历为主，保留异文。",
+          "source": "anni",
+          "evidence": "有分歧"
+        },
+        {
+          "claimId": "H1-06",
+          "date": "1969-08",
+          "kind": "临时馆址",
+          "text": "大学图书馆迁来沙田，在范楼暂驻。",
+          "source": "ul",
+          "evidence": "馆方回顾"
+        },
+        {
+          "claimId": "H1-07",
+          "date": "2026-05-15",
+          "kind": "局部翻新",
+          "text": "公告所涉为地下展览大堂区域 1–6 的暂停开放。完工、重开和当前状态未知。",
+          "source": "hall",
+          "evidence": "局部通告"
+        }
+      ]
+    },
+    {
+      "placeId": "H3",
+      "atlasId": "b5",
+      "name": "大学图书馆",
+      "manualVerified": false,
+      "fieldVerified": false,
+      "earliestIndexedMap": [
+        1977,
+        "https://www.iso.cuhk.edu.hk/images/publication/archive/calendar/1977-1978/pdf/1977-1978_en.pdf#page=454"
+      ],
+      "question": "一座图书馆，有几个开始？",
+      "period": "1970 年代初 · 从机构到馆舍",
+      "context": "图书馆于 1965 年在九龙起步，1969 年借用范楼。三所书院在马料水相聚之际，中央校园才有了独立本馆。此后，扩建和翻新又为读者增加了不同的学习空间。",
+      "contextSources": [
+        "ul",
+        "zone",
+        "ulEn"
+      ],
+      "literature": {
+        "source": "l3",
+        "relationship": "语境关联",
+        "editorialNote": "文中从「大图」夜归逸夫的一段日常，为地图添上时间感。同一条路在白天和夜里给人的距离感一样吗？本专题去和声的路线是另行策划的。",
+        "inLiteraryMap": null
+      },
+      "missing": "竣工验收单的签署日未知。馆庆沿用「落成启用」的表述，工程交付、读者首次进馆与揭幕典礼仍可分别查档。",
+      "claims": [
+        {
+          "claimId": "H3-01",
+          "date": "1970-08",
+          "kind": "开工",
+          "text": "校历工程表 Central Library 栏记录开始月份。",
+          "source": "cal72",
+          "evidence": "校历记录"
+        },
+        {
+          "claimId": "H3-02",
+          "date": "1970-09",
+          "kind": "奠基",
+          "text": "馆舍奠基仪式，晚于所载开工月份。",
+          "source": "cal75",
+          "evidence": "校历记录"
+        },
+        {
+          "claimId": "H3-03",
+          "date": "1971",
+          "kind": "施工",
+          "text": "馆方筹建图录把一处在建工程标为大学图书馆。",
+          "source": "works",
+          "evidence": "馆方图注"
+        },
+        {
+          "claimId": "H3-04",
+          "date": "1972-12-15",
+          "kind": "落成",
+          "text": "馆庆以此日记载本馆落成，尚欠独立竣工文书。",
+          "source": "ul",
+          "evidence": "馆方回顾"
+        },
+        {
+          "claimId": "H3-05",
+          "date": "1972-12-15",
+          "kind": "启用",
+          "text": "中央校园五层本馆正式启用。",
+          "source": "ul",
+          "evidence": "馆方回顾"
+        },
+        {
+          "claimId": "H3-06",
+          "date": "1972-12-15",
+          "kind": "开幕",
+          "text": "举行揭幕仪式。",
+          "source": "opening",
+          "evidence": "馆方图注"
+        },
+        {
+          "claimId": "H3-07",
+          "date": "1993",
+          "kind": "扩建",
+          "text": "馆舍扩展至田家炳楼。",
+          "source": "ul",
+          "evidence": "馆方回顾"
+        },
+        {
+          "claimId": "H3-08",
+          "date": "2012",
+          "kind": "扩建",
+          "text": "新翼及进学园建成。",
+          "source": "ulEn",
+          "evidence": "馆方回顾"
+        },
+        {
+          "claimId": "H3-09",
+          "date": "2022-04",
+          "kind": "局部翻新",
+          "text": "翻新后的香港文学特藏空间开放，范围限这一处。",
+          "source": "ulEn",
+          "evidence": "馆方回顾"
+        }
+      ]
+    },
+    {
+      "placeId": "WS2",
+      "atlasId": "b170",
+      "name": "和声书院北座",
+      "manualVerified": false,
+      "fieldVerified": false,
+      "earliestIndexedMap": [
+        2015,
+        "https://www.iso.cuhk.edu.hk/images/publication/archive/facts-and-figures/2015/html5/english/files/assets/common/downloads/facts_2020_en.pdf?uni=f5166642b54ab36998fd36219aaa3f15#page=42"
+      ],
+      "question": "书院何时成为一个家？",
+      "period": "2007–2013 · 从收生到住宿",
+      "context": "新书院的成立、首届入学、北座提供住宿与校园正式开幕跨越数年。前北座舍监回忆角色转变时，谈到倾听和公平的分寸。这是一位参与者的经验，宿生的声音还有待补入。",
+      "contextSources": [
+        "ws",
+        "voice"
+      ],
+      "literature": {
+        "source": "lw",
+        "relationship": "书院区域关联",
+        "editorialNote": "往和声书院的校巴到站，气味把校园和家庭记忆连在一起。作品没有确认具体楼座，也没有给出可以标点的树木位置。",
+        "inLiteraryMap": null
+      },
+      "missing": "北座单体的实际开工、竣工及翻新日期未知。可查北座工程移交记录和首届宿生手册。宿舍内部不列为到访点。",
+      "claims": [
+        {
+          "claimId": "WS2-01",
+          "date": "2007-10-16",
+          "kind": "书院成立",
+          "text": "校董会批准成立和声书院。",
+          "source": "ws",
+          "evidence": "书院年表"
+        },
+        {
+          "claimId": "WS2-02",
+          "date": "2010-01-25",
+          "kind": "书院奠基",
+          "text": "校舍奠基，范围为书院整体。",
+          "source": "ws",
+          "evidence": "书院年表"
+        },
+        {
+          "claimId": "WS2-03",
+          "date": "2011-09-01",
+          "kind": "首届入学",
+          "text": "首批学生入读书院。",
+          "source": "ws",
+          "evidence": "书院年表"
+        },
+        {
+          "claimId": "WS2-04",
+          "date": "2012-09-01",
+          "kind": "北座启用",
+          "text": "北座宿舍开始运作。",
+          "source": "ws",
+          "evidence": "书院年表"
+        },
+        {
+          "claimId": "WS2-05",
+          "date": "2013-10-16",
+          "kind": "校园开幕",
+          "text": "书院校园正式开幕，北座此前已经收宿。",
+          "source": "ws",
+          "evidence": "书院年表"
+        }
+      ]
+    }
+  ],
+  "comparison": {
+    "definition": "独立单位的原站 map[0] 减去唯一的 phases.done 年份。events 是同年索引线索，须复核事件范围。无年份时差值留空。",
+    "counts": {
+      "earlier": 2,
+      "same": 4,
+      "later": 65,
+      "onlyMap": 99,
+      "onlyDone": 6,
+      "neither": 22
+    },
+    "labels": {
+      "earlier": "校图早于落成",
+      "same": "两者同年",
+      "later": "校图晚于落成",
+      "onlyMap": "仅有校图年",
+      "onlyDone": "仅有落成年",
+      "neither": "两项皆缺"
+    },
+    "groups": {
+      "earlier": [
+        {
+          "placeId": "H21",
+          "atlasId": "b30",
+          "name": "大学体育中心",
+          "map": 1977,
+          "done": 1982,
+          "difference": -5,
+          "mapPage": "https://www.iso.cuhk.edu.hk/images/publication/archive/calendar/1977-1978/pdf/1977-1978_en.pdf#page=454",
+          "events": [
+            {
+              "year": 1982,
+              "type": "落成",
+              "url": "https://www02.iso.cuhk.edu.hk/images/publication/archive/bulletin/198202/pdf/bulletin_198202_tc.pdf#page=8",
+              "date": "1982",
+              "phase": null
+            }
+          ],
+          "manualVerified": false
+        },
+        {
+          "placeId": "C23",
+          "atlasId": "b70",
+          "name": "何善衡夫人宿舍",
+          "map": 1977,
+          "done": 1978,
+          "difference": -1,
+          "mapPage": "https://www.iso.cuhk.edu.hk/images/publication/archive/calendar/1977-1978/pdf/1977-1978_en.pdf#page=454",
+          "events": [
+            {
+              "year": 1978,
+              "type": "落成",
+              "url": "https://www.ccc.cuhk.edu.hk/attachment/publication/1732093914mWvfi.pdf#page=5",
+              "date": "1978",
+              "phase": null
+            }
+          ],
+          "manualVerified": false
+        }
+      ],
+      "same": [
+        {
+          "placeId": "H6",
+          "atlasId": "b11",
+          "name": "兆龙楼",
+          "map": 1977,
+          "done": 1977,
+          "difference": 0,
+          "mapPage": "https://www.iso.cuhk.edu.hk/images/publication/archive/calendar/1977-1978/pdf/1977-1978_en.pdf#page=454",
+          "events": [
+            {
+              "year": 1977,
+              "type": "落成",
+              "url": "https://www02.iso.cuhk.edu.hk/images/publication/archive/annual-report/1975-1978/pdf/1975-1978_tc.pdf#page=68",
+              "date": "1977-09",
+              "phase": null
+            }
+          ],
+          "manualVerified": false
+        },
+        {
+          "placeId": "H7",
+          "atlasId": "b12",
+          "name": "碧秋楼",
+          "map": 1977,
+          "done": 1977,
+          "difference": 0,
+          "mapPage": "https://www.iso.cuhk.edu.hk/images/publication/archive/calendar/1977-1978/pdf/1977-1978_en.pdf#page=454",
+          "events": [
+            {
+              "year": 1977,
+              "type": "落成",
+              "url": "https://www.iso.cuhk.edu.hk/images/publication/archive/newsletter/011/html5/chinese/5/",
+              "date": "1977",
+              "phase": null
+            },
+            {
+              "year": 1977,
+              "type": "開幕",
+              "url": "https://www02.iso.cuhk.edu.hk/images/publication/archive/annual-report/1975-1978/pdf/1975-1978_tc.pdf#page=68",
+              "date": "1977-04",
+              "phase": null
+            }
+          ],
+          "manualVerified": false
+        },
+        {
+          "placeId": "H11",
+          "atlasId": "b17",
+          "name": "李卓敏基本医学大楼",
+          "map": 1981,
+          "done": 1981,
+          "difference": 0,
+          "mapPage": "https://www.iso.cuhk.edu.hk/images/publication/archive/calendar/1981-1982/pdf/1981-1982_en.pdf#page=572",
+          "events": [
+            {
+              "year": 1981,
+              "type": "落成／啟用",
+              "url": "https://www.alumni.cuhk.edu.hk/magazine/200106/html/p20-23.htm",
+              "date": "1981",
+              "phase": null
+            }
+          ],
+          "manualVerified": false
+        },
+        {
+          "placeId": "H40",
+          "atlasId": "b43",
+          "name": "卫星遥感地面接收站",
+          "map": 2005,
+          "done": 2005,
+          "difference": 0,
+          "mapPage": "https://www.iso.cuhk.edu.hk/images/publication/archive/calendar/2005-2006/pdf/2005-2006_en.pdf#page=732",
+          "events": [
+            {
+              "year": 2005,
+              "type": "落成",
+              "url": "https://www.cpr.cuhk.edu.hk/tc/press/cuhk-fok-ying-tung-remote-sensing-science-building-officially-opens-today/",
+              "date": "2005",
+              "phase": null
+            }
+          ],
+          "manualVerified": false
+        }
+      ],
+      "later": [
+        {
+          "placeId": "H1",
+          "atlasId": "b1",
+          "name": "范克廉楼",
+          "map": 1977,
+          "done": 1968,
+          "difference": 9,
+          "mapPage": "https://www.iso.cuhk.edu.hk/images/publication/archive/calendar/1977-1978/pdf/1977-1978_en.pdf#page=454",
+          "events": [
+            {
+              "year": 1968,
+              "type": "落成",
+              "url": "https://www.iso.cuhk.edu.hk/images/publication/archive/calendar/1972-1973/pdf/1972-1973_en.pdf",
+              "date": "1968-12",
+              "phase": null
+            }
+          ],
+          "manualVerified": false
+        },
+        {
+          "placeId": "H2",
+          "atlasId": "b3",
+          "name": "大学行政楼",
+          "map": 1977,
+          "done": 1971,
+          "difference": 6,
+          "mapPage": "https://www.iso.cuhk.edu.hk/images/publication/archive/calendar/1977-1978/pdf/1977-1978_en.pdf#page=454",
+          "events": [
+            {
+              "year": 1971,
+              "type": "落成",
+              "url": "https://www.iso.cuhk.edu.hk/images/publication/archive/calendar/1972-1973/pdf/1972-1973_en.pdf",
+              "date": "1971-09",
+              "phase": null
+            }
+          ],
+          "manualVerified": false
+        },
+        {
+          "placeId": "H3",
+          "atlasId": "b5",
+          "name": "大学图书馆",
+          "map": 1977,
+          "done": 1972,
+          "difference": 5,
+          "mapPage": "https://www.iso.cuhk.edu.hk/images/publication/archive/calendar/1977-1978/pdf/1977-1978_en.pdf#page=454",
+          "events": [
+            {
+              "year": 1972,
+              "type": "落成／啟用",
+              "url": "https://www.lib.cuhk.edu.hk/tc/libraries/ul/ul50/",
+              "date": "1972-12-15",
+              "phase": null
+            }
+          ],
+          "manualVerified": false
+        },
+        {
+          "placeId": "H3A",
+          "atlasId": "b6",
+          "name": "田家炳楼",
+          "map": 2005,
+          "done": 1993,
+          "difference": 12,
+          "mapPage": "https://www.iso.cuhk.edu.hk/images/publication/archive/calendar/2005-2006/pdf/2005-2006_en.pdf#page=732",
+          "events": [
+            {
+              "year": 1993,
+              "type": "落成",
+              "url": "https://www.lib.cuhk.edu.hk/tc/libraries/ul/ul50/gallery-1990s/",
+              "date": "1993",
+              "phase": null
+            }
+          ],
+          "manualVerified": false
+        },
+        {
+          "placeId": "H4",
+          "atlasId": "b7",
+          "name": "中国文化研究所",
+          "map": 1977,
+          "done": 1970,
+          "difference": 7,
+          "mapPage": "https://www.iso.cuhk.edu.hk/images/publication/archive/calendar/1977-1978/pdf/1977-1978_en.pdf#page=454",
+          "events": [
+            {
+              "year": 1970,
+              "type": "落成",
+              "url": "https://www.iso.cuhk.edu.hk/images/publication/archive/calendar/1972-1973/pdf/1972-1973_en.pdf",
+              "date": "1970-12",
+              "phase": null
+            }
+          ],
+          "manualVerified": false
+        },
+        {
+          "placeId": "H8",
+          "atlasId": "b13",
+          "name": "润昌堂",
+          "map": 1981,
+          "done": 1979,
+          "difference": 2,
+          "mapPage": "https://www.iso.cuhk.edu.hk/images/publication/archive/calendar/1981-1982/pdf/1981-1982_en.pdf#page=572",
+          "events": [
+            {
+              "year": 1979,
+              "type": "落成",
+              "url": "https://www.iso.cuhk.edu.hk/images/publication/archive/newsletter/011/html5/chinese/5/",
+              "date": "1979",
+              "phase": null
+            }
+          ],
+          "manualVerified": false
+        },
+        {
+          "placeId": "H9",
+          "atlasId": "b14",
+          "name": "邵逸夫堂",
+          "map": 2005,
+          "done": 1981,
+          "difference": 24,
+          "mapPage": "https://www.iso.cuhk.edu.hk/images/publication/archive/calendar/2005-2006/pdf/2005-2006_en.pdf#page=732",
+          "events": [
+            {
+              "year": 1981,
+              "type": "落成",
+              "url": "https://www.srrsh.cuhk.edu.hk/zh/%E9%97%9C%E6%96%BC%E6%88%91%E5%80%91",
+              "date": "1981",
+              "phase": "done"
+            },
+            {
+              "year": 1981,
+              "type": "開幕",
+              "url": "https://www.iso.cuhk.edu.hk/images/publication/archive/bulletin/198101/html5/english/files/assets/common/downloads/bulletin202001_en.pdf?uni=89f1bef40535301061eaf76637191369",
+              "date": "1981-05-07",
+              "phase": null
+            },
+            {
+              "year": 1981,
+              "type": "啟用",
+              "url": "https://www.srrsh.cuhk.edu.hk/zh/%E9%97%9C%E6%96%BC%E6%88%91%E5%80%91",
+              "date": "1981",
+              "phase": "open"
+            }
+          ],
+          "manualVerified": false
+        },
+        {
+          "placeId": "H10",
+          "atlasId": "b15",
+          "name": "科学馆",
+          "map": 1977,
+          "done": 1972,
+          "difference": 5,
+          "mapPage": "https://www.iso.cuhk.edu.hk/images/publication/archive/calendar/1977-1978/pdf/1977-1978_en.pdf#page=454",
+          "events": [
+            {
+              "year": 1972,
+              "type": "落成",
+              "url": "https://www.iso.cuhk.edu.hk/images/publication/archive/calendar/1972-1973/pdf/1972-1973_en.pdf",
+              "date": "1972-03",
+              "phase": null
+            }
+          ],
+          "manualVerified": false
+        },
+        {
+          "placeId": "H10A",
+          "atlasId": "b16",
+          "name": "科学馆东座",
+          "map": 2005,
+          "done": 1984,
+          "difference": 21,
+          "mapPage": "https://www.iso.cuhk.edu.hk/images/publication/archive/calendar/2005-2006/pdf/2005-2006_en.pdf#page=732",
+          "events": [
+            {
+              "year": 1984,
+              "type": "落成",
+              "url": "https://www02.iso.cuhk.edu.hk/images/publication/archive/bulletin/198403/pdf/bulletin_198403_tc.pdf#page=15",
+              "date": "1984",
+              "phase": null
+            }
+          ],
+          "manualVerified": false
+        },
+        {
+          "placeId": "H16",
+          "atlasId": "b22",
+          "name": "大学保健医疗中心",
+          "map": 1977,
+          "done": 1971,
+          "difference": 6,
+          "mapPage": "https://www.iso.cuhk.edu.hk/images/publication/archive/calendar/1977-1978/pdf/1977-1978_en.pdf#page=454",
+          "events": [
+            {
+              "year": 1971,
+              "type": "落成",
+              "url": "https://www.iso.cuhk.edu.hk/images/publication/archive/calendar/1972-1973/pdf/1972-1973_en.pdf",
+              "date": "1971-09",
+              "phase": null
+            }
+          ],
+          "manualVerified": false
+        },
+        {
+          "placeId": "H17",
+          "atlasId": "b23",
+          "name": "雅礼宾馆",
+          "map": 1977,
+          "done": 1974,
+          "difference": 3,
+          "mapPage": "https://www.iso.cuhk.edu.hk/images/publication/archive/calendar/1977-1978/pdf/1977-1978_en.pdf#page=454",
+          "events": [
+            {
+              "year": 1974,
+              "type": "落成",
+              "url": "https://www.iso.cuhk.edu.hk/images/publication/archive/newsletter/032/pdf/NSL032_tc.pdf#page=6",
+              "date": "1974",
+              "phase": null
+            },
+            {
+              "year": 1974,
+              "type": "啟用",
+              "url": "https://www02.iso.cuhk.edu.hk/images/publication/archive/annual-report/1970-1974/pdf/1970-1974_tc.pdf#page=60",
+              "date": "1974",
+              "phase": null
+            }
+          ],
+          "manualVerified": false
+        },
+        {
+          "placeId": "H17A",
+          "atlasId": "b24",
+          "name": "昆栋楼",
+          "map": 2005,
+          "done": 1992,
+          "difference": 13,
+          "mapPage": "https://www.iso.cuhk.edu.hk/images/publication/archive/calendar/2005-2006/pdf/2005-2006_en.pdf#page=732",
+          "events": [
+            {
+              "year": 1992,
+              "type": "落成",
+              "url": "https://www.iso.cuhk.edu.hk/images/publication/archive/newsletter/032/pdf/NSL032_tc.pdf#page=6",
+              "date": "1992",
+              "phase": null
+            },
+            {
+              "year": 1992,
+              "type": "啟用",
+              "url": "https://www.iso.cuhk.edu.hk/images/publication/archive/newsletter/032/pdf/NSL032_tc.pdf#page=6",
+              "date": "1992-05",
+              "phase": null
+            }
+          ],
+          "manualVerified": false
+        },
+        {
+          "placeId": "H17B",
+          "atlasId": "b25",
+          "name": "曙光楼（研究生宿舍二座）",
+          "map": 2005,
+          "done": 1992,
+          "difference": 13,
+          "mapPage": "https://www.iso.cuhk.edu.hk/images/publication/archive/calendar/2005-2006/pdf/2005-2006_en.pdf#page=732",
+          "events": [
+            {
+              "year": 1992,
+              "type": "落成",
+              "url": "https://www.iso.cuhk.edu.hk/images/publication/archive/newsletter/032/pdf/NSL032_tc.pdf#page=6",
+              "date": "1992",
+              "phase": null
+            },
+            {
+              "year": 1992,
+              "type": "啟用",
+              "url": "https://www.iso.cuhk.edu.hk/images/publication/archive/newsletter/032/pdf/NSL032_tc.pdf#page=6",
+              "date": "1992-07",
+              "phase": null
+            }
+          ],
+          "manualVerified": false
+        },
+        {
+          "placeId": "H23A",
+          "atlasId": "b32",
+          "name": "李兆基楼",
+          "map": 2009,
+          "done": 2008,
+          "difference": 1,
+          "mapPage": "https://www.iso.cuhk.edu.hk/images/publication/archive/facts-and-figures/2009/pdf/facts_2009_en.pdf?20161125=#page=30",
+          "events": [
+            {
+              "year": 2008,
+              "type": "落成",
+              "url": "https://www.iso.cuhk.edu.hk/images/publication/archive/annual-report/2008-2009/pdf/2008-2009.pdf#page=11",
+              "date": "2008",
+              "phase": null
+            }
+          ],
+          "manualVerified": false
+        },
+        {
+          "placeId": "H28",
+          "atlasId": "b37",
+          "name": "梁銶琚楼",
+          "map": 2005,
+          "done": 1991,
+          "difference": 14,
+          "mapPage": "https://www.iso.cuhk.edu.hk/images/publication/archive/calendar/2005-2006/pdf/2005-2006_en.pdf#page=732",
+          "events": [
+            {
+              "year": 1991,
+              "type": "落成",
+              "url": "https://www.bschool.cuhk.edu.hk/chi/cuhk-business-school/milestones/",
+              "date": "1991",
+              "phase": null
+            }
+          ],
+          "manualVerified": false
+        },
+        {
+          "placeId": "H29",
+          "atlasId": "b38",
+          "name": "富尔敦楼",
+          "map": 2005,
+          "done": 1988,
+          "difference": 17,
+          "mapPage": "https://www.iso.cuhk.edu.hk/images/publication/archive/calendar/2005-2006/pdf/2005-2006_en.pdf#page=732",
+          "events": [
+            {
+              "year": 1988,
+              "type": "落成",
+              "url": "https://www.iso.cuhk.edu.hk/images/publication/archive/newsletter/034/pdf/NSL034_tc.pdf#page=6",
+              "date": "1988",
+              "phase": null
+            }
+          ],
+          "manualVerified": false
+        },
+        {
+          "placeId": "H32",
+          "atlasId": "b40",
+          "name": "蒙民伟工程学大楼",
+          "map": 2005,
+          "done": 2004,
+          "difference": 1,
+          "mapPage": "https://www.iso.cuhk.edu.hk/images/publication/archive/calendar/2005-2006/pdf/2005-2006_en.pdf#page=732",
+          "events": [
+            {
+              "year": 2004,
+              "type": "落成",
+              "url": "https://cloud.itsc.cuhk.edu.hk/enewsasp/app/article-details.aspx/2B30FB3A432C53A4CE9E1B5F33265666/",
+              "date": "2004",
+              "phase": null
+            }
+          ],
+          "manualVerified": false
+        },
+        {
+          "placeId": "C1A",
+          "atlasId": "b45",
+          "name": "利希慎音乐厅",
+          "map": 2005,
+          "done": 2001,
+          "difference": 4,
+          "mapPage": "https://www.iso.cuhk.edu.hk/images/publication/archive/calendar/2005-2006/pdf/2005-2006_en.pdf#page=732",
+          "events": [
+            {
+              "year": 2001,
+              "type": "已投入使用",
+              "url": "https://www.iso.cuhk.edu.hk/images/publication/archive/annual-report/2000-2001/pdf/2000-2001.pdf#page=76",
+              "date": "2001",
+              "phase": null
+            },
+            {
+              "year": 2001,
+              "type": "落成",
+              "url": "https://www.ccc.cuhk.edu.hk/attachment/upload/files/publication/handbook2122.pdf#page=138",
+              "date": "2001",
+              "phase": null
+            }
+          ],
+          "manualVerified": false
+        },
+        {
+          "placeId": "C2",
+          "atlasId": "b46",
+          "name": "崇基学院行政楼",
+          "map": 2005,
+          "done": 2001,
+          "difference": 4,
+          "mapPage": "https://www.iso.cuhk.edu.hk/images/publication/archive/calendar/2005-2006/pdf/2005-2006_en.pdf#page=732",
+          "events": [
+            {
+              "year": 2001,
+              "type": "重建完成",
+              "url": "https://www.cuhk.edu.hk/ccc/publications/handbook/handbook1920.pdf",
+              "date": "2001",
+              "phase": null
+            },
+            {
+              "year": 2001,
+              "type": "已投入使用",
+              "url": "https://www.iso.cuhk.edu.hk/images/publication/archive/annual-report/2000-2001/pdf/2000-2001.pdf#page=76",
+              "date": "2001",
+              "phase": null
+            }
+          ],
+          "manualVerified": false
+        },
+        {
+          "placeId": "C3B",
+          "atlasId": "b49",
+          "name": "王福元楼",
+          "map": 2005,
+          "done": 1994,
+          "difference": 11,
+          "mapPage": "https://www.iso.cuhk.edu.hk/images/publication/archive/calendar/2005-2006/pdf/2005-2006_en.pdf#page=732",
+          "events": [
+            {
+              "year": 1994,
+              "type": "重建完成",
+              "url": "https://www.iso.cuhk.edu.hk/images/publication/archive/newsletter/059/html5/english/2/",
+              "date": "1994",
+              "phase": null
+            },
+            {
+              "year": 1994,
+              "type": "開幕",
+              "url": "https://www.iso.cuhk.edu.hk/images/publication/archive/newsletter/059/html5/english/2/",
+              "date": "1994-10-11",
+              "phase": null
+            }
+          ],
+          "manualVerified": false
+        },
+        {
+          "placeId": "C3D",
+          "atlasId": "b51",
+          "name": "信和楼",
+          "map": 2005,
+          "done": 1994,
+          "difference": 11,
+          "mapPage": "https://www.iso.cuhk.edu.hk/images/publication/archive/calendar/2005-2006/pdf/2005-2006_en.pdf#page=732",
+          "events": [
+            {
+              "year": 1994,
+              "type": "重建完成",
+              "url": "https://www.iso.cuhk.edu.hk/images/publication/archive/newsletter/059/html5/english/2/",
+              "date": "1994",
+              "phase": null
+            },
+            {
+              "year": 1994,
+              "type": "開幕",
+              "url": "https://www.iso.cuhk.edu.hk/images/publication/archive/bulletin/199501/pdf/bulletin_199501_en.pdf#page=43",
+              "date": "1994-11-19",
+              "phase": null
+            }
+          ],
+          "manualVerified": false
+        },
+        {
+          "placeId": "C4",
+          "atlasId": "b52",
+          "name": "崇基教堂",
+          "map": 1977,
+          "done": 1962,
+          "difference": 15,
+          "mapPage": "https://www.iso.cuhk.edu.hk/images/publication/archive/calendar/1977-1978/pdf/1977-1978_en.pdf#page=454",
+          "events": [
+            {
+              "year": 1962,
+              "type": "落成",
+              "url": "https://www.ccc.cuhk.edu.hk/tc/timeline.php",
+              "date": "1962",
+              "phase": null
+            },
+            {
+              "year": 1962,
+              "type": "啟用",
+              "url": "https://www.cuhk.edu.hk/ccc/publications/handbook/handbook1920.pdf",
+              "date": "1962-04",
+              "phase": null
+            }
+          ],
+          "manualVerified": false
+        },
+        {
+          "placeId": "C5",
+          "atlasId": "b53",
+          "name": "神学楼",
+          "map": 1977,
+          "done": 1969,
+          "difference": 8,
+          "mapPage": "https://www.iso.cuhk.edu.hk/images/publication/archive/calendar/1977-1978/pdf/1977-1978_en.pdf#page=454",
+          "events": [
+            {
+              "year": 1969,
+              "type": "落成",
+              "url": "https://www.cuhk.edu.hk/ccc/publications/handbook/handbook1920.pdf",
+              "date": "1969",
+              "phase": null
+            },
+            {
+              "year": 1969,
+              "type": "啟用",
+              "url": "https://www.theology.cuhk.edu.hk/about/our-history.html",
+              "date": "1969",
+              "phase": "open"
+            }
+          ],
+          "manualVerified": false
+        },
+        {
+          "placeId": "C6",
+          "atlasId": "b54",
+          "name": "岭南体育馆",
+          "map": 1977,
+          "done": 1966,
+          "difference": 11,
+          "mapPage": "https://www.iso.cuhk.edu.hk/images/publication/archive/calendar/1977-1978/pdf/1977-1978_en.pdf#page=454",
+          "events": [
+            {
+              "year": 1966,
+              "type": "落成／啟用",
+              "url": "https://www.ccc.cuhk.edu.hk/tc/timeline.php",
+              "date": "1966",
+              "phase": null
+            }
+          ],
+          "manualVerified": false
+        },
+        {
+          "placeId": "C9",
+          "atlasId": "b56",
+          "name": "兰苑",
+          "map": 2005,
+          "done": 1956,
+          "difference": 49,
+          "mapPage": "https://www.iso.cuhk.edu.hk/images/publication/archive/calendar/2005-2006/pdf/2005-2006_en.pdf#page=732",
+          "events": [
+            {
+              "year": 1956,
+              "type": "落成",
+              "url": "https://www.ccc.cuhk.edu.hk/ebook/ChungChi_65Book/72/",
+              "date": "1956",
+              "phase": null
+            }
+          ],
+          "manualVerified": false
+        },
+        {
+          "placeId": "C11",
+          "atlasId": "b58",
+          "name": "牟路思怡图书馆",
+          "map": 1977,
+          "done": 1971,
+          "difference": 6,
+          "mapPage": "https://www.iso.cuhk.edu.hk/images/publication/archive/calendar/1977-1978/pdf/1977-1978_en.pdf#page=454",
+          "events": [
+            {
+              "year": 1971,
+              "type": "落成",
+              "url": "https://www.ccc.cuhk.edu.hk/tc/timeline.php",
+              "date": "1971",
+              "phase": null
+            },
+            {
+              "year": 1971,
+              "type": "啟用",
+              "url": "https://www.cuhk.edu.hk/ccc/publications/handbook/handbook1920.pdf",
+              "date": "1971-10-29",
+              "phase": null
+            }
+          ],
+          "manualVerified": false
+        },
+        {
+          "placeId": "C12",
+          "atlasId": "b59",
+          "name": "众志堂",
+          "map": 1977,
+          "done": 1972,
+          "difference": 5,
+          "mapPage": "https://www.iso.cuhk.edu.hk/images/publication/archive/calendar/1977-1978/pdf/1977-1978_en.pdf#page=454",
+          "events": [
+            {
+              "year": 1972,
+              "type": "落成",
+              "url": "https://www.ccc.cuhk.edu.hk/tc/timeline.php",
+              "date": "1972",
+              "phase": null
+            }
+          ],
+          "manualVerified": false
+        },
+        {
+          "placeId": "C20",
+          "atlasId": "b67",
+          "name": "华连堂",
+          "map": 1977,
+          "done": 1958,
+          "difference": 19,
+          "mapPage": "https://www.iso.cuhk.edu.hk/images/publication/archive/calendar/1977-1978/pdf/1977-1978_en.pdf#page=454",
+          "events": [
+            {
+              "year": 1958,
+              "type": "落成",
+              "url": "https://www.ccc.cuhk.edu.hk/tc/content.php?wid=913",
+              "date": "1958",
+              "phase": null
+            }
+          ],
+          "manualVerified": false
+        },
+        {
+          "placeId": "C21",
+          "atlasId": "b68",
+          "name": "明华堂",
+          "map": 1977,
+          "done": 1965,
+          "difference": 12,
+          "mapPage": "https://www.iso.cuhk.edu.hk/images/publication/archive/calendar/1977-1978/pdf/1977-1978_en.pdf#page=454",
+          "events": [
+            {
+              "year": 1965,
+              "type": "落成",
+              "url": "https://www.ccc.cuhk.edu.hk/tc/content.php?wid=919",
+              "date": "1965",
+              "phase": null
+            }
+          ],
+          "manualVerified": false
+        },
+        {
+          "placeId": "C22",
+          "atlasId": "b69",
+          "name": "应林堂",
+          "map": 1977,
+          "done": 1958,
+          "difference": 19,
+          "mapPage": "https://www.iso.cuhk.edu.hk/images/publication/archive/calendar/1977-1978/pdf/1977-1978_en.pdf#page=454",
+          "events": [
+            {
+              "year": 1958,
+              "type": "落成",
+              "url": "https://www.ccc.cuhk.edu.hk/en/publication_detail.php?cid=13&id=107",
+              "date": "1958",
+              "phase": null
+            }
+          ],
+          "manualVerified": false
+        },
+        {
+          "placeId": "C24",
+          "atlasId": "b71",
+          "name": "文质堂",
+          "map": 1981,
+          "done": 1979,
+          "difference": 2,
+          "mapPage": "https://www.iso.cuhk.edu.hk/images/publication/archive/calendar/1981-1982/pdf/1981-1982_en.pdf#page=572",
+          "events": [
+            {
+              "year": 1979,
+              "type": "落成",
+              "url": "https://www.ccc.cuhk.edu.hk/ebook/ChungChi_70Book/",
+              "date": "1979",
+              "phase": null
+            }
+          ],
+          "manualVerified": false
+        },
+        {
+          "placeId": "C32",
+          "atlasId": "b79",
+          "name": "利树培堂",
+          "map": 2005,
+          "done": 1993,
+          "difference": 12,
+          "mapPage": "https://www.iso.cuhk.edu.hk/images/publication/archive/calendar/2005-2006/pdf/2005-2006_en.pdf#page=732",
+          "events": [
+            {
+              "year": 1993,
+              "type": "落成",
+              "url": "https://www.ccc.cuhk.edu.hk/sc/content.php?wid=915",
+              "date": "1993",
+              "phase": null
+            }
+          ],
+          "manualVerified": false
+        },
+        {
+          "placeId": "N1",
+          "atlasId": "b82",
+          "name": "诚明馆",
+          "map": 1977,
+          "done": 1973,
+          "difference": 4,
+          "mapPage": "https://www.iso.cuhk.edu.hk/images/publication/archive/calendar/1977-1978/pdf/1977-1978_en.pdf#page=454",
+          "events": [
+            {
+              "year": 1973,
+              "type": "校舍落成",
+              "url": "https://www.na.cuhk.edu.hk/new-asia-online-history-archives/memory-lanes/college-history-3/",
+              "date": "1973",
+              "phase": null
+            }
+          ],
+          "manualVerified": false
+        },
+        {
+          "placeId": "N2",
+          "atlasId": "b83",
+          "name": "人文馆",
+          "map": 1977,
+          "done": 1973,
+          "difference": 4,
+          "mapPage": "https://www.iso.cuhk.edu.hk/images/publication/archive/calendar/1977-1978/pdf/1977-1978_en.pdf#page=454",
+          "events": [
+            {
+              "year": 1973,
+              "type": "校舍落成",
+              "url": "https://www.na.cuhk.edu.hk/new-asia-online-history-archives/memory-lanes/college-history-3/",
+              "date": "1973",
+              "phase": null
+            }
+          ],
+          "manualVerified": false
+        },
+        {
+          "placeId": "N3",
+          "atlasId": "b84",
+          "name": "钱穆图书馆",
+          "map": 1977,
+          "done": 1973,
+          "difference": 4,
+          "mapPage": "https://www.iso.cuhk.edu.hk/images/publication/archive/calendar/1977-1978/pdf/1977-1978_en.pdf#page=454",
+          "events": [
+            {
+              "year": 1973,
+              "type": "校舍落成",
+              "url": "https://www.na.cuhk.edu.hk/new-asia-online-history-archives/memory-lanes/college-history-3/",
+              "date": "1973",
+              "phase": null
+            },
+            {
+              "year": 1973,
+              "type": "遷入",
+              "url": "https://www.lib.cuhk.edu.hk/tc/libraries/nal/nal50/",
+              "date": "1973",
+              "phase": "record"
+            }
+          ],
+          "manualVerified": false
+        },
+        {
+          "placeId": "N4",
+          "atlasId": "b85",
+          "name": "乐群馆—梁雄姬楼",
+          "map": 1977,
+          "done": 1973,
+          "difference": 4,
+          "mapPage": "https://www.iso.cuhk.edu.hk/images/publication/archive/calendar/1977-1978/pdf/1977-1978_en.pdf#page=454",
+          "events": [
+            {
+              "year": 1973,
+              "type": "校舍落成",
+              "url": "https://www.na.cuhk.edu.hk/new-asia-online-history-archives/memory-lanes/college-history-3/",
+              "date": "1973",
+              "phase": null
+            }
+          ],
+          "manualVerified": false
+        },
+        {
+          "placeId": "N5",
+          "atlasId": "b86",
+          "name": "知行楼",
+          "map": 1977,
+          "done": 1973,
+          "difference": 4,
+          "mapPage": "https://www.iso.cuhk.edu.hk/images/publication/archive/calendar/1977-1978/pdf/1977-1978_en.pdf#page=454",
+          "events": [
+            {
+              "year": 1973,
+              "type": "校舍落成",
+              "url": "https://www.na.cuhk.edu.hk/new-asia-online-history-archives/memory-lanes/college-history-3/",
+              "date": "1973",
+              "phase": null
+            }
+          ],
+          "manualVerified": false
+        },
+        {
+          "placeId": "N6",
+          "atlasId": "b87",
+          "name": "会友楼",
+          "map": 1977,
+          "done": 1973,
+          "difference": 4,
+          "mapPage": "https://www.iso.cuhk.edu.hk/images/publication/archive/calendar/1977-1978/pdf/1977-1978_en.pdf#page=454",
+          "events": [
+            {
+              "year": 1973,
+              "type": "校舍落成",
+              "url": "https://www.na.cuhk.edu.hk/new-asia-online-history-archives/memory-lanes/college-history-3/",
+              "date": "1973",
+              "phase": null
+            }
+          ],
+          "manualVerified": false
+        },
+        {
+          "placeId": "N7",
+          "atlasId": "b88",
+          "name": "学思楼",
+          "map": 1981,
+          "done": 1978,
+          "difference": 3,
+          "mapPage": "https://www.iso.cuhk.edu.hk/images/publication/archive/calendar/1981-1982/pdf/1981-1982_en.pdf#page=572",
+          "events": [
+            {
+              "year": 1978,
+              "type": "落成",
+              "url": "https://www.na.cuhk.edu.hk/new-asia-online-history-archives/memory-lanes/college-history-3/",
+              "date": "1978",
+              "phase": null
+            },
+            {
+              "year": 1978,
+              "type": "啟用",
+              "url": "https://www.na.cuhk.edu.hk/new-asia-online-history-archives/memory-lanes/highlights-and-milestones/opening-of-xuesi-hall-and-yun-chi-hsien/",
+              "date": "1978-09-05",
+              "phase": "open"
+            }
+          ],
+          "manualVerified": false
+        },
+        {
+          "placeId": "N8",
+          "atlasId": "b89",
+          "name": "志文楼",
+          "map": 2005,
+          "done": 1982,
+          "difference": 23,
+          "mapPage": "https://www.iso.cuhk.edu.hk/images/publication/archive/calendar/2005-2006/pdf/2005-2006_en.pdf#page=732",
+          "events": [
+            {
+              "year": 1982,
+              "type": "落成",
+              "url": "https://www.na.cuhk.edu.hk/new-asia-online-history-archives/memory-lanes/college-history-3/",
+              "date": "1982",
+              "phase": null
+            }
+          ],
+          "manualVerified": false
+        },
+        {
+          "placeId": "N9",
+          "atlasId": "b90",
+          "name": "紫霞楼",
+          "map": 2005,
+          "done": 2002,
+          "difference": 3,
+          "mapPage": "https://www.iso.cuhk.edu.hk/images/publication/archive/calendar/2005-2006/pdf/2005-2006_en.pdf#page=732",
+          "events": [
+            {
+              "year": 2002,
+              "type": "落成",
+              "url": "https://www.na.cuhk.edu.hk/e_newsletter/professor-lam-hon-ming-awarded-appointment-as-choh-ming-li-professor-of-life-sciences/?cat=alumni-bonding&lang=zh-hant",
+              "date": "2002",
+              "phase": "done"
+            },
+            {
+              "year": 2002,
+              "type": "天橋竣工",
+              "url": "https://www.iso.cuhk.edu.hk/images/publication/archive/annual-report/2002-2003/pdf/2002-2003.pdf#page=102",
+              "date": "2002",
+              "phase": "works"
+            },
+            {
+              "year": 2002,
+              "type": "啟用",
+              "url": "https://www.iso.cuhk.edu.hk/images/publication/archive/annual-report/2001-2002/pdf/2001-2002.pdf#page=81",
+              "date": "2002",
+              "phase": "open"
+            }
+          ],
+          "manualVerified": false
+        },
+        {
+          "placeId": "U11",
+          "atlasId": "b99",
+          "name": "陈震夏宿舍",
+          "map": 2005,
+          "done": 2004,
+          "difference": 1,
+          "mapPage": "https://www.iso.cuhk.edu.hk/images/publication/archive/calendar/2005-2006/pdf/2005-2006_en.pdf#page=732",
+          "events": [
+            {
+              "year": 2004,
+              "type": "落成／啟用",
+              "url": "https://www.uc.cuhk.edu.hk/wp-content/uploads/headsreport/uccu_headreport2003_2004_eng.pdf",
+              "date": "2004-09（入住）",
+              "phase": null
+            }
+          ],
+          "manualVerified": false
+        },
+        {
+          "placeId": "S1",
+          "atlasId": "b100",
+          "name": "国楙楼（高座）",
+          "map": 2005,
+          "done": 1989,
+          "difference": 16,
+          "mapPage": "https://www.iso.cuhk.edu.hk/images/publication/archive/calendar/2005-2006/pdf/2005-2006_en.pdf#page=732",
+          "events": [
+            {
+              "year": 1989,
+              "type": "宿舍落成",
+              "url": "https://www.iso.cuhk.edu.hk/images/publication/archive/calendar/2005-2006/pdf/2005-2006_en.pdf#page=103",
+              "date": "1989",
+              "phase": "done"
+            },
+            {
+              "year": 1989,
+              "type": "啟用",
+              "url": "https://shaw.cuhk.edu.hk/en/content/introduction",
+              "date": "1989",
+              "phase": null
+            }
+          ],
+          "manualVerified": false
+        },
+        {
+          "placeId": "S2",
+          "atlasId": "b101",
+          "name": "国楙楼（低座）",
+          "map": 2005,
+          "done": 1989,
+          "difference": 16,
+          "mapPage": "https://www.iso.cuhk.edu.hk/images/publication/archive/calendar/2005-2006/pdf/2005-2006_en.pdf#page=732",
+          "events": [
+            {
+              "year": 1989,
+              "type": "宿舍落成",
+              "url": "https://www.iso.cuhk.edu.hk/images/publication/archive/calendar/2005-2006/pdf/2005-2006_en.pdf#page=103",
+              "date": "1989",
+              "phase": "done"
+            },
+            {
+              "year": 1989,
+              "type": "啟用",
+              "url": "https://shaw.cuhk.edu.hk/en/content/introduction",
+              "date": "1989",
+              "phase": null
+            }
+          ],
+          "manualVerified": false
+        },
+        {
+          "placeId": "S3",
+          "atlasId": "b102",
+          "name": "文澜堂",
+          "map": 2005,
+          "done": 1989,
+          "difference": 16,
+          "mapPage": "https://www.iso.cuhk.edu.hk/images/publication/archive/calendar/2005-2006/pdf/2005-2006_en.pdf#page=732",
+          "events": [
+            {
+              "year": 1989,
+              "type": "落成",
+              "url": "https://www.iso.cuhk.edu.hk/images/publication/archive/calendar/1997-1998/pdf/1997-1998_tc.pdf#page=72",
+              "date": "1989",
+              "phase": "done"
+            },
+            {
+              "year": 1989,
+              "type": "啟用",
+              "url": "https://www.shaw.cuhk.edu.hk/en/content/college-history-and-chronology",
+              "date": "1989-10",
+              "phase": null
+            }
+          ],
+          "manualVerified": false
+        },
+        {
+          "placeId": "S4",
+          "atlasId": "b103",
+          "name": "雅群楼",
+          "map": 2005,
+          "done": 1989,
+          "difference": 16,
+          "mapPage": "https://www.iso.cuhk.edu.hk/images/publication/archive/calendar/2005-2006/pdf/2005-2006_en.pdf#page=732",
+          "events": [
+            {
+              "year": 1989,
+              "type": "啟用",
+              "url": "https://www.shaw.cuhk.edu.hk/en/content/college-history-and-chronology",
+              "date": "1989",
+              "phase": null
+            },
+            {
+              "year": 1989,
+              "type": "落成",
+              "url": "https://shaw.cuhk.edu.hk/zh/content/college-history-and-chronology",
+              "date": "1989",
+              "phase": null
+            }
+          ],
+          "manualVerified": false
+        },
+        {
+          "placeId": "S5",
+          "atlasId": "b104",
+          "name": "大讲堂",
+          "map": 2005,
+          "done": 1991,
+          "difference": 14,
+          "mapPage": "https://www.iso.cuhk.edu.hk/images/publication/archive/calendar/2005-2006/pdf/2005-2006_en.pdf#page=732",
+          "events": [
+            {
+              "year": 1991,
+              "type": "落成",
+              "url": "https://www.iso.cuhk.edu.hk/images/publication/archive/calendar/2006-2007/html5/english/106/",
+              "date": "1991",
+              "phase": null
+            }
+          ],
+          "manualVerified": false
+        },
+        {
+          "placeId": "S6",
+          "atlasId": "b105",
+          "name": "逸仙楼",
+          "map": 2005,
+          "done": 2001,
+          "difference": 4,
+          "mapPage": "https://www.iso.cuhk.edu.hk/images/publication/archive/calendar/2005-2006/pdf/2005-2006_en.pdf#page=732",
+          "events": [
+            {
+              "year": 2001,
+              "type": "擴建完成",
+              "url": "https://www.iso.cuhk.edu.hk/images/publication/archive/calendar/2006-2007/html5/english/106/",
+              "date": "2001-06",
+              "phase": null
+            },
+            {
+              "year": 2001,
+              "type": "啟用",
+              "url": "https://shaw.cuhk.edu.hk/zh/content/college-history-and-chronology",
+              "date": "2001-09",
+              "phase": null
+            }
+          ],
+          "manualVerified": false
+        },
+        {
+          "placeId": "S8",
+          "atlasId": "b106",
+          "name": "逸夫书院第二学生宿舍（低座）",
+          "map": 2005,
+          "done": 1992,
+          "difference": 13,
+          "mapPage": "https://www.iso.cuhk.edu.hk/images/publication/archive/calendar/2005-2006/pdf/2005-2006_en.pdf#page=732",
+          "events": [
+            {
+              "year": 1992,
+              "type": "落成",
+              "url": "https://www.iso.cuhk.edu.hk/images/publication/archive/calendar/2006-2007/html5/english/106/",
+              "date": "1992 夏季",
+              "phase": null
+            },
+            {
+              "year": 1992,
+              "type": "啟用",
+              "url": "https://shaw.cuhk.edu.hk/zh/content/college-history-and-chronology",
+              "date": "1992-09",
+              "phase": null
+            }
+          ],
+          "manualVerified": false
+        },
+        {
+          "placeId": "PGH1",
+          "atlasId": "b109",
+          "name": "赛马会研究生宿舍（一座）",
+          "map": 2005,
+          "done": 1999,
+          "difference": 6,
+          "mapPage": "https://www.iso.cuhk.edu.hk/images/publication/archive/calendar/2005-2006/pdf/2005-2006_en.pdf#page=732",
+          "events": [
+            {
+              "year": 1999,
+              "type": "啟用",
+              "url": "https://www.oia.cuhk.edu.hk/cht/news/jockey-club-postgraduate-halls-cuhk",
+              "date": "1999",
+              "phase": null
+            },
+            {
+              "year": 1999,
+              "type": "落成",
+              "url": "https://www.pgh.cuhk.edu.hk/tc/about/introduction/pgh1/",
+              "date": "1999-09",
+              "phase": null
+            }
+          ],
+          "manualVerified": false
+        },
+        {
+          "placeId": "E1",
+          "atlasId": "b126",
+          "name": "香港生物科技研究院",
+          "map": 2005,
+          "done": 1992,
+          "difference": 13,
+          "mapPage": "https://www.iso.cuhk.edu.hk/images/publication/archive/calendar/2005-2006/pdf/2005-2006_en.pdf#page=732",
+          "events": [
+            {
+              "year": 1992,
+              "type": "落成／啟用",
+              "url": "https://www.iso.cuhk.edu.hk/images/publication/archive/newsletter/222/pdf/NSL222_full.pdf#page=4",
+              "date": "1992",
+              "phase": null
+            }
+          ],
+          "manualVerified": false
+        },
+        {
+          "placeId": "E4",
+          "atlasId": "b129",
+          "name": "水上活动中心",
+          "map": 2005,
+          "done": 1986,
+          "difference": 19,
+          "mapPage": "https://www.iso.cuhk.edu.hk/images/publication/archive/calendar/2005-2006/pdf/2005-2006_en.pdf#page=732",
+          "events": [
+            {
+              "year": 1986,
+              "type": "落成",
+              "url": "https://www.iso.cuhk.edu.hk/images/publication/archive/newsletter/009/pdf/NSL009_tc.pdf#page=4",
+              "date": "1986",
+              "phase": null
+            }
+          ],
+          "manualVerified": false
+        },
+        {
+          "placeId": "E5",
+          "atlasId": "b130",
+          "name": "上海总会科研技术中心",
+          "map": 2005,
+          "done": 1998,
+          "difference": 7,
+          "mapPage": "https://www.iso.cuhk.edu.hk/images/publication/archive/calendar/2005-2006/pdf/2005-2006_en.pdf#page=732",
+          "events": [
+            {
+              "year": 1998,
+              "type": "落成／啟用",
+              "url": "https://www02.iso.cuhk.edu.hk/images/publication/archive/newsletter/121/html5/8/",
+              "date": "1998",
+              "phase": null
+            },
+            {
+              "year": 1998,
+              "type": "開幕",
+              "url": "https://www.iso.cuhk.edu.hk/images/publication/archive/newsletter/121/html5/files/assets/common/downloads/nsl551.pdf?uni=d284e16958b8ac4165b1145b3c99118d#page=1",
+              "date": "1998-01-10",
+              "phase": null
+            }
+          ],
+          "manualVerified": false
+        },
+        {
+          "placeId": "E8",
+          "atlasId": "b135",
+          "name": "郑裕彤楼",
+          "map": 2015,
+          "done": 2010,
+          "difference": 5,
+          "mapPage": "https://www.iso.cuhk.edu.hk/images/publication/archive/facts-and-figures/2015/html5/english/files/assets/common/downloads/facts_2020_en.pdf?uni=f5166642b54ab36998fd36219aaa3f15#page=43",
+          "events": [
+            {
+              "year": 2010,
+              "type": "落成",
+              "url": "https://www.bschool.cuhk.edu.hk/chi/cuhk-business-school/milestones/",
+              "date": "2010",
+              "phase": null
+            }
+          ],
+          "manualVerified": false
+        },
+        {
+          "placeId": "C38",
+          "atlasId": "b145",
+          "name": "庞万伦学生中心",
+          "map": 2015,
+          "done": 2013,
+          "difference": 2,
+          "mapPage": "https://www.iso.cuhk.edu.hk/images/publication/archive/facts-and-figures/2015/html5/english/files/assets/common/downloads/facts_2020_en.pdf?uni=f5166642b54ab36998fd36219aaa3f15#page=42",
+          "events": [
+            {
+              "year": 2013,
+              "type": "落成",
+              "url": "https://www.ccc.cuhk.edu.hk/ebook/ChungChi_70Book/25/",
+              "date": "2013",
+              "phase": null
+            }
+          ],
+          "manualVerified": false
+        },
+        {
+          "placeId": "C5A",
+          "atlasId": "b147",
+          "name": "容启东校长纪念楼",
+          "map": 2019,
+          "done": 2011,
+          "difference": 8,
+          "mapPage": "https://www.cuhk.edu.hk/lifesciences/bche50/Campus-Map-YIA-LT2.pdf",
+          "events": [
+            {
+              "year": 2011,
+              "type": "落成",
+              "url": "https://www.ccc.cuhk.edu.hk/ebook/ChungChi_70Book/",
+              "date": "2011",
+              "phase": null
+            }
+          ],
+          "manualVerified": false
+        },
+        {
+          "placeId": "C39A",
+          "atlasId": "b153",
+          "name": "康本国际学术园",
+          "map": 2015,
+          "done": 2012,
+          "difference": 3,
+          "mapPage": "https://www.iso.cuhk.edu.hk/images/publication/archive/facts-and-figures/2015/html5/english/files/assets/common/downloads/facts_2020_en.pdf?uni=f5166642b54ab36998fd36219aaa3f15#page=43",
+          "events": [
+            {
+              "year": 2012,
+              "type": "落成",
+              "url": "https://www.iso.cuhk.edu.hk/images/publication/archive/sustainable-campus/2012-winter/pdf/sus_winter12.pdf#page=1",
+              "date": "2012",
+              "phase": "done"
+            },
+            {
+              "year": 2012,
+              "type": "改建／使用",
+              "url": "https://60.cuhk.edu.hk/cuhks-then-and-now/",
+              "date": "2012",
+              "phase": null
+            },
+            {
+              "year": 2012,
+              "type": "啟用",
+              "url": "https://www.iso.cuhk.edu.hk/images/publication/archive/newsletter/407/pdf/NSL407.pdf#page=6",
+              "date": "2012",
+              "phase": null
+            }
+          ],
+          "manualVerified": false
+        },
+        {
+          "placeId": "C39B",
+          "atlasId": "b154",
+          "name": "伍何曼原楼",
+          "map": 2015,
+          "done": 2012,
+          "difference": 3,
+          "mapPage": "https://www.iso.cuhk.edu.hk/images/publication/archive/facts-and-figures/2015/html5/english/files/assets/common/downloads/facts_2020_en.pdf?uni=f5166642b54ab36998fd36219aaa3f15#page=43",
+          "events": [
+            {
+              "year": 2012,
+              "type": "落成",
+              "url": "https://www.iso.cuhk.edu.hk/images/publication/archive/sustainable-campus/2012-winter/pdf/sus_winter12.pdf#page=1",
+              "date": "2012",
+              "phase": "done"
+            },
+            {
+              "year": 2012,
+              "type": "路線已見",
+              "url": "https://www.iso.cuhk.edu.hk/english/publications/newsletter/article.aspx?articleid=55014",
+              "date": "2012",
+              "phase": null
+            },
+            {
+              "year": 2012,
+              "type": "啟用",
+              "url": "https://www.iso.cuhk.edu.hk/images/publication/archive/newsletter/407/pdf/NSL407.pdf#page=6",
+              "date": "2012",
+              "phase": null
+            }
+          ],
+          "manualVerified": false
+        },
+        {
+          "placeId": "C39C",
+          "atlasId": "b155",
+          "name": "李兆基建筑学大楼",
+          "map": 2015,
+          "done": 2012,
+          "difference": 3,
+          "mapPage": "https://www.iso.cuhk.edu.hk/images/publication/archive/facts-and-figures/2015/html5/english/files/assets/common/downloads/facts_2020_en.pdf?uni=f5166642b54ab36998fd36219aaa3f15#page=43",
+          "events": [
+            {
+              "year": 2012,
+              "type": "落成",
+              "url": "https://www.iso.cuhk.edu.hk/images/publication/archive/sustainable-campus/2012-winter/pdf/sus_winter12.pdf#page=1",
+              "date": "2012",
+              "phase": "done"
+            },
+            {
+              "year": 2012,
+              "type": "遷入",
+              "url": "https://www.lib.cuhk.edu.hk/en/libraries/arl/",
+              "date": "2012",
+              "phase": null
+            }
+          ],
+          "manualVerified": false
+        },
+        {
+          "placeId": "H3B",
+          "atlasId": "b171",
+          "name": "李达三叶耀珍伉俪楼",
+          "map": 2019,
+          "done": 2012,
+          "difference": 7,
+          "mapPage": "https://www.cuhk.edu.hk/lifesciences/bche50/Campus-Map-YIA-LT2.pdf",
+          "events": [
+            {
+              "year": 2012,
+              "type": "擴建",
+              "url": "https://www.lib.cuhk.edu.hk/sites/cuhk/files/page/about/inside_the_library/building_project.pdf",
+              "date": "2012",
+              "phase": null
+            },
+            {
+              "year": 2012,
+              "type": "落成",
+              "url": "https://www.lib.cuhk.edu.hk/sites/cuhk/files/page/about/inside_the_library/building_project.pdf",
+              "date": "2012-08",
+              "phase": null
+            },
+            {
+              "year": 2012,
+              "type": "啟用",
+              "url": "https://www.lib.cuhk.edu.hk/sites/cuhk/files/page/about/inside_the_library/building_project.pdf",
+              "date": "2012-09",
+              "phase": null
+            }
+          ],
+          "manualVerified": false
+        },
+        {
+          "placeId": "PGH2",
+          "atlasId": "b173",
+          "name": "赛马会研究生宿舍（二座）",
+          "map": 2019,
+          "done": 2018,
+          "difference": 1,
+          "mapPage": "https://www.cuhk.edu.hk/lifesciences/bche50/Campus-Map-YIA-LT2.pdf",
+          "events": [
+            {
+              "year": 2018,
+              "type": "落成",
+              "url": "https://www.pgh.cuhk.edu.hk/tc/about/introduction/jcpgh-2-3/",
+              "date": "2018",
+              "phase": null
+            }
+          ],
+          "manualVerified": false
+        },
+        {
+          "placeId": "PGH3",
+          "atlasId": "b174",
+          "name": "赛马会研究生宿舍（三座）",
+          "map": 2019,
+          "done": 2018,
+          "difference": 1,
+          "mapPage": "https://www.cuhk.edu.hk/lifesciences/bche50/Campus-Map-YIA-LT2.pdf",
+          "events": [
+            {
+              "year": 2018,
+              "type": "落成",
+              "url": "https://www.pgh.cuhk.edu.hk/tc/about/introduction/jcpgh-2-3/",
+              "date": "2018",
+              "phase": null
+            }
+          ],
+          "manualVerified": false
+        },
+        {
+          "placeId": "H1A",
+          "atlasId": "cH1A",
+          "name": "范克廉楼（游泳池）",
+          "map": 1977,
+          "done": 1973,
+          "difference": 4,
+          "mapPage": "https://www.iso.cuhk.edu.hk/images/publication/archive/calendar/1977-1978/pdf/1977-1978_en.pdf#page=454",
+          "events": [
+            {
+              "year": 1973,
+              "type": "泳池落成",
+              "url": "https://www.iso.cuhk.edu.hk/images/publication/archive/bulletin/1973v9_08/pdf/bulletin_1973v9_08.pdf#page=3",
+              "date": "1973",
+              "phase": "done"
+            },
+            {
+              "year": 1973,
+              "type": "啟用",
+              "url": "https://60.cuhk.edu.hk/cuhks-then-and-now/",
+              "date": "1973",
+              "phase": null
+            }
+          ],
+          "manualVerified": false
+        },
+        {
+          "placeId": "XHERB",
+          "atlasId": "xherb",
+          "name": "本草中药园",
+          "map": 2015,
+          "done": 2002,
+          "difference": 13,
+          "mapPage": "https://www.iso.cuhk.edu.hk/images/publication/archive/facts-and-figures/2015/html5/english/files/assets/common/downloads/facts_2020_en.pdf?uni=f5166642b54ab36998fd36219aaa3f15#page=42",
+          "events": [
+            {
+              "year": 2002,
+              "type": "落成／啟用",
+              "url": "https://shaw.cuhk.edu.hk/zh/content/college-history-and-chronology",
+              "date": "2002-01",
+              "phase": null
+            }
+          ],
+          "manualVerified": false
+        },
+        {
+          "placeId": "C2-OLD",
+          "atlasId": "old-cc-admin",
+          "name": "崇基原行政楼",
+          "map": 1977,
+          "done": 1956,
+          "difference": 21,
+          "mapPage": "https://www.iso.cuhk.edu.hk/images/publication/archive/calendar/1977-1978/pdf/1977-1978_en.pdf#page=454",
+          "events": [
+            {
+              "year": 1956,
+              "type": "落成",
+              "url": "https://www.cuhk.edu.hk/ccc/publications/handbook/handbook1920.pdf",
+              "date": "1956",
+              "phase": null
+            }
+          ],
+          "manualVerified": false
+        }
+      ],
+      "onlyMap": [
+        {
+          "placeId": "H2A",
+          "atlasId": "b4",
+          "name": "祖尧堂",
+          "map": 2005,
+          "done": null,
+          "difference": null,
+          "mapPage": "https://www.iso.cuhk.edu.hk/images/publication/archive/calendar/2005-2006/pdf/2005-2006_en.pdf#page=732",
+          "events": [],
+          "manualVerified": false
+        },
+        {
+          "placeId": "H4-b8",
+          "atlasId": "b8",
+          "name": "文物馆",
+          "map": 1977,
+          "done": null,
+          "difference": null,
+          "mapPage": "https://www.iso.cuhk.edu.hk/images/publication/archive/calendar/1977-1978/pdf/1977-1978_en.pdf#page=454",
+          "events": [],
+          "manualVerified": false
+        },
+        {
+          "placeId": "H11A",
+          "atlasId": "b18",
+          "name": "基本医学大楼新翼",
+          "map": 2005,
+          "done": null,
+          "difference": null,
+          "mapPage": "https://www.iso.cuhk.edu.hk/images/publication/archive/calendar/2005-2006/pdf/2005-2006_en.pdf#page=732",
+          "events": [],
+          "manualVerified": false
+        },
+        {
+          "placeId": "H12",
+          "atlasId": "b19",
+          "name": "何东夫人堂",
+          "map": 1977,
+          "done": null,
+          "difference": null,
+          "mapPage": "https://www.iso.cuhk.edu.hk/images/publication/archive/calendar/1977-1978/pdf/1977-1978_en.pdf#page=454",
+          "events": [],
+          "manualVerified": false
+        },
+        {
+          "placeId": "H15",
+          "atlasId": "b20",
+          "name": "陈震夏馆",
+          "map": 2015,
+          "done": null,
+          "difference": null,
+          "mapPage": "https://www.iso.cuhk.edu.hk/images/publication/archive/facts-and-figures/2015/html5/english/files/assets/common/downloads/facts_2020_en.pdf?uni=f5166642b54ab36998fd36219aaa3f15#page=42",
+          "events": [],
+          "manualVerified": false
+        },
+        {
+          "placeId": "H15A",
+          "atlasId": "b21",
+          "name": "营修楼偏楼",
+          "map": 1981,
+          "done": null,
+          "difference": null,
+          "mapPage": "https://www.iso.cuhk.edu.hk/images/publication/archive/calendar/1981-1982/pdf/1981-1982_en.pdf#page=572",
+          "events": [],
+          "manualVerified": false
+        },
+        {
+          "placeId": "H18",
+          "atlasId": "b26",
+          "name": "职工宿舍第三座",
+          "map": 2005,
+          "done": null,
+          "difference": null,
+          "mapPage": "https://www.iso.cuhk.edu.hk/images/publication/archive/calendar/2005-2006/pdf/2005-2006_en.pdf#page=732",
+          "events": [],
+          "manualVerified": false
+        },
+        {
+          "placeId": "H19",
+          "atlasId": "b27",
+          "name": "职工宿舍第二座",
+          "map": 2005,
+          "done": null,
+          "difference": null,
+          "mapPage": "https://www.iso.cuhk.edu.hk/images/publication/archive/calendar/2005-2006/pdf/2005-2006_en.pdf#page=732",
+          "events": [],
+          "manualVerified": false
+        },
+        {
+          "placeId": "H20A",
+          "atlasId": "b29",
+          "name": "芝苑",
+          "map": 2005,
+          "done": null,
+          "difference": null,
+          "mapPage": "https://www.iso.cuhk.edu.hk/images/publication/archive/calendar/2005-2006/pdf/2005-2006_en.pdf#page=732",
+          "events": [],
+          "manualVerified": false
+        },
+        {
+          "placeId": "H22",
+          "atlasId": "b31",
+          "name": "汾阳体育馆",
+          "map": 2005,
+          "done": null,
+          "difference": null,
+          "mapPage": "https://www.iso.cuhk.edu.hk/images/publication/archive/calendar/2005-2006/pdf/2005-2006_en.pdf#page=732",
+          "events": [],
+          "manualVerified": false
+        },
+        {
+          "placeId": "H24",
+          "atlasId": "b33",
+          "name": "邵逸夫夫人楼",
+          "map": 2005,
+          "done": null,
+          "difference": null,
+          "mapPage": "https://www.iso.cuhk.edu.hk/images/publication/archive/calendar/2005-2006/pdf/2005-2006_en.pdf#page=732",
+          "events": [],
+          "manualVerified": false
+        },
+        {
+          "placeId": "H25",
+          "atlasId": "b34",
+          "name": "何善衡工程学大楼",
+          "map": 2005,
+          "done": null,
+          "difference": null,
+          "mapPage": "https://www.iso.cuhk.edu.hk/images/publication/archive/calendar/2005-2006/pdf/2005-2006_en.pdf#page=732",
+          "events": [],
+          "manualVerified": false
+        },
+        {
+          "placeId": "H26",
+          "atlasId": "b35",
+          "name": "保安交通中心",
+          "map": 2005,
+          "done": null,
+          "difference": null,
+          "mapPage": "https://www.iso.cuhk.edu.hk/images/publication/archive/calendar/2005-2006/pdf/2005-2006_en.pdf#page=732",
+          "events": [],
+          "manualVerified": false
+        },
+        {
+          "placeId": "H27",
+          "atlasId": "b36",
+          "name": "冯景禧楼",
+          "map": 2005,
+          "done": null,
+          "difference": null,
+          "mapPage": "https://www.iso.cuhk.edu.hk/images/publication/archive/calendar/2005-2006/pdf/2005-2006_en.pdf#page=732",
+          "events": [],
+          "manualVerified": false
+        },
+        {
+          "placeId": "H30",
+          "atlasId": "b39",
+          "name": "蒙民伟楼",
+          "map": 2005,
+          "done": null,
+          "difference": null,
+          "mapPage": "https://www.iso.cuhk.edu.hk/images/publication/archive/calendar/2005-2006/pdf/2005-2006_en.pdf#page=732",
+          "events": [],
+          "manualVerified": false
+        },
+        {
+          "placeId": "H33",
+          "atlasId": "b41",
+          "name": "教研楼一座",
+          "map": 2005,
+          "done": null,
+          "difference": null,
+          "mapPage": "https://www.iso.cuhk.edu.hk/images/publication/archive/calendar/2005-2006/pdf/2005-2006_en.pdf#page=732",
+          "events": [],
+          "manualVerified": false
+        },
+        {
+          "placeId": "H34",
+          "atlasId": "b42",
+          "name": "逸夫科学大楼",
+          "map": 2005,
+          "done": null,
+          "difference": null,
+          "mapPage": "https://www.iso.cuhk.edu.hk/images/publication/archive/calendar/2005-2006/pdf/2005-2006_en.pdf#page=732",
+          "events": [],
+          "manualVerified": false
+        },
+        {
+          "placeId": "C1",
+          "atlasId": "b44",
+          "name": "利黄瑶璧楼",
+          "map": 2005,
+          "done": null,
+          "difference": null,
+          "mapPage": "https://www.iso.cuhk.edu.hk/images/publication/archive/calendar/2005-2006/pdf/2005-2006_en.pdf#page=732",
+          "events": [],
+          "manualVerified": false
+        },
+        {
+          "placeId": "C3",
+          "atlasId": "b47",
+          "name": "李慧珍楼",
+          "map": 2005,
+          "done": null,
+          "difference": null,
+          "mapPage": "https://www.iso.cuhk.edu.hk/images/publication/archive/calendar/2005-2006/pdf/2005-2006_en.pdf#page=732",
+          "events": [],
+          "manualVerified": false
+        },
+        {
+          "placeId": "C3A",
+          "atlasId": "b48",
+          "name": "许让成楼",
+          "map": 2005,
+          "done": null,
+          "difference": null,
+          "mapPage": "https://www.iso.cuhk.edu.hk/images/publication/archive/calendar/2005-2006/pdf/2005-2006_en.pdf#page=732",
+          "events": [],
+          "manualVerified": false
+        },
+        {
+          "placeId": "C3C",
+          "atlasId": "b50",
+          "name": "陈国本楼",
+          "map": 2005,
+          "done": null,
+          "difference": null,
+          "mapPage": "https://www.iso.cuhk.edu.hk/images/publication/archive/calendar/2005-2006/pdf/2005-2006_en.pdf#page=732",
+          "events": [],
+          "manualVerified": false
+        },
+        {
+          "placeId": "C8",
+          "atlasId": "b55",
+          "name": "何添楼",
+          "map": 2005,
+          "done": null,
+          "difference": null,
+          "mapPage": "https://www.iso.cuhk.edu.hk/images/publication/archive/calendar/2005-2006/pdf/2005-2006_en.pdf#page=732",
+          "events": [],
+          "manualVerified": false
+        },
+        {
+          "placeId": "C10",
+          "atlasId": "b57",
+          "name": "联谊会",
+          "map": 1977,
+          "done": null,
+          "difference": null,
+          "mapPage": "https://www.iso.cuhk.edu.hk/images/publication/archive/calendar/1977-1978/pdf/1977-1978_en.pdf#page=454",
+          "events": [],
+          "manualVerified": false
+        },
+        {
+          "placeId": "C13",
+          "atlasId": "b60",
+          "name": "方润华堂",
+          "map": 2005,
+          "done": null,
+          "difference": null,
+          "mapPage": "https://www.iso.cuhk.edu.hk/images/publication/archive/calendar/2005-2006/pdf/2005-2006_en.pdf#page=732",
+          "events": [],
+          "manualVerified": false
+        },
+        {
+          "placeId": "C14",
+          "atlasId": "b61",
+          "name": "方树泉楼",
+          "map": 1981,
+          "done": null,
+          "difference": null,
+          "mapPage": "https://www.iso.cuhk.edu.hk/images/publication/archive/calendar/1981-1982/pdf/1981-1982_en.pdf#page=572",
+          "events": [],
+          "manualVerified": false
+        },
+        {
+          "placeId": "C15",
+          "atlasId": "b62",
+          "name": "崇基教职员宿舍A座",
+          "map": 1981,
+          "done": null,
+          "difference": null,
+          "mapPage": "https://www.iso.cuhk.edu.hk/images/publication/archive/calendar/1981-1982/pdf/1981-1982_en.pdf#page=572",
+          "events": [],
+          "manualVerified": false
+        },
+        {
+          "placeId": "C16",
+          "atlasId": "b63",
+          "name": "崇基教职员宿舍B座",
+          "map": 1981,
+          "done": null,
+          "difference": null,
+          "mapPage": "https://www.iso.cuhk.edu.hk/images/publication/archive/calendar/1981-1982/pdf/1981-1982_en.pdf#page=572",
+          "events": [],
+          "manualVerified": false
+        },
+        {
+          "placeId": "C17",
+          "atlasId": "b64",
+          "name": "崇基教职员宿舍C座",
+          "map": 1981,
+          "done": null,
+          "difference": null,
+          "mapPage": "https://www.iso.cuhk.edu.hk/images/publication/archive/calendar/1981-1982/pdf/1981-1982_en.pdf#page=572",
+          "events": [],
+          "manualVerified": false
+        },
+        {
+          "placeId": "C25",
+          "atlasId": "b72",
+          "name": "崇基教职员宿舍S座",
+          "map": 1981,
+          "done": null,
+          "difference": null,
+          "mapPage": "https://www.iso.cuhk.edu.hk/images/publication/archive/calendar/1981-1982/pdf/1981-1982_en.pdf#page=572",
+          "events": [],
+          "manualVerified": false
+        },
+        {
+          "placeId": "C29",
+          "atlasId": "b76",
+          "name": "崇基教职员宿舍E座",
+          "map": 2005,
+          "done": null,
+          "difference": null,
+          "mapPage": "https://www.iso.cuhk.edu.hk/images/publication/archive/calendar/2005-2006/pdf/2005-2006_en.pdf#page=732",
+          "events": [],
+          "manualVerified": false
+        },
+        {
+          "placeId": "C30",
+          "atlasId": "b77",
+          "name": "博文苑（研究生宿舍三座）",
+          "map": 1977,
+          "done": null,
+          "difference": null,
+          "mapPage": "https://www.iso.cuhk.edu.hk/images/publication/archive/calendar/1977-1978/pdf/1977-1978_en.pdf#page=454",
+          "events": [],
+          "manualVerified": false
+        },
+        {
+          "placeId": "C31",
+          "atlasId": "b78",
+          "name": "文林堂",
+          "map": 1977,
+          "done": null,
+          "difference": null,
+          "mapPage": "https://www.iso.cuhk.edu.hk/images/publication/archive/calendar/1977-1978/pdf/1977-1978_en.pdf#page=454",
+          "events": [],
+          "manualVerified": false
+        },
+        {
+          "placeId": "C34A",
+          "atlasId": "b80",
+          "name": "五旬节会楼（高座）",
+          "map": 2005,
+          "done": null,
+          "difference": null,
+          "mapPage": "https://www.iso.cuhk.edu.hk/images/publication/archive/calendar/2005-2006/pdf/2005-2006_en.pdf#page=732",
+          "events": [],
+          "manualVerified": false
+        },
+        {
+          "placeId": "C34B",
+          "atlasId": "b81",
+          "name": "五旬节会楼（低座）",
+          "map": 2005,
+          "done": null,
+          "difference": null,
+          "mapPage": "https://www.iso.cuhk.edu.hk/images/publication/archive/calendar/2005-2006/pdf/2005-2006_en.pdf#page=732",
+          "events": [],
+          "manualVerified": false
+        },
+        {
+          "placeId": "U1",
+          "atlasId": "b91",
+          "name": "曾肇添楼",
+          "map": 1977,
+          "done": null,
+          "difference": null,
+          "mapPage": "https://www.iso.cuhk.edu.hk/images/publication/archive/calendar/1977-1978/pdf/1977-1978_en.pdf#page=454",
+          "events": [],
+          "manualVerified": false
+        },
+        {
+          "placeId": "U2",
+          "atlasId": "b92",
+          "name": "联合书院胡忠图书馆",
+          "map": 1977,
+          "done": null,
+          "difference": null,
+          "mapPage": "https://www.iso.cuhk.edu.hk/images/publication/archive/calendar/1977-1978/pdf/1977-1978_en.pdf#page=454",
+          "events": [],
+          "manualVerified": false
+        },
+        {
+          "placeId": "U3",
+          "atlasId": "b93",
+          "name": "郑栋材楼",
+          "map": 1977,
+          "done": null,
+          "difference": null,
+          "mapPage": "https://www.iso.cuhk.edu.hk/images/publication/archive/calendar/1977-1978/pdf/1977-1978_en.pdf#page=454",
+          "events": [],
+          "manualVerified": false
+        },
+        {
+          "placeId": "U4",
+          "atlasId": "b94",
+          "name": "张祝珊师生康乐大楼",
+          "map": 1977,
+          "done": null,
+          "difference": null,
+          "mapPage": "https://www.iso.cuhk.edu.hk/images/publication/archive/calendar/1977-1978/pdf/1977-1978_en.pdf#page=454",
+          "events": [],
+          "manualVerified": false
+        },
+        {
+          "placeId": "U5",
+          "atlasId": "b95",
+          "name": "汤若望宿舍",
+          "map": 1977,
+          "done": null,
+          "difference": null,
+          "mapPage": "https://www.iso.cuhk.edu.hk/images/publication/archive/calendar/1977-1978/pdf/1977-1978_en.pdf#page=454",
+          "events": [],
+          "manualVerified": false
+        },
+        {
+          "placeId": "U6",
+          "atlasId": "b96",
+          "name": "伯利衡宿舍",
+          "map": 1981,
+          "done": null,
+          "difference": null,
+          "mapPage": "https://www.iso.cuhk.edu.hk/images/publication/archive/calendar/1981-1982/pdf/1981-1982_en.pdf#page=572",
+          "events": [],
+          "manualVerified": false
+        },
+        {
+          "placeId": "U7",
+          "atlasId": "b97",
+          "name": "联合苑",
+          "map": 1977,
+          "done": null,
+          "difference": null,
+          "mapPage": "https://www.iso.cuhk.edu.hk/images/publication/archive/calendar/1977-1978/pdf/1977-1978_en.pdf#page=454",
+          "events": [],
+          "manualVerified": false
+        },
+        {
+          "placeId": "U8",
+          "atlasId": "b98",
+          "name": "恒生楼",
+          "map": 2005,
+          "done": null,
+          "difference": null,
+          "mapPage": "https://www.iso.cuhk.edu.hk/images/publication/archive/calendar/2005-2006/pdf/2005-2006_en.pdf#page=732",
+          "events": [],
+          "manualVerified": false
+        },
+        {
+          "placeId": "IH1",
+          "atlasId": "b107",
+          "name": "国际生舍堂一座",
+          "map": 2015,
+          "done": null,
+          "difference": null,
+          "mapPage": "https://www.iso.cuhk.edu.hk/images/publication/archive/facts-and-figures/2015/html5/english/files/assets/common/downloads/facts_2020_en.pdf?uni=f5166642b54ab36998fd36219aaa3f15#page=42",
+          "events": [],
+          "manualVerified": false
+        },
+        {
+          "placeId": "IH2",
+          "atlasId": "b108",
+          "name": "国际生舍堂二座",
+          "map": 2015,
+          "done": null,
+          "difference": null,
+          "mapPage": "https://www.iso.cuhk.edu.hk/images/publication/archive/facts-and-figures/2015/html5/english/files/assets/common/downloads/facts_2020_en.pdf?uni=f5166642b54ab36998fd36219aaa3f15#page=42",
+          "events": [],
+          "manualVerified": false
+        },
+        {
+          "placeId": "PGH4",
+          "atlasId": "b110",
+          "name": "研究生宿舍四座",
+          "map": 2005,
+          "done": null,
+          "difference": null,
+          "mapPage": "https://www.iso.cuhk.edu.hk/images/publication/archive/calendar/2005-2006/pdf/2005-2006_en.pdf#page=732",
+          "events": [],
+          "manualVerified": false
+        },
+        {
+          "placeId": "PGH5",
+          "atlasId": "b111",
+          "name": "研究生宿舍五座",
+          "map": 2005,
+          "done": null,
+          "difference": null,
+          "mapPage": "https://www.iso.cuhk.edu.hk/images/publication/archive/calendar/2005-2006/pdf/2005-2006_en.pdf#page=732",
+          "events": [],
+          "manualVerified": false
+        },
+        {
+          "placeId": "PGH6",
+          "atlasId": "b112",
+          "name": "研究生宿舍六座",
+          "map": 2005,
+          "done": null,
+          "difference": null,
+          "mapPage": "https://www.iso.cuhk.edu.hk/images/publication/archive/calendar/2005-2006/pdf/2005-2006_en.pdf#page=732",
+          "events": [],
+          "manualVerified": false
+        },
+        {
+          "placeId": "R3",
+          "atlasId": "b116",
+          "name": "第三苑",
+          "map": 1977,
+          "done": null,
+          "difference": null,
+          "mapPage": "https://www.iso.cuhk.edu.hk/images/publication/archive/calendar/1977-1978/pdf/1977-1978_en.pdf#page=454",
+          "events": [],
+          "manualVerified": false
+        },
+        {
+          "placeId": "R4",
+          "atlasId": "b117",
+          "name": "第四苑旧址",
+          "map": 1977,
+          "done": null,
+          "difference": null,
+          "mapPage": "https://www.iso.cuhk.edu.hk/images/publication/archive/calendar/1977-1978/pdf/1977-1978_en.pdf#page=454",
+          "events": [],
+          "manualVerified": false
+        },
+        {
+          "placeId": "R10",
+          "atlasId": "b118",
+          "name": "第十苑",
+          "map": 2005,
+          "done": null,
+          "difference": null,
+          "mapPage": "https://www.iso.cuhk.edu.hk/images/publication/archive/calendar/2005-2006/pdf/2005-2006_en.pdf#page=732",
+          "events": [],
+          "manualVerified": false
+        },
+        {
+          "placeId": "R11",
+          "atlasId": "b119",
+          "name": "第十一苑",
+          "map": 2005,
+          "done": null,
+          "difference": null,
+          "mapPage": "https://www.iso.cuhk.edu.hk/images/publication/archive/calendar/2005-2006/pdf/2005-2006_en.pdf#page=732",
+          "events": [],
+          "manualVerified": false
+        },
+        {
+          "placeId": "R12",
+          "atlasId": "b120",
+          "name": "第十二苑",
+          "map": 2005,
+          "done": null,
+          "difference": null,
+          "mapPage": "https://www.iso.cuhk.edu.hk/images/publication/archive/calendar/2005-2006/pdf/2005-2006_en.pdf#page=732",
+          "events": [],
+          "manualVerified": false
+        },
+        {
+          "placeId": "R13",
+          "atlasId": "b121",
+          "name": "第十三苑",
+          "map": 2005,
+          "done": null,
+          "difference": null,
+          "mapPage": "https://www.iso.cuhk.edu.hk/images/publication/archive/calendar/2005-2006/pdf/2005-2006_en.pdf#page=732",
+          "events": [],
+          "manualVerified": false
+        },
+        {
+          "placeId": "R14",
+          "atlasId": "b122",
+          "name": "第十四苑",
+          "map": 2005,
+          "done": null,
+          "difference": null,
+          "mapPage": "https://www.iso.cuhk.edu.hk/images/publication/archive/calendar/2005-2006/pdf/2005-2006_en.pdf#page=732",
+          "events": [],
+          "manualVerified": false
+        },
+        {
+          "placeId": "R15",
+          "atlasId": "b123",
+          "name": "第十五苑",
+          "map": 2005,
+          "done": null,
+          "difference": null,
+          "mapPage": "https://www.iso.cuhk.edu.hk/images/publication/archive/calendar/2005-2006/pdf/2005-2006_en.pdf#page=732",
+          "events": [],
+          "manualVerified": false
+        },
+        {
+          "placeId": "R16",
+          "atlasId": "b124",
+          "name": "第十六苑",
+          "map": 2005,
+          "done": null,
+          "difference": null,
+          "mapPage": "https://www.iso.cuhk.edu.hk/images/publication/archive/calendar/2005-2006/pdf/2005-2006_en.pdf#page=732",
+          "events": [],
+          "manualVerified": false
+        },
+        {
+          "placeId": "R17",
+          "atlasId": "b125",
+          "name": "第十七苑",
+          "map": 2005,
+          "done": null,
+          "difference": null,
+          "mapPage": "https://www.iso.cuhk.edu.hk/images/publication/archive/calendar/2005-2006/pdf/2005-2006_en.pdf#page=732",
+          "events": [],
+          "manualVerified": false
+        },
+        {
+          "placeId": "E2",
+          "atlasId": "b127",
+          "name": "教研楼二座",
+          "map": 2005,
+          "done": null,
+          "difference": null,
+          "mapPage": "https://www.iso.cuhk.edu.hk/images/publication/archive/calendar/2005-2006/pdf/2005-2006_en.pdf#page=732",
+          "events": [],
+          "manualVerified": false
+        },
+        {
+          "placeId": "E3",
+          "atlasId": "b128",
+          "name": "李福善海洋科学研究中心李福善楼",
+          "map": 1977,
+          "done": null,
+          "difference": null,
+          "mapPage": "https://www.iso.cuhk.edu.hk/images/publication/archive/calendar/1977-1978/pdf/1977-1978_en.pdf#page=454",
+          "events": [],
+          "manualVerified": false
+        },
+        {
+          "placeId": "E5A",
+          "atlasId": "b131",
+          "name": "自然地理实验站",
+          "map": 2005,
+          "done": null,
+          "difference": null,
+          "mapPage": "https://www.iso.cuhk.edu.hk/images/publication/archive/calendar/2005-2006/pdf/2005-2006_en.pdf#page=732",
+          "events": [],
+          "manualVerified": false
+        },
+        {
+          "placeId": "H21A",
+          "atlasId": "b133",
+          "name": "运动场一号室",
+          "map": 1981,
+          "done": null,
+          "difference": null,
+          "mapPage": "https://www.iso.cuhk.edu.hk/images/publication/archive/calendar/1981-1982/pdf/1981-1982_en.pdf#page=572",
+          "events": [],
+          "manualVerified": false
+        },
+        {
+          "placeId": "U11A",
+          "atlasId": "b134",
+          "name": "思源广场",
+          "map": 2015,
+          "done": null,
+          "difference": null,
+          "mapPage": "https://www.iso.cuhk.edu.hk/images/publication/archive/facts-and-figures/2015/html5/english/files/assets/common/downloads/facts_2020_en.pdf?uni=f5166642b54ab36998fd36219aaa3f15#page=42",
+          "events": [],
+          "manualVerified": false
+        },
+        {
+          "placeId": "E9",
+          "atlasId": "b136",
+          "name": "香港凯悦酒店—沙田",
+          "map": 2009,
+          "done": null,
+          "difference": null,
+          "mapPage": "https://www.iso.cuhk.edu.hk/images/publication/archive/facts-and-figures/2009/pdf/facts_2009_en.pdf?20161125=#page=30",
+          "events": [],
+          "manualVerified": false
+        },
+        {
+          "placeId": "H23",
+          "atlasId": "b139",
+          "name": "李达三楼",
+          "map": 2005,
+          "done": null,
+          "difference": null,
+          "mapPage": "https://www.iso.cuhk.edu.hk/images/publication/archive/calendar/2005-2006/pdf/2005-2006_en.pdf#page=732",
+          "events": [],
+          "manualVerified": false
+        },
+        {
+          "placeId": "H4A",
+          "atlasId": "b140",
+          "name": "文物馆西翼",
+          "map": 1977,
+          "done": null,
+          "difference": null,
+          "mapPage": "https://www.iso.cuhk.edu.hk/images/publication/archive/calendar/1977-1978/pdf/1977-1978_en.pdf#page=454",
+          "events": [],
+          "manualVerified": false
+        },
+        {
+          "placeId": "E13",
+          "atlasId": "b149",
+          "name": "卫星遥感地面接收站",
+          "map": 2015,
+          "done": null,
+          "difference": null,
+          "mapPage": "https://www.iso.cuhk.edu.hk/images/publication/archive/facts-and-figures/2015/html5/english/files/assets/common/downloads/facts_2020_en.pdf?uni=f5166642b54ab36998fd36219aaa3f15#page=43",
+          "events": [],
+          "manualVerified": false
+        },
+        {
+          "placeId": "H40A",
+          "atlasId": "b151",
+          "name": "霍英东遥感科学馆",
+          "map": 2015,
+          "done": null,
+          "difference": null,
+          "mapPage": "https://www.iso.cuhk.edu.hk/images/publication/archive/facts-and-figures/2015/html5/english/files/assets/common/downloads/facts_2020_en.pdf?uni=f5166642b54ab36998fd36219aaa3f15#page=42",
+          "events": [],
+          "manualVerified": false
+        },
+        {
+          "placeId": "A8",
+          "atlasId": "b152",
+          "name": "罗桂祥综合生物医学大楼",
+          "map": 2015,
+          "done": null,
+          "difference": null,
+          "mapPage": "https://www.iso.cuhk.edu.hk/images/publication/archive/facts-and-figures/2015/html5/english/files/assets/common/downloads/facts_2020_en.pdf?uni=f5166642b54ab36998fd36219aaa3f15#page=42",
+          "events": [],
+          "manualVerified": false
+        },
+        {
+          "placeId": "MC1",
+          "atlasId": "b156",
+          "name": "格林伯格楼",
+          "map": 2015,
+          "done": null,
+          "difference": null,
+          "mapPage": "https://www.iso.cuhk.edu.hk/images/publication/archive/facts-and-figures/2015/html5/english/files/assets/common/downloads/facts_2020_en.pdf?uni=f5166642b54ab36998fd36219aaa3f15#page=43",
+          "events": [],
+          "manualVerified": false
+        },
+        {
+          "placeId": "MC2",
+          "atlasId": "b157",
+          "name": "晨兴书院学生宿舍（高座）",
+          "map": 2015,
+          "done": null,
+          "difference": null,
+          "mapPage": "https://www.iso.cuhk.edu.hk/images/publication/archive/facts-and-figures/2015/html5/english/files/assets/common/downloads/facts_2020_en.pdf?uni=f5166642b54ab36998fd36219aaa3f15#page=43",
+          "events": [],
+          "manualVerified": false
+        },
+        {
+          "placeId": "SH1",
+          "atlasId": "b158",
+          "name": "何添堂",
+          "map": 2015,
+          "done": null,
+          "difference": null,
+          "mapPage": "https://www.iso.cuhk.edu.hk/images/publication/archive/facts-and-figures/2015/html5/english/files/assets/common/downloads/facts_2020_en.pdf?uni=f5166642b54ab36998fd36219aaa3f15#page=42",
+          "events": [],
+          "manualVerified": false
+        },
+        {
+          "placeId": "SH2",
+          "atlasId": "b159",
+          "name": "利国伟堂",
+          "map": 2015,
+          "done": null,
+          "difference": null,
+          "mapPage": "https://www.iso.cuhk.edu.hk/images/publication/archive/facts-and-figures/2015/html5/english/files/assets/common/downloads/facts_2020_en.pdf?uni=f5166642b54ab36998fd36219aaa3f15#page=42",
+          "events": [],
+          "manualVerified": false
+        },
+        {
+          "placeId": "IH3",
+          "atlasId": "b160",
+          "name": "国际生舍堂三座",
+          "map": 2015,
+          "done": null,
+          "difference": null,
+          "mapPage": "https://www.iso.cuhk.edu.hk/images/publication/archive/facts-and-figures/2015/html5/english/files/assets/common/downloads/facts_2020_en.pdf?uni=f5166642b54ab36998fd36219aaa3f15#page=42",
+          "events": [],
+          "manualVerified": false
+        },
+        {
+          "placeId": "S4A",
+          "atlasId": "b161",
+          "name": "禤永明楼",
+          "map": 2015,
+          "done": null,
+          "difference": null,
+          "mapPage": "https://www.iso.cuhk.edu.hk/images/publication/archive/facts-and-figures/2015/html5/english/files/assets/common/downloads/facts_2020_en.pdf?uni=f5166642b54ab36998fd36219aaa3f15#page=42",
+          "events": [],
+          "manualVerified": false
+        },
+        {
+          "placeId": "CW1",
+          "atlasId": "b162",
+          "name": "何陈婉珍楼",
+          "map": 2015,
+          "done": null,
+          "difference": null,
+          "mapPage": "https://www.iso.cuhk.edu.hk/images/publication/archive/facts-and-figures/2015/html5/english/files/assets/common/downloads/facts_2020_en.pdf?uni=f5166642b54ab36998fd36219aaa3f15#page=42",
+          "events": [],
+          "manualVerified": false
+        },
+        {
+          "placeId": "CW2",
+          "atlasId": "b163",
+          "name": "敬文书院学生宿舍",
+          "map": 2019,
+          "done": null,
+          "difference": null,
+          "mapPage": "https://www.cuhk.edu.hk/lifesciences/bche50/Campus-Map-YIA-LT2.pdf",
+          "events": [],
+          "manualVerified": false
+        },
+        {
+          "placeId": "YS1",
+          "atlasId": "b165",
+          "name": "伍宜孙书院学生宿舍西座",
+          "map": 2015,
+          "done": null,
+          "difference": null,
+          "mapPage": "https://www.iso.cuhk.edu.hk/images/publication/archive/facts-and-figures/2015/html5/english/files/assets/common/downloads/facts_2020_en.pdf?uni=f5166642b54ab36998fd36219aaa3f15#page=42",
+          "events": [],
+          "manualVerified": false
+        },
+        {
+          "placeId": "YS2",
+          "atlasId": "b167",
+          "name": "伍宜孙书院学生宿舍东座",
+          "map": 2015,
+          "done": null,
+          "difference": null,
+          "mapPage": "https://www.iso.cuhk.edu.hk/images/publication/archive/facts-and-figures/2015/html5/english/files/assets/common/downloads/facts_2020_en.pdf?uni=f5166642b54ab36998fd36219aaa3f15#page=42",
+          "events": [],
+          "manualVerified": false
+        },
+        {
+          "placeId": "YS3",
+          "atlasId": "b168",
+          "name": "伍宜孙书院康体中心",
+          "map": 2015,
+          "done": null,
+          "difference": null,
+          "mapPage": "https://www.iso.cuhk.edu.hk/images/publication/archive/facts-and-figures/2015/html5/english/files/assets/common/downloads/facts_2020_en.pdf?uni=f5166642b54ab36998fd36219aaa3f15#page=42",
+          "events": [],
+          "manualVerified": false
+        },
+        {
+          "placeId": "WS1",
+          "atlasId": "b169",
+          "name": "顾铁华费肇芬伉俪楼",
+          "map": 2015,
+          "done": null,
+          "difference": null,
+          "mapPage": "https://www.iso.cuhk.edu.hk/images/publication/archive/facts-and-figures/2015/html5/english/files/assets/common/downloads/facts_2020_en.pdf?uni=f5166642b54ab36998fd36219aaa3f15#page=42",
+          "events": [],
+          "manualVerified": false
+        },
+        {
+          "placeId": "WS2",
+          "atlasId": "b170",
+          "name": "和声书院北座",
+          "map": 2015,
+          "done": null,
+          "difference": null,
+          "mapPage": "https://www.iso.cuhk.edu.hk/images/publication/archive/facts-and-figures/2015/html5/english/files/assets/common/downloads/facts_2020_en.pdf?uni=f5166642b54ab36998fd36219aaa3f15#page=42",
+          "events": [],
+          "manualVerified": false
+        },
+        {
+          "placeId": "CW3",
+          "atlasId": "b172",
+          "name": "朱谢玲玲楼",
+          "map": 2015,
+          "done": null,
+          "difference": null,
+          "mapPage": "https://www.iso.cuhk.edu.hk/images/publication/archive/facts-and-figures/2015/html5/english/files/assets/common/downloads/facts_2020_en.pdf?uni=f5166642b54ab36998fd36219aaa3f15#page=42",
+          "events": [],
+          "manualVerified": false
+        },
+        {
+          "placeId": "H8B",
+          "atlasId": "cH8B",
+          "name": "金禧承泽园",
+          "map": 2015,
+          "done": null,
+          "difference": null,
+          "mapPage": "https://www.iso.cuhk.edu.hk/images/publication/archive/facts-and-figures/2015/html5/english/files/assets/common/downloads/facts_2020_en.pdf?uni=f5166642b54ab36998fd36219aaa3f15#page=42",
+          "events": [],
+          "manualVerified": false
+        },
+        {
+          "placeId": "H10B",
+          "atlasId": "cH10B",
+          "name": "温室及动物饲养室",
+          "map": 1977,
+          "done": null,
+          "difference": null,
+          "mapPage": "https://www.iso.cuhk.edu.hk/images/publication/archive/calendar/1977-1978/pdf/1977-1978_en.pdf#page=454",
+          "events": [],
+          "manualVerified": false
+        },
+        {
+          "placeId": "H10C",
+          "atlasId": "cH10C",
+          "name": "危险品贮存库",
+          "map": 1977,
+          "done": null,
+          "difference": null,
+          "mapPage": "https://www.iso.cuhk.edu.hk/images/publication/archive/calendar/1977-1978/pdf/1977-1978_en.pdf#page=454",
+          "events": [],
+          "manualVerified": false
+        },
+        {
+          "placeId": "E12",
+          "atlasId": "cE12",
+          "name": "金禧校友园",
+          "map": 2015,
+          "done": null,
+          "difference": null,
+          "mapPage": "https://www.iso.cuhk.edu.hk/images/publication/archive/facts-and-figures/2015/html5/english/files/assets/common/downloads/facts_2020_en.pdf?uni=f5166642b54ab36998fd36219aaa3f15#page=43",
+          "events": [],
+          "manualVerified": false
+        },
+        {
+          "placeId": "N7A",
+          "atlasId": "cN7A",
+          "name": "合一亭",
+          "map": 2009,
+          "done": null,
+          "difference": null,
+          "mapPage": "https://www.iso.cuhk.edu.hk/images/publication/archive/facts-and-figures/2009/pdf/facts_2009_en.pdf?20161125=#page=30",
+          "events": [],
+          "manualVerified": false
+        },
+        {
+          "placeId": "XKAO",
+          "atlasId": "xkao",
+          "name": "高锟楼",
+          "map": 1981,
+          "done": null,
+          "difference": null,
+          "mapPage": "https://www.iso.cuhk.edu.hk/images/publication/archive/calendar/1981-1982/pdf/1981-1982_en.pdf#page=572",
+          "events": [],
+          "manualVerified": false
+        },
+        {
+          "placeId": "XMAL",
+          "atlasId": "xmal",
+          "name": "马临楼",
+          "map": 1981,
+          "done": null,
+          "difference": null,
+          "mapPage": "https://www.iso.cuhk.edu.hk/images/publication/archive/calendar/1981-1982/pdf/1981-1982_en.pdf#page=572",
+          "events": [],
+          "manualVerified": false
+        },
+        {
+          "placeId": "XSPORT",
+          "atlasId": "xsport",
+          "name": "夏鼎基运动场",
+          "map": 1977,
+          "done": null,
+          "difference": null,
+          "mapPage": "https://www.iso.cuhk.edu.hk/images/publication/archive/calendar/1977-1978/pdf/1977-1978_en.pdf#page=454",
+          "events": [],
+          "manualVerified": false
+        },
+        {
+          "placeId": "XALUM",
+          "atlasId": "xalum",
+          "name": "校友园",
+          "map": 2015,
+          "done": null,
+          "difference": null,
+          "mapPage": "https://www.iso.cuhk.edu.hk/images/publication/archive/facts-and-figures/2015/html5/english/files/assets/common/downloads/facts_2020_en.pdf?uni=f5166642b54ab36998fd36219aaa3f15#page=42",
+          "events": [],
+          "manualVerified": false
+        },
+        {
+          "placeId": "XUCWT",
+          "atlasId": "xucwt",
+          "name": "联合书院水塔",
+          "map": 1977,
+          "done": null,
+          "difference": null,
+          "mapPage": "https://www.iso.cuhk.edu.hk/images/publication/archive/calendar/1977-1978/pdf/1977-1978_en.pdf#page=454",
+          "events": [],
+          "manualVerified": false
+        },
+        {
+          "placeId": "XNAWT",
+          "atlasId": "xnawt",
+          "name": "新亚书院水塔",
+          "map": 1977,
+          "done": null,
+          "difference": null,
+          "mapPage": "https://www.iso.cuhk.edu.hk/images/publication/archive/calendar/1977-1978/pdf/1977-1978_en.pdf#page=454",
+          "events": [],
+          "manualVerified": false
+        },
+        {
+          "placeId": "XLAKE",
+          "atlasId": "xlake",
+          "name": "未圆湖",
+          "map": 2005,
+          "done": null,
+          "difference": null,
+          "mapPage": "https://www.iso.cuhk.edu.hk/images/publication/archive/calendar/2005-2006/pdf/2005-2006_en.pdf#page=732",
+          "events": [],
+          "manualVerified": false
+        },
+        {
+          "placeId": "XMTRN",
+          "atlasId": "xmtrn",
+          "name": "大学站 · 北面出口",
+          "map": 2015,
+          "done": null,
+          "difference": null,
+          "mapPage": "https://www.iso.cuhk.edu.hk/images/publication/archive/facts-and-figures/2015/html5/english/files/assets/common/downloads/facts_2020_en.pdf?uni=f5166642b54ab36998fd36219aaa3f15#page=43",
+          "events": [],
+          "manualVerified": false
+        },
+        {
+          "placeId": "XMTRW",
+          "atlasId": "xmtrw",
+          "name": "大学站 · 西面出口",
+          "map": 1977,
+          "done": null,
+          "difference": null,
+          "mapPage": "https://www.iso.cuhk.edu.hk/images/publication/archive/calendar/1977-1978/pdf/1977-1978_en.pdf#page=454",
+          "events": [],
+          "manualVerified": false
+        },
+        {
+          "placeId": "C28-OLD",
+          "atlasId": "old-bamboo",
+          "name": "竹苑",
+          "map": 1977,
+          "done": null,
+          "difference": null,
+          "mapPage": "https://www.iso.cuhk.edu.hk/images/publication/archive/calendar/1977-1978/pdf/1977-1978_en.pdf#page=455",
+          "events": [],
+          "manualVerified": false
+        },
+        {
+          "placeId": "C27-OLD",
+          "atlasId": "old-pine",
+          "name": "松苑",
+          "map": 1977,
+          "done": null,
+          "difference": null,
+          "mapPage": "https://www.iso.cuhk.edu.hk/images/publication/archive/calendar/1977-1978/pdf/1977-1978_en.pdf#page=455",
+          "events": [],
+          "manualVerified": false
+        },
+        {
+          "placeId": "C26-OLD",
+          "atlasId": "old-cypress",
+          "name": "柏苑",
+          "map": 1981,
+          "done": null,
+          "difference": null,
+          "mapPage": "https://www.iso.cuhk.edu.hk/images/publication/archive/calendar/1981-1982/pdf/1981-1982_en.pdf#page=573",
+          "events": [],
+          "manualVerified": false
+        }
+      ],
+      "onlyDone": [
+        {
+          "placeId": "V1",
+          "atlasId": "b113",
+          "name": "汉园",
+          "done": 1970,
+          "events": [
+            {
+              "year": 1970,
+              "type": "落成",
+              "url": "https://www.iso.cuhk.edu.hk/images/publication/archive/calendar/1972-1973/pdf/1972-1973_en.pdf",
+              "date": "1970-10",
+              "phase": null
+            }
+          ],
+          "manualVerified": false,
+          "publicUse": "history_only"
+        },
+        {
+          "placeId": "H4B",
+          "atlasId": "b141",
+          "name": "文物馆东翼",
+          "map": null,
+          "done": 1988,
+          "difference": null,
+          "mapPage": null,
+          "events": [
+            {
+              "year": 1988,
+              "type": "落成",
+              "url": "https://www02.iso.cuhk.edu.hk/images/publication/archive/bulletin/200601/pdf/bulletin_200601_tc.pdf#page=6",
+              "date": "1988-10",
+              "phase": null
+            }
+          ],
+          "manualVerified": false
+        },
+        {
+          "placeId": "C41A",
+          "atlasId": "b178",
+          "name": "梁凤仪楼",
+          "map": null,
+          "done": 2022,
+          "difference": null,
+          "mapPage": null,
+          "events": [
+            {
+              "year": 2022,
+              "type": "重建／啟用",
+              "url": "https://www.ccc.cuhk.edu.hk/en/content.php?wid=1285",
+              "date": "2022",
+              "phase": null
+            },
+            {
+              "year": 2022,
+              "type": "落成",
+              "url": "https://www.ccc.cuhk.edu.hk/tc/timeline.php",
+              "date": "2022",
+              "phase": null
+            }
+          ],
+          "manualVerified": false
+        },
+        {
+          "placeId": "C41B",
+          "atlasId": "b179",
+          "name": "龚约翰学生中心",
+          "map": null,
+          "done": 2022,
+          "difference": null,
+          "mapPage": null,
+          "events": [
+            {
+              "year": 2022,
+              "type": "重建／啟用",
+              "url": "https://www.ccc.cuhk.edu.hk/en/content.php?wid=1285",
+              "date": "2022",
+              "phase": null
+            },
+            {
+              "year": 2022,
+              "type": "落成",
+              "url": "https://www.ccc.cuhk.edu.hk/tc/timeline.php",
+              "date": "2022",
+              "phase": null
+            }
+          ],
+          "manualVerified": false
+        },
+        {
+          "placeId": "N12",
+          "atlasId": "b180",
+          "name": "梅云堂",
+          "map": null,
+          "done": 2022,
+          "difference": null,
+          "mapPage": null,
+          "events": [
+            {
+              "year": 2022,
+              "type": "落成",
+              "url": "https://www.cdo.cuhk.edu.hk/portfolio/student-hostel-at-new-asia-college/",
+              "date": "2022",
+              "phase": null
+            }
+          ],
+          "manualVerified": false
+        },
+        {
+          "placeId": "S7",
+          "atlasId": "cS7",
+          "name": "逸华楼",
+          "map": null,
+          "done": 2026,
+          "difference": null,
+          "mapPage": null,
+          "events": [
+            {
+              "year": 2026,
+              "type": "落成",
+              "url": "https://www.shaw.cuhk.edu.hk/zh/content/introduction",
+              "date": "2026",
+              "phase": "done"
+            },
+            {
+              "year": 2026,
+              "type": "已開放",
+              "url": "https://www.shaw.cuhk.edu.hk/en/node/4186",
+              "date": "2026",
+              "phase": null
+            }
+          ],
+          "manualVerified": false
+        }
+      ],
+      "neither": [
+        {
+          "placeId": "H5",
+          "atlasId": "b10",
+          "name": "文物馆新翼 · 罗桂祥阁",
+          "map": null,
+          "done": null,
+          "difference": null,
+          "mapPage": null,
+          "events": [],
+          "manualVerified": false
+        },
+        {
+          "placeId": "H31",
+          "atlasId": "b138",
+          "name": "贮物库",
+          "map": null,
+          "done": null,
+          "difference": null,
+          "mapPage": null,
+          "events": [],
+          "manualVerified": false
+        },
+        {
+          "placeId": "H46",
+          "atlasId": "b142",
+          "name": "物业管理处总部",
+          "map": null,
+          "done": null,
+          "difference": null,
+          "mapPage": null,
+          "events": [],
+          "manualVerified": false
+        },
+        {
+          "placeId": "E10",
+          "atlasId": "b177",
+          "name": "香港中文大学医院",
+          "map": null,
+          "done": null,
+          "difference": null,
+          "mapPage": null,
+          "events": [],
+          "manualVerified": false
+        },
+        {
+          "placeId": "H8A",
+          "atlasId": "cH8A",
+          "name": "后备发电机",
+          "map": null,
+          "done": null,
+          "difference": null,
+          "mapPage": null,
+          "events": [],
+          "manualVerified": false
+        },
+        {
+          "placeId": "H31A",
+          "atlasId": "cH31A",
+          "name": "NEW OFFICE BUILDING",
+          "map": null,
+          "done": null,
+          "difference": null,
+          "mapPage": null,
+          "events": [],
+          "manualVerified": false
+        },
+        {
+          "placeId": "H31B",
+          "atlasId": "cH31B",
+          "name": "EBUS SHELTER",
+          "map": null,
+          "done": null,
+          "difference": null,
+          "mapPage": null,
+          "events": [],
+          "manualVerified": false
+        },
+        {
+          "placeId": "E5B",
+          "atlasId": "cE5B",
+          "name": "废物处理处",
+          "map": null,
+          "done": null,
+          "difference": null,
+          "mapPage": null,
+          "events": [],
+          "manualVerified": false
+        },
+        {
+          "placeId": "E6",
+          "atlasId": "cE6",
+          "name": "车辆维修站",
+          "map": null,
+          "done": null,
+          "difference": null,
+          "mapPage": null,
+          "events": [],
+          "manualVerified": false
+        },
+        {
+          "placeId": "E7",
+          "atlasId": "cE7",
+          "name": "垃圾收集站",
+          "map": null,
+          "done": null,
+          "difference": null,
+          "mapPage": null,
+          "events": [],
+          "manualVerified": false
+        },
+        {
+          "placeId": "A5",
+          "atlasId": "cA5",
+          "name": "教学科研综合大楼（兴建中）",
+          "map": null,
+          "done": null,
+          "difference": null,
+          "mapPage": null,
+          "events": [],
+          "manualVerified": false
+        },
+        {
+          "placeId": "A9",
+          "atlasId": "cA9",
+          "name": "综合科研实验大楼（第2座）（兴建中）",
+          "map": null,
+          "done": null,
+          "difference": null,
+          "mapPage": null,
+          "events": [],
+          "manualVerified": false
+        },
+        {
+          "placeId": "C13A",
+          "atlasId": "cC13A",
+          "name": "后备发电机",
+          "map": null,
+          "done": null,
+          "difference": null,
+          "mapPage": null,
+          "events": [],
+          "manualVerified": false
+        },
+        {
+          "placeId": "C29A",
+          "atlasId": "cC29A",
+          "name": "ENTRANCE PIAZZA OUTSIDE MTR UNIVERSITY STATION",
+          "map": null,
+          "done": null,
+          "difference": null,
+          "mapPage": null,
+          "events": [],
+          "manualVerified": false
+        },
+        {
+          "placeId": "C33",
+          "atlasId": "cC33",
+          "name": "学生宿舍（兴建中）",
+          "map": null,
+          "done": null,
+          "difference": null,
+          "mapPage": null,
+          "events": [],
+          "manualVerified": false
+        },
+        {
+          "placeId": "O1",
+          "atlasId": "cO1",
+          "name": "危险品贮存库",
+          "map": null,
+          "done": null,
+          "difference": null,
+          "mapPage": null,
+          "events": [],
+          "manualVerified": false
+        },
+        {
+          "placeId": "O2",
+          "atlasId": "cO2",
+          "name": "危险品贮存库（压缩气体）",
+          "map": null,
+          "done": null,
+          "difference": null,
+          "mapPage": null,
+          "events": [],
+          "manualVerified": false
+        },
+        {
+          "placeId": "O3",
+          "atlasId": "cO3",
+          "name": "EMO COMPOUND (C.I.P.)",
+          "map": null,
+          "done": null,
+          "difference": null,
+          "mapPage": null,
+          "events": [],
+          "manualVerified": false
+        },
+        {
+          "placeId": "U9",
+          "atlasId": "cU9",
+          "name": "蔡继有宿舍",
+          "map": null,
+          "done": null,
+          "difference": null,
+          "mapPage": null,
+          "events": [],
+          "manualVerified": false
+        },
+        {
+          "placeId": "YS4",
+          "atlasId": "cYS4",
+          "name": "伍宜孙书院学生宿舍（兴建中）",
+          "map": null,
+          "done": null,
+          "difference": null,
+          "mapPage": null,
+          "events": [],
+          "manualVerified": false
+        },
+        {
+          "placeId": "XPGH",
+          "atlasId": "xpgh",
+          "name": "第39区研究生宿舍工程",
+          "map": null,
+          "done": null,
+          "difference": null,
+          "mapPage": null,
+          "events": [],
+          "manualVerified": false
+        },
+        {
+          "placeId": "XENG",
+          "atlasId": "xeng",
+          "name": "中央校园新工程学大楼项目",
+          "map": null,
+          "done": null,
+          "difference": null,
+          "mapPage": null,
+          "events": [],
+          "manualVerified": false
+        }
+      ]
+    },
+    "denominator": 71
+  },
+  "publicShortNotes": {
+    "V1": {
+      "title": "汉园：大学住宅的历史",
+      "body": "中大校刊记载汉园于1970年落成，作为大学校长住宅。此记录服务于大学发展史的阅读。",
+      "note": "仅供历史阅读。不公开定位、不提供普通步行导航。非公开住宅不能作为公众通行目的地。",
+      "refs": [
+        "han1970",
+        "publicAccess"
+      ]
+    },
+    "XALUM": {
+      "title": "普通校友园：四十周年与校友支持",
+      "body": "2003年开辟的校友园，位于中央校区大学泳池西侧。",
+      "note": "与2013年东校区金禧校友园不同。现有路网未接驳，实际公共入口及步行连接尚待实测。",
+      "refs": [
+        "alumni03",
+        "gardens17"
+      ]
+    },
+    "E12": {
+      "title": "金禧校友园：金禧纪念",
+      "body": "2013年金禧校庆设园，校友导览确认其在东校区，CDO编号E12。",
+      "note": "与普通校友园及金禧承泽园不是同一地点。当前只提供档案阅读，入口通行待核。",
+      "refs": [
+        "gardens17",
+        "cdoCodes"
+      ]
+    },
+    "H8B": {
+      "title": "金禧承泽园：校友关爱自然径",
+      "body": "金禧校庆时设立的承泽园是校友关爱自然径的起点，CDO编号H8b。",
+      "note": "不与普通校友园或金禧校友园合并。当前只提供档案阅读。",
+      "refs": [
+        "gardens17",
+        "cdoCodes"
+      ]
+    },
+    "H2A": {
+      "title": "名字比会堂晚来一步",
+      "body": "大学行政楼的会议厅于 1971 年开幕。捐建人关祖尧爵士去世后，校方把会议厅改名纪念他。沿途读到的今天这个名字，未必会出现在最初的图纸上。",
+      "note": "会堂开幕有据，改名确日、独立竣工和翻修时间待核。会议厅与行政楼分别建档。",
+      "refs": [
+        "hall71",
+        "hall92"
+      ]
+    },
+    "H2": {
+      "title": "办公室从哪里迁来？",
+      "body": "行政楼在 1970 年 4 月开工，1971 年 9 月落成。此前，校本部曾借用范克廉楼办公。两处校舍的历史，在办公室的迁移中接了起来。",
+      "note": "工程表可查，首次办公和分批迁入的准确日期仍待核。",
+      "refs": [
+        "cal72",
+        "cal71"
+      ]
+    }
+  },
+  "publicReferences": {
+    "han1970": [
+      "汉园史料",
+      "中大通讯 · 2013",
+      "https://www.iso.cuhk.edu.hk/chinese/publications/cuhk-newsletter/article.aspx?articleid=55912"
+    ],
+    "publicAccess": [
+      "校园公众访问守则",
+      "中大 · 2026-12-28 核对",
+      "https://www.cuhk.edu.hk/en/university/visitors.html"
+    ],
+    "alumni03": [
+      "校友园揭幕",
+      "中大通讯 · 2003，第2页",
+      "https://www.iso.cuhk.edu.hk/images/publication/archive/newsletter/232/pdf/NSL232_full.pdf#page=2"
+    ],
+    "gardens17": [
+      "校友园、金禧校友园和金禧承泽园",
+      "中大校友 · 2017",
+      "https://www.alumni.cuhk.edu.hk/magazine/201703/txt/feature2.html"
+    ],
+    "cdoCodes": [
+      "楼宇目录",
+      "校园发展处 · 2026-12-28 核对",
+      "https://www.cuhk.edu.hk/cdo/bldgdir.htm"
+    ],
+    "hall71": [
+      "祖堯堂（1971與2012）",
+      "《中大通讯》第 410 期 · 2012",
+      "https://www.iso.cuhk.edu.hk/chinese/publications/newsletter/article.aspx?articleid=55424"
+    ],
+    "hall92": [
+      "行政大楼会议厅的名字",
+      "《中大通讯》1992-09 · 第 5 页",
+      "https://www.iso.cuhk.edu.hk/images/publication/archive/newsletter/034/pdf/NSL034_tc.pdf#page=5"
+    ],
+    "cal72": [
+      "大学校历 1972–73",
+      "工程表 · PDF 104 附近",
+      "https://www.iso.cuhk.edu.hk/images/publication/archive/calendar/1972-1973/pdf/1972-1973_en.pdf#page=104"
+    ],
+    "cal71": [
+      "大学校历 1971–72",
+      "工程回顾 · PDF 102",
+      "https://www.iso.cuhk.edu.hk/images/publication/archive/calendar/1971-1972/pdf/1971-1972_en.pdf#page=102"
+    ]
+  }
+}

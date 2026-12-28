@@ -1,0 +1,55 @@
+.identity{color:inherit;text-decoration:none}.identity span{letter-spacing:1px;font-size:12px;color:var(--pine)}
+#extra,#record{width:min(92vw,520px);padding:0 22px 20px}
+#extra h3,#record h3{margin:17px 0 8px}#extra p,#record p{font-size:14px;color:var(--ink);margin:10px 0;line-height:1.8}
+#extra label{display:block;margin:10px 0}#extra input{display:block;width:100%;margin:5px 0}#extra output{color:var(--pine);font-weight:600}
+#recordBody a,#readCard a{font-size:12px;color:#13584c;line-height:1.7;text-underline-offset:3px}
+#recordBody a.fullRecord{display:block;margin-top:20px;padding:12px 0;font-weight:650;font-size:15px;border-top:1px solid var(--line)}
+#reader{grid-column:3;grid-row:1/3;display:flex;flex-direction:column;min-height:0;overflow:auto;background:#f8f6ee;border-left:1px solid #c9d0c3;padding:20px 16px;scrollbar-width:thin}
+#reader .heading{flex:none}#reader h2,#readCard h3{font-family:"Songti SC","STSong",serif;font-size:23px;color:#163f37}
+#reader button{font-size:13px}
+#reader small,#readHint,#readPosition,#readCard .locator{color:#586e65;font:12px/1.65 system-ui}
+#reader .heading small{margin-left:3px;white-space:nowrap}
+#readHint{padding:10px 0 12px;border-bottom:1px solid #5e7561}
+#readPosition{padding-top:12px;color:#935232;font-weight:600}
+#readCard:empty,#readPosition:empty{display:none}
+#readCard{padding:13px 0 7px;line-height:1.75}
+#readCard small{color:#99452a}
+#readCard h3{margin:3px 0 7px;line-height:1.35}
+#readCard p{margin:5px 0 8px;font-size:14px}
+#readCard .locator{margin-top:8px}
+#moreRead{background:#175446;color:#fff;padding:8px 10px;border:0;flex:none}
+#readList{margin-top:15px;overflow:auto;min-height:145px;scrollbar-width:thin;border-top:1px solid #c9d0c3}
+#readList button{padding:11px 6px;display:flex;align-items:center;gap:8px;width:100%;border-radius:0;border:0;border-bottom:1px solid #d6ddcf;background:transparent;text-align:left;color:#193e33}
+#readList i{font:600 12px Georgia;color:#a03c23}
+#readList b{font:500 12px system-ui;margin-left:auto;white-space:nowrap}
+#readList small{display:block;font-size:11px}
+#readList button[aria-pressed=true]{background:#e2ebdf;font-weight:700;box-shadow:inset 3px 0 #a03c23}
+#readList button:hover{background:#e8eae1}
+#readTrigger[aria-pressed=true]{background:#9b4127}
+nav button{padding-inline:clamp(8px,1.25vw,18px)}
+@media(min-width:1141px){
+ .reading main{grid-template-columns:clamp(334px,26vw,380px) minmax(0,1fr) clamp(285px,23.5vw,370px)}
+ .reading .transport{flex-wrap:wrap}.reading #telemetry{width:100%;order:1;text-align:left;font-size:11px}.reading #reset{margin-left:auto}
+}
+@media(min-width:861px) and (max-width:1140px){
+ .reading main{grid-template-columns:340px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) minmax(225px,30vh)}
+ .reading aside{grid-row:2/4}.reading .mainview{grid-column:2;grid-row:1/3}
+ .reading #reader{grid-row:3;grid-column:2;display:grid;grid-template-columns:1fr 210px;grid-template-rows:auto auto auto auto auto;align-content:start;padding:10px 14px;column-gap:12px;border-top:1px solid var(--line)}
+ #readList{grid-column:2;grid-row:1/6;max-height:28vh;margin:0}
+ #readCard{grid-column:1}#readPosition,#readHint,#moreRead,#reader .heading{grid-column:1}#readPosition,#readHint,#readCard{padding-block:4px}
+ .reading{min-height:865px}
+}
+@media(max-width:860px){
+ .identity span{font-size:10px}#reader{border-bottom:1px solid var(--line);padding:12px 16px 18px;overflow:visible}
+ #readList{display:flex;order:0;min-height:0;max-height:100px;margin-top:10px}
+ #readList button{flex:none;width:auto;gap:9px;padding:9px}
+ #readList b{font-size:11px}
+ #readTrigger{padding-inline:5px}#readPosition{padding-top:8px}#readCard{padding-top:6px}
+ #reader h2,#readCard h3{font-size:20px}
+ .reading #viewport{height:clamp(295px,38dvh,435px)}
+}
+@media(max-width:385px){nav button{padding-inline:3px;font-size:12px}}
+
+@media(max-width:860px){#readList{order:-1}#reader .heading{order:-4}#readHint{order:-3}#readPosition{order:-2}}
+
+#reader[hidden]{display:none!important}#readTrigger[aria-pressed=true]{color:#fff}@media(max-width:860px){nav button{white-space:nowrap;padding-inline:4px;font-size:13px}}

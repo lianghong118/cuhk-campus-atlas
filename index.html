@@ -92,6 +92,29 @@ html.terrain-frame, .terrain-frame body, .terrain-frame main, .terrain-frame .at
 </style>
 <link rel="stylesheet" href="atlas-experience.css?v=1213-versions2">
 <link rel="stylesheet" href="atlas-desk.css?v=1214b">
+<style id="dapo-public-css">
+/* Native masthead stays intact. The two cross-app links use the same tab. */
+#dapo-walk-links {display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:0 0 11px;font:600 13px/1.35 var(--sans);letter-spacing:normal}
+#dapo-walk-links a {display:inline-flex;align-items:center;justify-content:center;border:1px solid #22513e;color:#22513e;text-decoration:none;padding:7px 14px;min-height:36px;border-radius:7px;background:#fffdf4}
+#dapo-walk-links #dapo-triview {background:#214839;color:#fff}
+#dapo-walk-links a:hover,#dapo-walk-links a:focus-visible,#dapo-route-warning a:focus-visible{text-decoration:underline;text-underline-offset:3px}
+#dapo-info {font-size:12px;font-weight:500;color:#635336;margin-left:3px}
+#dapo-route-warning {background:#fff3d9;border-left:3px solid #b35819;color:#6b3212;margin:8px 0;padding:8px 10px;font:500 13px/1.48 var(--sans);overflow-wrap:anywhere}
+#dapo-route-warning > :not([hidden]) {display:block}
+#dapo-route-warning a {color:#194b39;padding:4px 0;text-decoration:underline;text-underline-offset:3px;font-weight:700}
+#dapo-route-hint {font-size:12px}
+#dapo-map-warning,#dapo-key-warning,#dapo-rehearsal-warning {display:none;pointer-events:none;max-width:100%;font:700 12px/1.35 var(--sans);letter-spacing:normal;color:#78350e;background:#ffefc8;border-radius:4px;padding:2px 6px;overflow-wrap:anywhere}
+#map.walk-mode #dapo-key-warning,#map.rehearsing #dapo-rehearsal-warning {display:table;margin-bottom:4px}
+.atlas.map-only #map.walk-mode:not(.rehearsing,.flying) #dapo-map-warning {display:block;position:absolute;left:12px;bottom:12px;z-index:3;max-width:calc(100% - 86px)}
+@media(max-width:640px){
+ #dapo-walk-links {display:grid;grid-template-columns:1fr 1fr;gap:5px;padding-bottom:8px}
+ #dapo-walk-links a {min-height:40px;padding:6px 4px;text-align:center;font-size:13px}
+ #dapo-info {grid-column:1/-1;margin:0;text-align:center;font-size:11px}
+ #map #dapo-key-warning,#map #dapo-rehearsal-warning {font-size:11px;padding:1px 4px}
+}
+
+@media(max-width:640px){#dapo-walk-links{grid-template-columns:1.25fr 1fr 1fr}#dapo-walk-links a{line-height:1.3;white-space:normal;justify-content:center}}
+</style>
 </head>
 <body>
 <header>
@@ -1367,6 +1390,109 @@ for(const button of languageButtons)button.addEventListener('click',()=>{
 });
 </script>
 <script src="stream/walk.js?v=93cdb8c10515" data-sources="engineering-link.js walk-geometry.js walk-network.js drawn-network.js walk-for-green.js place-aliases.js yasumoto-passage.js walk-planner.js walk-search.js walk-guidance.js route-playback.js atmosphere.js fly-mode.js"></script>
+<script id="dapo-public-routes">
+// CUHK Campus Atlas 21B, classic script. Load after stream/walk.js, BEFORE processing initial URL.
+;(()=>{
+  'use strict';
+  if(document.getElementById('dapo-walk-links'))return;
+  const deny=new Set(["H17A","H17B","H18","H19","C5","C15","C16","C17","C20","C21","C22","C23","C24","C25","C29","C30","C31","C32","C33","C34A","C34B","N5","N7","N8","N9","N12","U5","U6","U7","U8","U9","U11","S1","S2","S6","S7","S8","IH1","IH2","IH3","IH4","IH5","PGH1","PGH2","PGH3","PGH4","PGH5","PGH6","V1","R3","R4","R10","R11","R12","R13","R14","R15","R16","R17","MC2","SH1","SH2","CW2","YS1","YS2","YS4","WS1","WS2","XPGH","H17","H20A","CW1","CW3","N6","S4","MC1"]);
+  const ids=new Map([["building/b1",["H1","H1",null,1678]],["building/b3",["H2","H2",null,1257]],["building/b4",["H2A","H2A",null,1265]],["building/b5",["H3","H3",null,null]],["building/b6",["H3A","H3A",null,null]],["building/b7",["H4-b7","H4",null,null]],["building/b8",["H4-b8","H4",null,null]],["building/b10",["H5","H5",null,null]],["building/b11",["H6","H6",null,null]],["building/b12",["H7","H7",null,null]],["building/b13",["H8","H8",null,null]],["building/b14",["H9","H9",null,null]],["building/b15",["H10","H10",null,null]],["building/b16",["H10A","H10A",null,null]],["building/b17",["H11","H11",null,1228]],["building/b18",["H11A","H11A",null,null]],["building/b19",["H12","H12",null,null]],["building/b20",["H15","H15",null,null]],["building/b21",["H15A","H15A",null,null]],["building/b22",["H16","H16",null,null]],["building/b30",["H21","H21",null,null]],["building/b31",["H22","H22",null,1270]],["building/b32",["H23A","H23A","LG1/F",2454]],["door/Lx5xrd-2454",["door-2454","H23A","LG1/F",2454]],["door/Lx5xrd-2456",["door-2456","H23A","G/F",2456]],["building/b33",["H24","H24","LG1/F",2450]],["door/Lrxgvn-2450",["door-2450","H24","LG1/F",2450]],["door/Lrxgvn-2452",["door-2452","H24","R/F",2452]],["building/b34",["H25","H25",null,1965]],["building/b35",["H26","H26",null,1694]],["building/b36",["H27","H27",null,544]],["building/b37",["H28","H28",null,550]],["building/b38",["H29","H29",null,null]],["building/b39",["H30","H30","G/F",2465]],["door/L10dv6a-2465",["door-2465","H30","G/F",2465]],["door/L10dv6a-2467",["door-2467","H30","7/F",2467]],["building/b40",["H32","H32","G/F",2444]],["door/Lm1znh-2444",["door-2444","H32","G/F",2444]],["door/Lm1znh-2446",["door-2446","H32","4/F",2446]],["door/Lm1znh-2448",["door-2448","H32","9/F",2448]],["building/b41",["H33","H33",null,null]],["building/b42",["H34","H34",null,null]],["building/b43",["H40","H40",null,null]],["building/b44",["C1","C1",null,null]],["building/b45",["C1A","C1A",null,null]],["building/b46",["C2","C2",null,null]],["building/b47",["C3","C3",null,2051]],["building/b48",["C3A","C3A",null,null]],["building/b49",["C3B","C3B",null,null]],["building/b50",["C3C","C3C",null,null]],["building/b51",["C3D","C3D",null,null]],["building/b52",["C4","C4",null,null]],["building/b54",["C6","C6",null,93]],["building/b55",["C8","C8",null,null]],["building/b56",["C9","C9",null,null]],["building/b57",["C10","C10",null,null]],["building/b58",["C11","C11",null,138]],["building/b59",["C12","C12",null,null]],["building/b60",["C13","C13",null,null]],["building/b61",["C14","C14",null,38]],["building/b82",["N1","N1",null,null]],["building/b83",["N2","N2",null,null]],["building/b84",["N3","N3",null,1521]],["building/b85",["N4","N4",null,1542]],["building/b91",["U1","U1",null,null]],["building/b92",["U2","U2",null,null]],["building/b93",["U3","U3",null,null]],["building/b94",["U4","U4",null,null]],["building/b102",["S3","S3",null,597]],["building/b104",["S5","S5",null,null]],["building/b126",["E1","E1",null,null]],["building/b127",["E2","E2",null,null]],["building/b128",["E3","E3",null,964]],["building/b129",["E4","E4",null,2160]],["building/b130",["E5","E5",null,2091]],["building/b131",["E5A","E5A",null,2080]],["building/b133",["H21A","H21A",null,null]],["building/b134",["U11A","U11A",null,1779]],["building/b135",["E8","E8",null,null]],["building/b136",["E9","E9",null,null]],["building/b138",["H31","H31",null,2113]],["building/b139",["H23","H23",null,1269]],["building/b140",["H4A","H4A",null,null]],["building/b141",["H4B","H4B",null,1135]],["building/b142",["H46","H46",null,null]],["building/b145",["C38","C38","G/F",2436]],["door/Llk98o-2436",["door-2436","C38","G/F",2436]],["door/Llk98o-2438",["door-2438","C38","4/F",2438]],["building/b147",["C5A","C5A",null,null]],["building/b149",["E13","E13",null,2155]],["building/b151",["H40A","H40A",null,null]],["building/b152",["A8","A8",null,null]],["building/b153",["C39A","C39A",null,1024]],["building/b154",["C39B","C39B",null,null]],["building/b155",["C39C","C39C",null,null]],["building/b161",["S4A","S4A",null,601]],["building/b168",["YS3","YS3",null,1896]],["building/b171",["H3B","H3B",null,null]],["building/b177",["E10","E10",null,null]],["building/b178",["C41A","C41A",null,null]],["building/b179",["C41B","C41B","LG5/F",2440]],["door/Llnw2c-2440",["door-2440","C41B","LG5/F",2440]],["door/Llnw2c-2442",["door-2442","C41B","LG1/F",2442]],["building/cH1A",["H1A","H1A",null,2235]],["building/cH8B",["H8B","H8B",null,null]],["building/cE12",["E12","E12",null,2268]],["building/cC29A",["C29A","C29A",null,null]],["building/cN7A",["N7A","N7A",null,null]],["building/xkao",["XKAO","XKAO",null,null]],["building/xmal",["XMAL","XMAL",null,null]],["building/xsport",["XSPORT","XSPORT",null,2308]],["building/xherb",["XHERB","XHERB",null,null]],["building/xucwt",["XUCWT","XUCWT",null,null]],["building/xnawt",["XNAWT","XNAWT",null,1539]],["building/xlake",["XLAKE","XLAKE",null,null]],["building/xmtrn",["XMTRN","XMTRN",null,null]],["building/xmtrw",["XMTRW","XMTRW",null,null]],["reader/reader-1",["reader-1","C39A",null,167]],["reader/reader-2",["reader-2","C3B",null,null]],["reader/reader-3",["reader-3","C38",null,965]],["reader/reader-4",["reader-4","H25",null,1965]],["reader/reader-5",["reader-5","H30",null,1414]],["reader/reader-8",["reader-8","H16",null,null]],["reader/reader-9",["reader-9","YS3",null,null]],["reader/reader-10",["reader-10","H5",null,null]],["link/lee-lift",["lee-lift","H23A",null,1269]],["link/united-road",["united-road","XUCWT",null,1730]],["link/erb-9f",["erb-9f","H32","9/F",1967]],["link/shb-5f",["shb-5f","H25","5/F",1965]],["bridge/bridge-eng-0",["bridge-eng-0","H25","5/F",1966]],["bridge/bridge-eng-1",["bridge-eng-1","H32","9/F",1967]],["bridge/bridge-chung-0",["bridge-chung-0","H24",null,1963]],["bridge/bridge-chung-1",["bridge-chung-1","H25",null,1964]],["bridge/bridge-shaw-0",["bridge-shaw-0","H24","R/F",1969]],["bridge/bridge-shaw-1",["bridge-shaw-1","H24",null,1968]],["bridge/bridge-lee-1",["bridge-lee-1","H23A",null,2459]],["bridge/bridge-fok-0",["bridge-fok-0","H40A",null,2034]],["bridge/bridge-fok-1",["bridge-fok-1","H40A","156.3 mPD",2029]],["bridge/bridge-kao-0",["bridge-kao-0","XKAO",null,2353]],["bridge/bridge-kao-1",["bridge-kao-1","XMAL",null,2356]],["bridge/bridge-shawScience-0",["bridge-shawScience-0","XMAL",null,2357]],["bridge/bridge-shawScience-1",["bridge-shawScience-1","H34",null,2360]],["bridge/bridge-tang-0",["bridge-tang-0","C12",null,2362]],["bridge/bridge-tang-1",["bridge-tang-1","C38",null,2367]],["bridge/bridge-pond-0",["bridge-pond-0","C11",null,2408]],["bridge/bridge-pond-1",["bridge-pond-1","C11",null,2409]],["bridge/bridge-hall-0",["bridge-hall-0","C14",null,2416]],["bridge/bridge-hall-1",["bridge-hall-1","C13",null,2419]],["path/fok-low",["fok-low","H40A",null,2028]],["path/garden-path",["garden-path","XALUM",null,2250]],["path/pool-west",["pool-west","XALUM",null,2246]]]);
+  const restricted=p=>!!p&&[p.code,p.b?.code,p.port?.code,p.reader?.code,p.link?.code,p.path?.code,p.crossing?.code,p.example,p.point?.code,p.snap?.point?.code].some(c=>deny.has(c));
+  const trim=(arr,predicate)=>{for(let i=arr.length-1;i>=0;i--)if(predicate(arr[i]))arr.splice(i,1)};
+  // Keep the original map and all public route tools. Filter the destination menus,
+  // path snapping and matching restricted arcs before evaluating old deep links.
+  const blocked=[[760,1,761,"walk"],[761,0,760,"walk"],[761,1,762,"walk"],[761,2,2469,"walk"],[762,0,761,"walk"],[1304,0,1305,"walk"],[1304,1,2461,"walk"],[1305,0,1304,"walk"],[1777,0,1975,"walk"],[1778,0,1975,"walk"],[1824,0,1975,"bridge"],[1824,1,2471,"walk"],[1945,0,1972,"bridge"],[1945,1,2463,"walk"],[1972,0,1945,"bridge"],[1972,1,1973,"stairs"],[1973,0,1972,"stairs"],[1975,0,1777,"walk"],[1975,1,1778,"walk"],[1975,2,1824,"bridge"],[2334,1,2335,"walk"],[2335,0,2334,"walk"],[2335,1,2336,"bridge"],[2336,0,2335,"bridge"],[2336,1,2337,"bridge"],[2337,0,2336,"bridge"],[2337,1,2338,"bridge"],[2338,0,2337,"bridge"],[2380,1,2381,"bridge"],[2381,0,2380,"bridge"],[2381,1,2382,"bridge"],[2382,0,2381,"bridge"],[2382,1,2383,"bridge"],[2383,0,2382,"bridge"],[2383,1,2384,"bridge"],[2384,0,2383,"bridge"],[2460,0,2461,"walk"],[2460,1,2462,"lift"],[2461,0,2460,"walk"],[2461,1,1304,"walk"],[2462,0,2463,"walk"],[2462,1,2460,"lift"],[2463,0,2462,"walk"],[2463,1,1945,"walk"],[2468,0,2469,"walk"],[2468,1,2470,"lift"],[2469,0,2468,"walk"],[2469,1,761,"walk"],[2470,0,2471,"walk"],[2470,1,2468,"lift"],[2471,0,2470,"walk"],[2471,1,1824,"walk"]];
+  const exact=netMode==='proposed'&&drawnNetwork.sha256==='a46b285ee2759e0e'&&adjacency.length===2472&&
+    blocked.every(([a,k,b,kind])=>adjacency[a]?.[k]?.to===b&&adjacency[a][k].kind===kind);
+  const prohibited=(a,b)=>deny.has(netPoints[a]?.code)||deny.has(netPoints[b]?.code)||
+    (exact&&blocked.some(([u,,v])=>a===u&&b===v));
+  adjacency.forEach((row,i)=>trim(row,e=>prohibited(i,e.to)));
+  trim(links,e=>prohibited(e.a,e.b)||prohibited(e.b,e.a));
+  networkComponents=componentSizes=null;
+  // Building histories and the source inventories stay intact.
+  for(const arr of [plannerPlaces,linkPlaces,bridgePlaces,pathPlaces])trim(arr,restricted);
+  const deniedReaders=new Set(walkForGreen.readers.filter(restricted).map(r=>r.n));
+  trim(walkForGreen.routes,r=>deniedReaders.has(r.from)||deniedReaders.has(r.to));
+  trim(walkForGreen.readers,restricted);
+  placeIndex=null;
+  listLanguage='';
+  const solve=computeTrip;
+  computeTrip=function(){
+    const hit=picks.some(restricted);
+    if(hit){
+      picks=picks.map(p=>restricted(p)?null:p);
+      pickSlot=picks[0]?1:0;
+      greenRoute=null;$('green-route').value='';
+      pickInputs.forEach((field,i)=>{if(!picks[i])field.value=''});
+    }
+    const result=solve.apply(this,arguments);
+    if(hit)$('pick-status').textContent=walkText('住宿及受限地點只供查閱，請另選公共地點。','住宿及受限地点仅供查阅，请另选公共地点。','Residential and restricted sites are for reading only. Choose a public place.');
+    return result;
+  };
+  if(terrainFrame)return;
+  // Preserve exact feature identity. Do not infer a door, deck or code from a nearby pixel.
+  function lookup(p){
+    if(!p||restricted(p)||p.example||netMode!=='proposed')return null;
+    let key,item;
+    if(p.port){item=p.port;key='door/'+item.id}
+    else if(p.crossing){item=p.crossing;key='bridge/'+item.id}
+    else if(p.path){item=p.path;key='path/'+item.id}
+    else if(p.reader){item=p.reader;key='reader/reader-'+item.n}
+    else if(p.link){item=p.link;key='link/'+item.id}
+    else if(p.b){item=p.b;key='building/'+item.id}
+    else return null;
+    const v=ids.get(key);
+    if(!v||v[1]!==item.code)return null;
+    if(p.port&&(p.port.estimated||v[2]!==p.port.floor||v[3]!==p.port.node||p.b?.code!==item.code))return null;
+    if(p.crossing&&(v[3]!==item.node||(v[2]||'')!==(item.floor||'')))return null;
+    if(p.path&&v[3]!==item.node)return null;
+    if(p.link&&((v[2]||'')!==(item.floor||'')||v[3]!==p.snap?.edge?.a))return null;
+    if(item===p.b&&v[2])return null;
+    return v[0];
+  }
+  const create=(tag,id)=>{const el=document.createElement(tag);el.id=id;return el};
+  const bar=create('nav','dapo-walk-links'),route=create('a','dapo-triview'),story=create('a','dapo-stories'),note=create('span','dapo-info');
+  route.href='walk/start.html';story.href='walk/';const pickup=create('a','dapo-pickup');pickup.href='walk/pickup/';bar.append(route,story,pickup,note);
+  document.querySelector('body > header').append(bar);
+  const box=create('div','dapo-route-warning'),msg=create('strong','dapo-route-status'),switcher=create('a','dapo-replan'),hint=create('span','dapo-route-hint');
+  box.append(msg,switcher,hint);
+  $('playback-panel').before(box);
+  const stamp=create('span','dapo-map-warning');
+  $('map').append(stamp);
+  const mapKey=create('span','dapo-key-warning');
+  document.querySelector('#map .map-key').prepend(mapKey);
+  function update(){
+    const warning=walkText('舊版圖示 · 通行未核實','旧版图示 · 通行未核实','Legacy route · Access unverified');
+    bar.setAttribute('aria-label',walkText('新版地圖與圖誌','新版地图与图志','New map and stories'));
+    route.textContent=walkText('三視圖尋路 →','三视图寻路 →','Three-view routes →');
+    pickup.textContent=walkText('崇基取書','崇基取书','Book pickup');story.textContent=walkText('讀山城 →','读山城 →','Campus stories →');
+    note.textContent=walkText('二維 · 白模 · 航拍　實際通行待核','二维 · 白模 · 航拍　实际通行待核','2D · 3D · Aerial · Access unverified');
+    msg.textContent=stamp.textContent=mapKey.textContent=warning;
+    const top=document.querySelector('#rehearsal .walk-top > div');
+    if(top){
+      const badge=$('dapo-rehearsal-warning')||create('span','dapo-rehearsal-warning');
+      if(!badge.parentNode)top.prepend(badge);
+      badge.textContent=warning;
+    }
+    const guide=$('green-guide').children[2];
+    if(guide)guide.textContent=walkText('綠色方格只顯示公共拍卡點，請留意現場門禁和讀卡機狀態。','绿色方格只显示公共拍卡点，请留意现场门禁和读卡机状态。','Green squares show public card readers only. Check access and reader status on site.');
+    const [from,to]=picks.map(lookup);
+    switcher.hidden=!(from&&to&&from!==to);
+    if(switcher.hidden)switcher.removeAttribute('href');
+    else switcher.href='walk/start.html?'+new URLSearchParams({from,to});
+    switcher.textContent=walkText('用相同起終點重新查詢 →','用相同起终点重新查询 →','Recheck these endpoints →');
+    hint.textContent=switcher.hidden&&picks.every(Boolean)?
+      walkText('未能對應這組起終點，請在三視圖另選公共地點。','未能对应这组起终点，请在三视图另选公共地点。','No exact match. Choose public places in the new map.'):
+      walkText('舊圖可含推定接駁。請核對台階、升降機和門禁。','旧图可含推定接驳。请核对台阶、升降机和门禁。','May include inferred links. Check stairs, lifts and entry restrictions.');
+  }
+  const refresh=refreshPlanner;
+  refreshPlanner=function(){const result=refresh.apply(this,arguments);update();return result};
+  new MutationObserver(update).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
+  document.addEventListener('DOMContentLoaded',update,{once:true});
+  update();
+})();
+
+</script>
 <script>
 // 季節時間面板與實景立面面板同在右上角：實景面板排在其下方（窄屏時實景面板在左側，不需調整）。
 (()=>{const panel=$('facade-panel'),atmo=document.querySelector('.atmosphere');if(!atmo)return;

@@ -1,0 +1,17 @@
+{
+  "name": "DAPO 21B · public navigation",
+  "schemaVersion": "1.0.0",
+  "revision": "bde962132fb4",
+  "graphRevision": "27ce6fa10593",
+  "reviewed": "2026-12-27",
+  "bundleSHA256": "9c704dcd2918e2482454c054be7c40ed4217249642dda52a630c85ead96f5a27",
+  "publicMetaSHA256": "99c12bea6ef86bda58c23cae6bf051cdb1373fba554ba7446343d292ab5a06d8",
+  "counts": {
+    "places": 157,
+    "stories": 198,
+    "enabled": 4850,
+    "held": 164
+  },
+  "passability": "unknown",
+  "fieldVerified": false
+}

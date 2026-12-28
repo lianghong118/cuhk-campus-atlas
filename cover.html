@@ -54,6 +54,11 @@ h1{font-size:clamp(43px,9.6vw,61px);line-height:1.1}.folio{display:none}
 .cta{padding:11px 17px}.brand small{font-size:9px}
 }
 @media(min-width:701px) and (max-height:550px){.message{padding:22px 0}.copy{padding-top:20px;padding-bottom:18px}.lead{margin:12px 0 16px}}
+a.pickup{display:inline-block;margin:8px 0 8px 14px;color:var(--ink);text-underline-offset:4px;font-size:14px;font-weight:650}
+#dapo-triview,#dapo-stories{border-top:2px solid var(--ink)}#dapo-triview small{color:#92441d;font-weight:650}
+.paths{margin-top:19px}.paths a{padding:9px 0}
+@media(min-width:701px){.message{padding:24px 0}.lead{margin:18px 0 20px}}
+@media(max-width:930px){a.pickup{font-size:13px;margin-left:9px}.paths{margin-bottom:12px}.paths a{padding:8px 0}}
 </style>
 </head>
 <body>
@@ -64,8 +69,11 @@ h1{font-size:clamp(43px,9.6vw,61px);line-height:1.1}.folio{display:none}
       <h1 id="headline"><span id="line1">明明就在對面，</span><em id="line2">怎麼走上去？</em></h1>
       <p class="lead" id="lead">下一堂課在山上。眼前是樓梯，旁邊有部升降機。要按幾樓，才接得上那條天橋？</p>
       <a href="./?atlas=1" class="cta"><span id="enter">探索校園</span><b aria-hidden="true">→</b></a>
+      <a class="pickup" href="walk/pickup/" id="dapo-pickup">崇基取書 ↗</a>
       <nav class="paths" aria-label="校園圖誌">
-        <a href="./?demo=station-library&amp;layer=2d&amp;start=1" id="walk-demo">校園尋路<small>大學站至圖書館</small></a>
+        <a href="walk/start.html" id="dapo-triview">三視圖尋路<small>二維、白模、航拍 · 通行待核</small></a>
+        <a href="walk/" id="dapo-stories">讀山城<small>地圖、建築與沿途讀史</small></a>
+        <a href="./?demo=station-library&amp;layer=2d&amp;start=1" id="walk-demo">原版尋路<small>大學站至圖書館 · 通行待核</small></a>
         <a href="./?atlas=1&amp;layer=2d&amp;compare=1972,2026" id="history-demo">時光地圖<small>1972 與今天</small></a>
         <a href="./?atlas=1&amp;layer=2d&amp;catalogue=1" id="book-demo">建築圖誌<small>樓宇、年代與來源</small></a>
         <a href="./?atlas=1&amp;layer=3d&amp;camera=0" id="view3d">山城漫遊<small>Blender 三維校園</small></a>
@@ -85,12 +93,13 @@ const links=[...document.querySelectorAll('.paths a')];
 copy['zh-Hant']=ids.map(id=>document.getElementById(id).textContent);
 const labels={
  'zh-Hant':links.map(a=>[a.firstChild.data,a.lastChild.textContent]),
- 'zh-Hans':[['校园寻路','大学站至图书馆'],['时光地图','1972 与今天'],['建筑图志','楼宇、年代与来源'],['山城漫游','Blender 三维校园']],
- en:[['Find a route','Station to library'],['Time map','1972 and today'],['Buildings','History and sources'],['Campus tour','Explore in 3D']]
+ 'zh-Hans':[['三视图寻路','二维、白模、航拍 · 通行待核'],['读山城','地图、建筑与沿途读史'],['原版寻路','大学站至图书馆 · 通行待核'],['时光地图','1972 与今天'],['建筑图志','楼宇、年代与来源'],['山城漫游','Blender 三维校园']],
+ en:[['Three-view routes','2D, 3D, aerial · Access unverified'],['Campus stories','Read along the route'],['Original routes','Station to library · Access unverified'],['Time map','1972 and today'],['Buildings','History and sources'],['Campus tour','Explore in 3D']]
 };
 function render(lang){
  if(!Object.hasOwn(copy,lang))return;
  picker.value=lang;
+ document.getElementById('dapo-pickup').textContent=lang==='en'?'Book pickup ↗':lang==='zh-Hans'?'崇基取书 ↗':'崇基取書 ↗';
  document.documentElement.lang=lang;
  ids.forEach((id,i)=>document.getElementById(id).textContent=copy[lang][i]);
  document.title=copy[lang][1]+' '+copy[lang][2]+' · CUHK Campus Atlas';

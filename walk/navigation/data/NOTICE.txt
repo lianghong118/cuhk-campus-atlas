@@ -1,0 +1,6 @@
+© 香港特别行政区政府地政总署及有关机构。原数据及副本的知识产权归政府和有关机构所有。航拍数据来自 Open3Dhk 和 Common Spatial Data Infrastructure (CSDI) Portal，按各平台条款提供。© OpenStreetMap 贡献者，ODbL。
+3D Visualisation Map (Tile-based models) · 3D Pedestrian Network
+https://3d.map.gov.hk/mapviewer/app/download-api/
+https://portal.csdi.gov.hk/csdi-webpage/doc/TNC
+https://portal.csdi.gov.hk/csdi-webpage/metadata/landsd_rcd_1671677054006_62261/html
+https://www.openstreetmap.org/copyright

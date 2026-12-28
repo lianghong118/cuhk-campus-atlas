@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="zh-Hans"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>中大山城图志 · 三视图导航</title>
+<link rel="icon" href="data:,"><link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="reader.css"></head><body>
+<header>
+ <a id="backStory" class="identity" style="text-decoration:none;color:inherit" href="../index.html" aria-label="返回读山城"><svg width="40" height="40" viewBox="0 0 44 44" aria-hidden="true"><rect width="44" height="44" rx="12" fill="#134b43"/><path d="m6 28 11-17 6 10 4-7 11 16M10 33h24" fill="none" stroke="#f7e3a1" stroke-width="2.4" stroke-linejoin="round"/><path d="m18 30 5-8 5 8" fill="#fff"/></svg><div><h1>中大山城图志</h1><span>← 返回读山城</span></div></a>
+ <nav aria-label="地图视图"><button id="map">二维地图</button><button id="white">3D 白模</button><button id="aerial">3D 航拍</button><button id="readTrigger" aria-controls="reader" aria-pressed="false" disabled>沿途读史</button></nav>
+ <div class="tools"><label><input id="lite" type="checkbox"> 省资源</label><button id="info" title="查看路线与坐标数据">路线资料 <span>↗</span></button></div>
+</header>
+<main>
+ <section class="picker">
+  <div class="heading"><h2>路线核验</h2><small>仅图上计算 · 通行待核</small></div>
+  <div class="endpoints">
+   <label><span>起</span><select aria-label="起点" id="from"></select></label>
+   <label><span>终</span><select aria-label="终点" id="to"></select></label>
+   <button id="swap" aria-label="交换起点终点" title="交换方向并重算">⇅</button>
+  </div>
+  <div class="presets"><button id="mall">百万大道</button><button id="eng">工程楼跨层</button><button id="library">大学站到图书馆</button></div>
+  <div class="filters"><select id="example" aria-label="重点行程"><option value="">重点行程…</option></select>
+ <select id="mode" aria-label="筛选图边"><option value="base">排除可疑接驳</option><option value="noLift">避开升降机</option><option value="noStairs">避开已标及疑似楼梯</option><option value="corroborated">仅比对有依据的边</option></select></div>
+ <div id="review" aria-live="polite"></div><div id="notice"  role="alert" hidden></div>
+ </section>
+ <section class="mainview">
+  <div id="viewport">
+   <canvas id="gapMap" hidden aria-label="接驳待核位置示意图，未生成路线"></canvas><canvas id="mesh" aria-hidden="true"></canvas><canvas id="overlay" aria-label="路线地图。点击路线跳转进度，拖动三维地图旋转"></canvas>
+   <div id="status" role="status"><strong id="badge">准备地图</strong><span id="statusLine">读取路线和模型</span></div>
+   <div class="maptools"><button id="north" aria-label="恢复朝北"><span id="arrow">▲</span>N</button><button id="zoomIn" aria-label="放大">+</button><button id="zoomOut" aria-label="缩小">−</button><button id="fit">全程</button><button id="follow">跟随</button></div>
+   <div id="nearby" hidden aria-label="邻近图段"></div><div id="scale"></div>
+   <a class="credit" id="credit" href="../#method">© 香港政府地政总署 · Open3Dhk · CSDI Portal · © OpenStreetMap contributors</a>
+  </div>
+  <section id="playback">
+   <div class="now"><div><b id="instruction"></b> <span id="location"></span></div><strong id="metres"></strong></div>
+   <div class="scrub"><div id="strip"></div><input type="range" aria-label="路线进度" id="progress" min="0" max="10000" value="0"></div>
+   <div class="transport">
+    <button id="prev" title="上一段" aria-label="上一段">❮</button><button id="play">▶ 漫游</button><button id="next" title="下一段" aria-label="下一段">❯</button>
+    <select aria-label="演示速度" id="speed"><option value="1.4">1×</option><option value="5.6" selected>4×</option><option value="16.8">12×</option><option value="56">40×</option></select>
+    <div id="telemetry"></div><button id="reset" title="回到起点">↺ 重置</button>
+   </div>
+  </section>
+ </section>
+ <section id="reader" aria-label="沿途读史" hidden>
+  <div class="heading"><h2>沿途读史 <small id="readCount"></small></h2><button id="hideRead" aria-label="收起沿途读史">收起 ×</button></div>
+  <div id="readHint"></div>
+  <div id="readPosition"></div>
+  <article id="readCard"></article>
+  <button id="moreRead" hidden>查阅资料</button>
+  <div id="readList" aria-label="点击地点跳到相应进度"></div>
+ </section>
+ <aside>
+  <section class="summary">
+   <div class="metrics"><div><strong id="length">—</strong>平面距离</div><div><strong id="lifts">—</strong>升降机段</div><div><strong id="rate">—</strong>航拍候选</div></div>
+   <div class="rule" id="rule">航拍按三维路程估算，未配准地面全景。</div>
+  </section>
+  <div id="gapReasons" hidden></div><div class="stepsTitle"><h3 id="listTitle">逐段路线</h3><div><i></i>航拍 <i></i>白模</div></div>
+  <div id="steps" role="list" aria-label="逐段定位"></div>
+  <footer><div id="routeId"></div><span id="caution">门禁、升降机运行和现场通行未核实。</span><div class="jump"><a href="../../">原版校园地图</a><a href="../pickup/">崇基取书</a><a href="../#method">资料与版权</a></div></footer>
+ </aside>
+</main>
+<dialog id="record"><div class="heading"><h2 id="recordTitle"></h2><button id="hideRecord">回到路线 ×</button></div><div id="recordBody"></div></dialog>
+<dialog id="checks"><div class="heading"><h2>通行核验</h2><button id="exitChecks">关闭 ×</button></div><div id="checkBody"></div></dialog>
+<dialog id="details">
+ <div class="heading"><h2>路线与证据</h2><button id="close">关闭 ×</button></div>
+ <div id="detailBody"></div><button id="save">导出路线 JSON</button>
+</dialog>
+<script src="../v1/dapo.js"></script><script src="data/meta.js"></script><script src="policy.js"></script><script src="review.js"></script><script src="planner.js"></script><script src="route.js"></script><script src="view3d.js"></script><script src="map.js"></script><script src="reader.js"></script><script src="guard.js"></script>
+</body></html>

@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="description" content="崇基图书馆自助取书地点、阅览室开放时间查询、CU Link 与校园地图。">
+<title>崇基图书馆自助取书 · DAPO</title>
+<link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f2e9;color:#223c38;font:16px/1.7 system-ui,-apple-system,sans-serif}
+main{max-width:740px;margin:auto;padding:clamp(14px,4vw,30px)}header,nav,.links,footer{display:flex;align-items:center;flex-wrap:wrap;gap:8px 18px}
+header{justify-content:space-between;padding:0 0 16px}a{color:#165d53;text-underline-offset:.24em;text-decoration-thickness:1px}header a{text-decoration:none;font-weight:700}a:hover,button:hover{color:#9e3b26}
+a:focus-visible,button:focus-visible{outline:3px solid #c35d32;outline-offset:4px}
+nav{gap:2px}button{font:inherit;font-size:.9rem;padding:8px 10px;color:#274e46;border:none;background:none;cursor:pointer}button[aria-pressed=true]{background:#dfe7df;border-radius:6px;font-weight:bold}
+article{padding:clamp(18px,5vw,40px);background:#fffef9;border:1px solid #d8d9cc;border-top:4px solid #21574f;border-radius:6px}
+b{font-size:.85rem;letter-spacing:.05em;color:#9e3b26}h1{font:700 clamp(24px,5vw,38px)/1.3 Georgia,"Songti SC","STSong",serif;margin:10px 0 18px}
+p{margin:10px 0}.notice{margin:22px 0 16px;background:#fcf2df;border-left:4px solid #b36c26;padding:12px 16px;color:#6c3c1b}
+.links a{padding:8px 0}.button{display:inline-block;text-decoration:none;font-weight:650;background:#174f47;color:white;border-radius:6px;padding:12px 18px}.button:hover{background:#0d3e37;color:white}
+footer{border-top:1px solid #daded3;padding-top:16px;margin-top:24px;font-size:.9rem}small{display:block;margin-top:14px;color:#49625b}
+@media(max-width:460px){.button{width:100%;text-align:center}.links{gap:0 16px}footer{gap:12px}header{gap:6px}}
+</style>
+</head>
+<body>
+<main>
+<header><a href="../../" id="home">← DAPO 地图</a><nav aria-label="Language"><button type="button" lang="zh-Hans" aria-pressed="true">简体</button><button type="button" lang="zh-Hant" aria-pressed="false">繁體</button><button type="button" lang="en" aria-pressed="false">English</button></nav></header>
+<article id="ccl-pickup">
+<b lang="en">C11 · G/F Reading Room</b>
+<h1 id="title">崇基图书馆自助取书</h1>
+<p id="where">收到取书通知后，到崇基学院牟路思怡图书馆地下阅览室的自助取书机领取预约书。中大师生请带 CU Link 卡入室。</p>
+<p id="door">阅览室与馆舍的开放时间分开列出。馆舍关闭而阅览室仍开放时，请按现场指示找阅览室独立入口。</p>
+<div class="links"><a id="hours" href="https://www.lib.cuhk.edu.hk/en/use/hours/calendar/">查阅览室开放时间 ↗</a><a id="plan" href="https://www.lib.cuhk.edu.hk/en/floorplan/ccl/">校方平面图 · 选 G/F ↗</a></div>
+<p class="notice" id="caution">实际通行待核。地图只到 C11 附近，独立入口位置尚未确认。门禁、取书机状态和临时封路请以现场为准。</p>
+<a id="route" class="button" data-dapo="C11" href="../navigation/?from=XMTRN&amp;to=C11&amp;mode=base&amp;view=map&amp;revision=bde962132fb4&amp;graphRevision=27ce6fa10593&amp;schemaVersion=1.0.0&amp;routeId=21B-bde962132fb4-base-XMTRN%7EC11&amp;service=ccl-pickup">大学站北面出口 → C11 附近</a>
+<footer><a id="notice" href="https://www.lib.cuhk.edu.hk/en/about/news/new-self-pickup-station-ccl/">馆方取书公告</a><a id="access" href="https://www.lib.cuhk.edu.hk/en/use/places/24hour/">入室资格</a><a id="historyLink" href="https://www.lib.cuhk.edu.hk/en/libraries/ccl/ccl50/">独立入口资料</a></footer>
+</article>
+<small id="status">DAPO 学生项目 · 非官方指引 · 本页不查询个人借阅记录</small>
+</main>
+<script>
+'use strict';
+const fields=['home','title','where','door','hours','plan','caution','route','notice','access','historyLink','status']
+const words={
+ 'zh-Hans':fields.map(k=>document.getElementById(k).textContent),
+ 'zh-Hant':['← DAPO 地圖','崇基圖書館自助取書','收到取書通知後，到崇基學院牟路思怡圖書館地下閱覽室的自助取書機領取預約書。中大師生請帶 CU Link 卡入室。','閱覽室與館舍的開放時間分開列出。館舍關閉而閱覽室仍開放時，請按現場指示找閱覽室獨立入口。','查閱覽室開放時間 ↗','校方平面圖 · 選 G/F ↗','實際通行待核。地圖只到 C11 附近，獨立入口位置尚未確認。門禁、取書機狀態及臨時封路請以現場為準。','大學站北面出口 → C11 附近','館方取書公告','入室資格','獨立入口資料','DAPO 學生項目 · 非官方指引 · 本頁不查詢個人借閱紀錄'],
+ en:['← DAPO map','Chung Chi Library self-pickup','After receiving your pickup notice, collect your hold at the self-pickup station in the G/F Reading Room of Chung Chi College Elisabeth Luce Moore Library. CUHK staff and students should bring their CU Link card for entry.','Check the reading room and library schedules separately. If the library is closed and the reading room is open, follow signs to its separate entrance.','Check reading room hours ↗','Library floor plan · choose G/F ↗','Walking access is unverified. The map ends near C11. The separate entrance has not been located. Check door access, station availability and path closures on site.','University Station north exit → near C11','Pickup notice','Access rules','Entrance history','DAPO student project · Unofficial guide · This page does not access your borrowing record.']
+}
+const buttons=document.querySelectorAll('nav button')
+for(const button of buttons)button.addEventListener('click',()=>{
+ const lang=button.lang
+ for(const el of buttons)el.setAttribute('aria-pressed',String(el===button))
+ document.documentElement.lang=lang
+ fields.forEach((k,i)=>{document.getElementById(k).textContent=words[lang][i]})
+ document.title=words[lang][1]+' · DAPO'
+})
+</script>
+</body>
+</html>

@@ -1,0 +1,1261 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:dapo:shared:v1:bde962132fb4",
+  "$defs": {
+    "port": {
+      "type": "object",
+      "required": [
+        "nodeId",
+        "code",
+        "floor",
+        "levelLabel",
+        "deck",
+        "ports"
+      ],
+      "properties": {
+        "nodeId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "code": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "floor": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "levelLabel": {
+          "anyOf": [
+            {
+              "const": null
+            },
+            {
+              "type": "string",
+              "pattern": "^[A-Z0-9]+/F$"
+            }
+          ]
+        },
+        "deck": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "ports": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "role",
+              "direction",
+              "doorEstimated"
+            ],
+            "properties": {
+              "role": {
+                "type": "string",
+                "minLength": 1
+              },
+              "direction": {
+                "enum": [
+                  "in",
+                  "out",
+                  "both"
+                ]
+              },
+              "doorEstimated": {
+                "type": "boolean"
+              }
+            }
+          }
+        }
+      }
+    },
+    "evidence": {
+      "type": "object",
+      "required": [
+        "fieldVerified",
+        "canClaimPassable",
+        "currentAccess",
+        "openHours",
+        "entryRights",
+        "stepFree",
+        "liftNow"
+      ],
+      "properties": {
+        "fieldVerified": {
+          "const": false
+        },
+        "canClaimPassable": {
+          "const": false
+        },
+        "currentAccess": {
+          "const": "unknown"
+        },
+        "openHours": {
+          "const": "unknown"
+        },
+        "entryRights": {
+          "const": "unknown"
+        },
+        "stepFree": {
+          "const": "unknown"
+        },
+        "liftNow": {
+          "const": "unknown"
+        },
+        "access": {
+          "const": "unknown"
+        },
+        "lift": {
+          "const": "unknown"
+        },
+        "hours": {
+          "const": "unknown"
+        }
+      }
+    },
+    "service": {
+      "anyOf": [
+        {
+          "const": null
+        },
+        {
+          "type": "object",
+          "required": [
+            "building",
+            "level",
+            "mode",
+            "navigation_to_door",
+            "door_node",
+            "xy",
+            "z",
+            "field_walk",
+            "instant_access",
+            "fallback"
+          ],
+          "properties": {
+            "building": {
+              "const": "C11"
+            },
+            "level": {
+              "const": "G/F"
+            },
+            "mode": {
+              "const": "floor_plan_only"
+            },
+            "navigation_to_door": {
+              "const": false
+            },
+            "door_node": {
+              "const": null
+            },
+            "xy": {
+              "const": null
+            },
+            "z": {
+              "const": null
+            },
+            "field_walk": {
+              "const": false
+            },
+            "instant_access": {
+              "const": "unknown"
+            },
+            "fallback": {
+              "const": "https://www.lib.cuhk.edu.hk/en/floorplan/ccl/"
+            }
+          }
+        }
+      ]
+    },
+    "step": {
+      "type": "object",
+      "required": [
+        "stepId",
+        "edgeId",
+        "liftCode",
+        "scope",
+        "kind",
+        "interval",
+        "xyM",
+        "modelM",
+        "points",
+        "aerialCandidate",
+        "fallbackReason",
+        "requirements",
+        "evidence",
+        "from",
+        "to"
+      ],
+      "properties": {
+        "stepId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "edgeId": {
+          "type": "string",
+          "pattern": "^21B/proposed/E[0-9]{4}-[0-9]{2}$"
+        },
+        "liftCode": {
+          "anyOf": [
+            {
+              "const": null
+            },
+            {
+              "enum": [
+                "C38",
+                "C41B",
+                "H23A",
+                "H24",
+                "H30",
+                "H32",
+                "H40A"
+              ]
+            }
+          ]
+        },
+        "scope": {
+          "enum": [
+            "clipped",
+            "full"
+          ]
+        },
+        "kind": {
+          "enum": [
+            "lift",
+            "stairs",
+            "walk",
+            "bridge"
+          ]
+        },
+        "interval": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "xyM": {
+          "type": "number",
+          "minimum": 0
+        },
+        "modelM": {
+          "type": "number",
+          "minimum": 0
+        },
+        "points": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "atlasXY",
+              "whiteXYZ",
+              "lonLat"
+            ],
+            "properties": {
+              "atlasXY": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                },
+                "minItems": 2,
+                "maxItems": 2
+              },
+              "whiteXYZ": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                },
+                "minItems": 3,
+                "maxItems": 3
+              },
+              "lonLat": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                },
+                "minItems": 2,
+                "maxItems": 2
+              }
+            }
+          },
+          "minItems": 2
+        },
+        "aerialCandidate": {
+          "type": "boolean"
+        },
+        "fallbackReason": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "requirements": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "evidence": {
+          "$ref": "#/$defs/evidence"
+        },
+        "from": {
+          "$ref": "#/$defs/port"
+        },
+        "to": {
+          "$ref": "#/$defs/port"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "lift"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "liftCode": {
+                "enum": [
+                  "C38",
+                  "C41B",
+                  "H23A",
+                  "H24",
+                  "H30",
+                  "H32",
+                  "H40A"
+                ]
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "liftCode": {
+                "const": null
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "enum": [
+                  "bridge",
+                  "lift"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "aerialCandidate": {
+                "const": false
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "scope": {
+                "const": "clipped"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "aerialCandidate": {
+                "const": false
+              }
+            }
+          }
+        }
+      ]
+    },
+    "place": {
+      "type": "object",
+      "required": [
+        "schemaVersion",
+        "graphRevision",
+        "revision",
+        "reviewed",
+        "placeId",
+        "sourceKey",
+        "name",
+        "kind",
+        "scope",
+        "anchorXY",
+        "anchorNodeId",
+        "doorNodeId",
+        "floor",
+        "direction",
+        "evidence",
+        "service"
+      ],
+      "properties": {
+        "schemaVersion": {
+          "const": "1.0.0"
+        },
+        "graphRevision": {
+          "const": "27ce6fa10593"
+        },
+        "revision": {
+          "const": "bde962132fb4"
+        },
+        "reviewed": {
+          "const": "2026-12-27"
+        },
+        "placeId": {
+          "enum": [
+            "H1",
+            "H2",
+            "H2A",
+            "H3",
+            "H3A",
+            "H4-b7",
+            "H4-b8",
+            "H5",
+            "H6",
+            "H7",
+            "H8",
+            "H9",
+            "H10",
+            "H10A",
+            "H11",
+            "H11A",
+            "H12",
+            "H15",
+            "H15A",
+            "H16",
+            "H21",
+            "H22",
+            "H23A",
+            "door-2454",
+            "door-2456",
+            "door-2458",
+            "H24",
+            "door-2450",
+            "door-2452",
+            "H25",
+            "H26",
+            "H27",
+            "H28",
+            "H29",
+            "H30",
+            "door-2465",
+            "door-2467",
+            "H32",
+            "door-2444",
+            "door-2446",
+            "door-2448",
+            "H33",
+            "H34",
+            "H40",
+            "C1",
+            "C1A",
+            "C2",
+            "C3",
+            "C3A",
+            "C3B",
+            "C3C",
+            "C3D",
+            "C4",
+            "C6",
+            "C8",
+            "C9",
+            "C10",
+            "C11",
+            "C12",
+            "C13",
+            "C14",
+            "N1",
+            "N2",
+            "N3",
+            "N4",
+            "U1",
+            "U2",
+            "U3",
+            "U4",
+            "S3",
+            "S5",
+            "E1",
+            "E2",
+            "E3",
+            "E4",
+            "E5",
+            "E5A",
+            "H21A",
+            "U11A",
+            "E8",
+            "E9",
+            "H31",
+            "H23",
+            "H4A",
+            "H4B",
+            "H46",
+            "C38",
+            "door-2436",
+            "door-2438",
+            "C5A",
+            "E13",
+            "H40A",
+            "A8",
+            "C39A",
+            "C39B",
+            "C39C",
+            "S4A",
+            "YS3",
+            "H3B",
+            "E10",
+            "C41A",
+            "C41B",
+            "door-2440",
+            "door-2442",
+            "H1A",
+            "H8B",
+            "E12",
+            "C29A",
+            "N7A",
+            "XKAO",
+            "XMAL",
+            "XSPORT",
+            "XALUM",
+            "XHERB",
+            "XUCWT",
+            "XNAWT",
+            "XLAKE",
+            "XMTRN",
+            "XMTRW",
+            "reader-1",
+            "reader-2",
+            "reader-3",
+            "reader-4",
+            "reader-5",
+            "reader-6",
+            "reader-8",
+            "reader-9",
+            "reader-10",
+            "lee-lift",
+            "united-road",
+            "erb-9f",
+            "shb-5f",
+            "bridge-eng-0",
+            "bridge-eng-1",
+            "bridge-chung-0",
+            "bridge-chung-1",
+            "bridge-shaw-0",
+            "bridge-shaw-1",
+            "bridge-lee-0",
+            "bridge-lee-1",
+            "bridge-fok-0",
+            "bridge-fok-1",
+            "bridge-kao-0",
+            "bridge-kao-1",
+            "bridge-shawScience-0",
+            "bridge-shawScience-1",
+            "bridge-tang-0",
+            "bridge-tang-1",
+            "bridge-pond-0",
+            "bridge-pond-1",
+            "bridge-hall-0",
+            "bridge-hall-1",
+            "fok-low",
+            "garden-path",
+            "pool-west",
+            "MALL-S",
+            "MALL-N"
+          ]
+        },
+        "sourceKey": {
+          "type": "string",
+          "minLength": 1
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "kind": {
+          "enum": [
+            "building",
+            "door",
+            "bridge",
+            "reader",
+            "link",
+            "path",
+            "waypoint"
+          ]
+        },
+        "scope": {
+          "enum": [
+            "model_door",
+            "held",
+            "vicinity",
+            "bridge_end",
+            "reference_point"
+          ]
+        },
+        "anchorXY": {
+          "anyOf": [
+            {
+              "const": null
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            }
+          ]
+        },
+        "anchorNodeId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "doorNodeId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "floor": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "direction": {
+          "enum": [
+            "in",
+            "out",
+            "both",
+            null
+          ]
+        },
+        "evidence": {
+          "$ref": "#/$defs/evidence"
+        },
+        "service": {
+          "$ref": "#/$defs/service"
+        }
+      }
+    },
+    "edge": {
+      "type": "object",
+      "required": [
+        "schemaVersion",
+        "graphRevision",
+        "revision",
+        "reviewed",
+        "edgeId",
+        "status",
+        "evidence"
+      ],
+      "properties": {
+        "schemaVersion": {
+          "const": "1.0.0"
+        },
+        "graphRevision": {
+          "const": "27ce6fa10593"
+        },
+        "revision": {
+          "const": "bde962132fb4"
+        },
+        "reviewed": {
+          "const": "2026-12-27"
+        },
+        "edgeId": {
+          "type": "string",
+          "pattern": "^21B/proposed/E[0-9]{4}-[0-9]{2}$"
+        },
+        "status": {
+          "enum": [
+            "held",
+            "compute_only"
+          ]
+        },
+        "evidence": {
+          "$ref": "#/$defs/evidence"
+        }
+      },
+      "oneOf": [
+        {
+          "type": "object",
+          "required": [
+            "status",
+            "reason",
+            "step"
+          ],
+          "properties": {
+            "status": {
+              "const": "held"
+            },
+            "reason": {
+              "type": "string",
+              "minLength": 1
+            },
+            "step": {
+              "const": null
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "status",
+            "reason",
+            "step"
+          ],
+          "properties": {
+            "status": {
+              "const": "compute_only"
+            },
+            "reason": {
+              "const": null
+            },
+            "step": {
+              "$ref": "#/$defs/step"
+            }
+          }
+        }
+      ]
+    },
+    "route": {
+      "type": "object",
+      "required": [
+        "schemaVersion",
+        "graphRevision",
+        "revision",
+        "reviewed",
+        "routeId",
+        "mode",
+        "orderedEdgeIds",
+        "orderedStepIds",
+        "steps",
+        "xyM",
+        "modelM",
+        "evidence",
+        "service",
+        "from",
+        "to"
+      ],
+      "properties": {
+        "schemaVersion": {
+          "const": "1.0.0"
+        },
+        "graphRevision": {
+          "const": "27ce6fa10593"
+        },
+        "revision": {
+          "const": "bde962132fb4"
+        },
+        "reviewed": {
+          "const": "2026-12-27"
+        },
+        "routeId": {
+          "type": "string",
+          "pattern": "^21B-bde962132fb4-(base|noLift|noStairs|corroborated)-[A-Za-z0-9-]+~[A-Za-z0-9-]+$"
+        },
+        "mode": {
+          "enum": [
+            "base",
+            "noLift",
+            "noStairs",
+            "corroborated"
+          ]
+        },
+        "orderedEdgeIds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^21B/proposed/E[0-9]{4}-[0-9]{2}$"
+          }
+        },
+        "orderedStepIds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "steps": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/step"
+          },
+          "minItems": 1
+        },
+        "xyM": {
+          "type": "number",
+          "minimum": 0
+        },
+        "modelM": {
+          "type": "number",
+          "minimum": 0
+        },
+        "evidence": {
+          "$ref": "#/$defs/evidence"
+        },
+        "service": {
+          "$ref": "#/$defs/service"
+        },
+        "from": {
+          "enum": [
+            "H1",
+            "H2",
+            "H2A",
+            "H3",
+            "H3A",
+            "H4-b7",
+            "H4-b8",
+            "H5",
+            "H6",
+            "H7",
+            "H8",
+            "H9",
+            "H10",
+            "H10A",
+            "H11",
+            "H11A",
+            "H12",
+            "H15",
+            "H15A",
+            "H16",
+            "H21",
+            "H22",
+            "H23A",
+            "door-2454",
+            "door-2456",
+            "door-2458",
+            "H24",
+            "door-2450",
+            "door-2452",
+            "H25",
+            "H26",
+            "H27",
+            "H28",
+            "H29",
+            "H30",
+            "door-2465",
+            "door-2467",
+            "H32",
+            "door-2444",
+            "door-2446",
+            "door-2448",
+            "H33",
+            "H34",
+            "H40",
+            "C1",
+            "C1A",
+            "C2",
+            "C3",
+            "C3A",
+            "C3B",
+            "C3C",
+            "C3D",
+            "C4",
+            "C6",
+            "C8",
+            "C9",
+            "C10",
+            "C11",
+            "C12",
+            "C13",
+            "C14",
+            "N1",
+            "N2",
+            "N3",
+            "N4",
+            "U1",
+            "U2",
+            "U3",
+            "U4",
+            "S3",
+            "S5",
+            "E1",
+            "E2",
+            "E3",
+            "E4",
+            "E5",
+            "E5A",
+            "H21A",
+            "U11A",
+            "E8",
+            "E9",
+            "H31",
+            "H23",
+            "H4A",
+            "H4B",
+            "H46",
+            "C38",
+            "door-2436",
+            "door-2438",
+            "C5A",
+            "E13",
+            "H40A",
+            "A8",
+            "C39A",
+            "C39B",
+            "C39C",
+            "S4A",
+            "YS3",
+            "H3B",
+            "E10",
+            "C41A",
+            "C41B",
+            "door-2440",
+            "door-2442",
+            "H1A",
+            "H8B",
+            "E12",
+            "C29A",
+            "N7A",
+            "XKAO",
+            "XMAL",
+            "XSPORT",
+            "XALUM",
+            "XHERB",
+            "XUCWT",
+            "XNAWT",
+            "XLAKE",
+            "XMTRN",
+            "XMTRW",
+            "reader-1",
+            "reader-2",
+            "reader-3",
+            "reader-4",
+            "reader-5",
+            "reader-6",
+            "reader-8",
+            "reader-9",
+            "reader-10",
+            "lee-lift",
+            "united-road",
+            "erb-9f",
+            "shb-5f",
+            "bridge-eng-0",
+            "bridge-eng-1",
+            "bridge-chung-0",
+            "bridge-chung-1",
+            "bridge-shaw-0",
+            "bridge-shaw-1",
+            "bridge-lee-0",
+            "bridge-lee-1",
+            "bridge-fok-0",
+            "bridge-fok-1",
+            "bridge-kao-0",
+            "bridge-kao-1",
+            "bridge-shawScience-0",
+            "bridge-shawScience-1",
+            "bridge-tang-0",
+            "bridge-tang-1",
+            "bridge-pond-0",
+            "bridge-pond-1",
+            "bridge-hall-0",
+            "bridge-hall-1",
+            "fok-low",
+            "garden-path",
+            "pool-west",
+            "MALL-S",
+            "MALL-N"
+          ]
+        },
+        "to": {
+          "enum": [
+            "H1",
+            "H2",
+            "H2A",
+            "H3",
+            "H3A",
+            "H4-b7",
+            "H4-b8",
+            "H5",
+            "H6",
+            "H7",
+            "H8",
+            "H9",
+            "H10",
+            "H10A",
+            "H11",
+            "H11A",
+            "H12",
+            "H15",
+            "H15A",
+            "H16",
+            "H21",
+            "H22",
+            "H23A",
+            "door-2454",
+            "door-2456",
+            "door-2458",
+            "H24",
+            "door-2450",
+            "door-2452",
+            "H25",
+            "H26",
+            "H27",
+            "H28",
+            "H29",
+            "H30",
+            "door-2465",
+            "door-2467",
+            "H32",
+            "door-2444",
+            "door-2446",
+            "door-2448",
+            "H33",
+            "H34",
+            "H40",
+            "C1",
+            "C1A",
+            "C2",
+            "C3",
+            "C3A",
+            "C3B",
+            "C3C",
+            "C3D",
+            "C4",
+            "C6",
+            "C8",
+            "C9",
+            "C10",
+            "C11",
+            "C12",
+            "C13",
+            "C14",
+            "N1",
+            "N2",
+            "N3",
+            "N4",
+            "U1",
+            "U2",
+            "U3",
+            "U4",
+            "S3",
+            "S5",
+            "E1",
+            "E2",
+            "E3",
+            "E4",
+            "E5",
+            "E5A",
+            "H21A",
+            "U11A",
+            "E8",
+            "E9",
+            "H31",
+            "H23",
+            "H4A",
+            "H4B",
+            "H46",
+            "C38",
+            "door-2436",
+            "door-2438",
+            "C5A",
+            "E13",
+            "H40A",
+            "A8",
+            "C39A",
+            "C39B",
+            "C39C",
+            "S4A",
+            "YS3",
+            "H3B",
+            "E10",
+            "C41A",
+            "C41B",
+            "door-2440",
+            "door-2442",
+            "H1A",
+            "H8B",
+            "E12",
+            "C29A",
+            "N7A",
+            "XKAO",
+            "XMAL",
+            "XSPORT",
+            "XALUM",
+            "XHERB",
+            "XUCWT",
+            "XNAWT",
+            "XLAKE",
+            "XMTRN",
+            "XMTRW",
+            "reader-1",
+            "reader-2",
+            "reader-3",
+            "reader-4",
+            "reader-5",
+            "reader-6",
+            "reader-8",
+            "reader-9",
+            "reader-10",
+            "lee-lift",
+            "united-road",
+            "erb-9f",
+            "shb-5f",
+            "bridge-eng-0",
+            "bridge-eng-1",
+            "bridge-chung-0",
+            "bridge-chung-1",
+            "bridge-shaw-0",
+            "bridge-shaw-1",
+            "bridge-lee-0",
+            "bridge-lee-1",
+            "bridge-fok-0",
+            "bridge-fok-1",
+            "bridge-kao-0",
+            "bridge-kao-1",
+            "bridge-shawScience-0",
+            "bridge-shawScience-1",
+            "bridge-tang-0",
+            "bridge-tang-1",
+            "bridge-pond-0",
+            "bridge-pond-1",
+            "bridge-hall-0",
+            "bridge-hall-1",
+            "fok-low",
+            "garden-path",
+            "pool-west",
+            "MALL-S",
+            "MALL-N"
+          ]
+        }
+      }
+    },
+    "result": {
+      "type": "object",
+      "required": [
+        "schemaVersion",
+        "graphRevision",
+        "revision",
+        "reviewed"
+      ],
+      "properties": {
+        "schemaVersion": {
+          "const": "1.0.0"
+        },
+        "graphRevision": {
+          "const": "27ce6fa10593"
+        },
+        "revision": {
+          "const": "bde962132fb4"
+        },
+        "reviewed": {
+          "const": "2026-12-27"
+        }
+      },
+      "oneOf": [
+        {
+          "type": "object",
+          "required": [
+            "status",
+            "reason",
+            "route"
+          ],
+          "properties": {
+            "status": {
+              "const": "compute_only"
+            },
+            "reason": {
+              "const": null
+            },
+            "route": {
+              "$ref": "#/$defs/route"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "status",
+            "reason",
+            "route"
+          ],
+          "properties": {
+            "status": {
+              "enum": [
+                "blocked",
+                "content_only"
+              ]
+            },
+            "reason": {
+              "type": "string",
+              "minLength": 1
+            },
+            "route": {
+              "const": null
+            }
+          }
+        }
+      ]
+    },
+    "tour": {
+      "type": "object",
+      "required": [
+        "schemaVersion",
+        "graphRevision",
+        "revision",
+        "reviewed",
+        "canClaimPassable",
+        "continuous",
+        "legs"
+      ],
+      "properties": {
+        "schemaVersion": {
+          "const": "1.0.0"
+        },
+        "graphRevision": {
+          "const": "27ce6fa10593"
+        },
+        "revision": {
+          "const": "bde962132fb4"
+        },
+        "reviewed": {
+          "const": "2026-12-27"
+        },
+        "canClaimPassable": {
+          "const": false
+        },
+        "continuous": {
+          "type": "boolean"
+        },
+        "legs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/result"
+          }
+        }
+      }
+    }
+  },
+  "oneOf": [
+    {
+      "$ref": "#/$defs/edge"
+    },
+    {
+      "$ref": "#/$defs/place"
+    },
+    {
+      "$ref": "#/$defs/result"
+    },
+    {
+      "$ref": "#/$defs/tour"
+    }
+  ]
+}
